@@ -1,6 +1,6 @@
 import React from "react";
 import { useSelector } from "react-redux";
-import { Box, Grid } from "@mui/material";
+import { Box } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { selectors } from "features";
 import { LoginButton } from "./LoginButton";
@@ -11,39 +11,31 @@ export function HeaderBar() {
   const hasAuth = useSelector(selectors.api.hasAuth);
   return (
     <Box
+      component="header"
       sx={{
         width: "100%",
-        height: "30px",
-        padding: "5px",
+        boxSizing: "border-box",
+        display: "flex",
         alignItems: "center",
-        justifyContent: "center",
+        justifyContent: "space-between",
+        minHeight: 56,
+        px: 3,
+        position: "sticky",
+        top: 0,
+        zIndex: theme.zIndex.appBar,
         background: theme.palette.primary.main,
       }}
     >
-      <Grid container spacing={2}>
-        <Grid size={2}>
-          <Box
-            sx={{
-              fontSize: "large",
-              fontWeight: "bold",
-              color: theme.palette.text.primary,
-            }}
-          >
-            Funance
-          </Box>
-        </Grid>
-        <Grid size={8} />
-        <Grid size={2}>
-          <Box
-            sx={{
-              textAlign: "right",
-              marginRight: "20px",
-            }}
-          >
-            {hasAuth ? <LogoutButton /> : <LoginButton />}
-          </Box>
-        </Grid>
-      </Grid>
+      <Box
+        sx={{
+          fontSize: "large",
+          fontWeight: "bold",
+          color: theme.palette.text.primary,
+        }}
+      >
+        Funance
+      </Box>
+      <Box>{hasAuth ? <LogoutButton /> : <LoginButton />}</Box>
     </Box>
   );
 }

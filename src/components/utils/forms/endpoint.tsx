@@ -65,7 +65,10 @@ export function EndpointForm<R extends EndpointRequest, T = unknown>({
     <Box
       sx={{
         display: "flex",
-        width: "600px",
+        width: "100%",
+        maxWidth: 600,
+        mx: "auto",
+        boxSizing: "border-box",
         justifyContent: "center",
         alignItems: "center",
         background: theme.palette.background.paper,
