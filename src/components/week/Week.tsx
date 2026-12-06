@@ -7,6 +7,7 @@ import { HoldingAccount } from "features/holdings/types";
 import { FundVersion } from "features/week/types";
 import { AccountCard } from "./AccountCard";
 import { FundAdjustments } from "./FundAdjustments";
+import { PerformanceChart } from "./PerformanceChart";
 import { money, pageResults } from "./format";
 import { StepLinks, WizardNav, WizardStep } from "./WizardNav";
 
@@ -201,7 +202,6 @@ export const Week: React.FC = () => {
   const cashRows = useRetainedResults(cashPage);
   const weeks = pageResults(weeksPage);
   const fundVersions = pageResults(fundVersionsPage);
-  const previous = versions.find((version) => !version.active);
   const portfolioAccounts = accounts.filter(
     (account) =>
       portfolio &&
@@ -376,19 +376,7 @@ export const Week: React.FC = () => {
                 Refresh weeks
               </Button>
             </Box>
-            {weeks.slice(0, 4).map((week) => (
-              <Typography key={week.id} variant="body2">
-                Week of {week.date}: profit {money(week.total_profit)}, sales{" "}
-                {money(week.sale_profit)}, interest {week.sale_interest ?? "—"}
-              </Typography>
-            ))}
-            {previous && (
-              <Typography variant="body2">
-                Previous version started {previous.started_at ?? "—"}, ended{" "}
-                {previous.ended_at ?? "—"}, change {money(previous.change)} (
-                {previous.change_percent ?? "—"}).
-              </Typography>
-            )}
+            <PerformanceChart weeks={weeks} loading={!weeksPage.isFilled} />
           </StepPanel>
           <StepPanel active={activeStep.id === VERSION}>
             <Typography variant="h6">New version and confidence</Typography>

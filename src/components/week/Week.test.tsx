@@ -88,6 +88,7 @@ describe("This week wizard", () => {
     expect(panelActive(component, 0)).toEqual(true);
     expect(panelActive(component, 1)).toEqual(false);
     expect(component.find("AccountCard").length).toEqual(1);
+    expect(component.find("PerformanceChart").length).toEqual(1);
     expect(component.find("FundAdjustments").length).toEqual(1);
 
     nav.onSelect("fund:f1");
