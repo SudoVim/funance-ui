@@ -109,14 +109,19 @@ export function createPaginatedEndpointSlice<
   R extends PaginatedEndpointRequest = PaginatedEndpointRequest,
   P = undefined,
   E = DefaultError,
->({ name }: PaginatedEndpointProps): PaginatedEndpointSlice<R, P, E> {
+>({
+  name,
+  getKeyFromRequest: keyFromRequest = getKeyFromRequest,
+}: PaginatedEndpointProps & {
+  getKeyFromRequest?: (request: R) => string;
+}): PaginatedEndpointSlice<R, P, E> {
   const naiveIndirectSlice = createIndirectEndpointSlice<
     R,
     PaginatedEndpoint<P, E>,
     E
   >({
     name,
-    getKeyFromRequest,
+    getKeyFromRequest: keyFromRequest,
   });
   const slice = createSlice<
     PaginatedEndpoint<P, E>,
@@ -231,7 +236,7 @@ export function createPaginatedEndpointSlice<
     state: PaginatedEndpoint<P, E>,
     request: PaginatedEndpointRequest,
   ): PageEndpoint<P, E> {
-    const pageKey = getKeyFromRequest(request);
+    const pageKey = keyFromRequest(request as R);
     if (!state.isFilled) {
       return emptyEndpoint;
     }

@@ -28,7 +28,6 @@ const pages = [
   filled([portfolio]),
   filled([{ id: "a1", name: "Brokerage", portfolio: "p1" }]),
   filled([]),
-  filled([]),
   filled([
     { id: "v1", portfolio: "p1", active: true, started_at: "2026-01-01" },
   ]),

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { testSaga } from "redux-saga-test-plan";
 import { authRequest } from "features/api";
-import { documentForm, endpoints } from "./endpoints";
+import { documentForm, endpoints, replacementForm } from "./endpoints";
 import {
   applyShareAction,
   applyVersionActions,
   createNewVersions,
   listCash,
+  listDocuments,
   listFundVersions,
   listPortfolios,
   listPositions,
@@ -17,6 +18,7 @@ import {
   updateAccountTickers,
   updateAllocation,
   updateCash,
+  updateDocument,
   updateFundVersion,
   updatePortfolioTickers,
   uploadDocument,
@@ -204,6 +206,47 @@ describe("week sagas", () => {
       })
       .next(response)
       .call(endpoints.actions.uploadDocument.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
+  it("lists activity documents for one account", () => {
+    const request = { page: 1, holdingAccount: "acct-1" };
+    testSaga(listDocuments, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/holding_account_documents/?page=1&holding_account=acct-1",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.documents.list.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("replaces an activity file", () => {
+    const request = {
+      id: "doc-1",
+      filename: "history-2026.csv",
+      content: "Run Date,Action\n",
+    };
+    const formData = replacementForm(request);
+    expect(formData.get("holding_account")).toBeNull();
+    expect(formData.get("document")).toBeInstanceOf(File);
+    testSaga(updateDocument, { payload: request })
+      .next()
+      .call(replacementForm, request)
+      .next(formData)
+      .call(authRequest, {
+        path: "/holding_account_documents/doc-1/",
+        method: "PATCH",
+        formData,
+      })
+      .next(response)
+      .call(endpoints.actions.updateDocument.handleResponse, {
         request,
         response,
       })

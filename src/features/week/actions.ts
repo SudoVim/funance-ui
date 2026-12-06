@@ -7,6 +7,9 @@ export const actions = {
   cash: {
     list: endpoints.cash.list.actions,
   },
+  documents: {
+    list: endpoints.documents.list.actions,
+  },
   positions: {
     list: endpoints.positions.list.actions,
   },
@@ -25,6 +28,7 @@ export const actions = {
   syncPerformance: endpoints.actions.syncPerformance.actions,
   createNewVersions: endpoints.actions.createNewVersions.actions,
   uploadDocument: endpoints.actions.uploadDocument.actions,
+  updateDocument: endpoints.actions.updateDocument.actions,
   updateCash: endpoints.actions.updateCash.actions,
   updateAllocation: endpoints.actions.updateAllocation.actions,
   updateFundVersion: endpoints.actions.updateFundVersion.actions,

@@ -116,11 +116,15 @@ export type UploadedDocument = {
   holding_account: string;
   document: string;
   document_type: string;
+  order?: number | null;
+  created_at?: string;
+  updated_at?: string;
 };
 
 export type WeekState = {
   portfolios: PaginatedEndpoint<Portfolio>;
   cash: PaginatedEndpoint<CashRow>;
+  documents: PaginatedEndpoint<UploadedDocument>;
   positions: PaginatedEndpoint<Position>;
   versions: PaginatedEndpoint<PortfolioVersion>;
   weeks: PaginatedEndpoint<WeeklyResult>;
@@ -132,6 +136,7 @@ export type WeekState = {
     syncPerformance: IndirectEndpoint<QueuedJob>;
     createNewVersions: IndirectEndpoint<PortfolioVersion>;
     uploadDocument: IndirectEndpoint<UploadedDocument>;
+    updateDocument: IndirectEndpoint<UploadedDocument>;
     updateCash: IndirectEndpoint<CashRow>;
     updateAllocation: IndirectEndpoint<Allocation>;
     updateFundVersion: IndirectEndpoint<FundVersion>;
