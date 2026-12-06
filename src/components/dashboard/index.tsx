@@ -30,7 +30,7 @@ export const Dashboard: React.FC<Props> = () => {
   }
 
   return (
-    <Box sx={{ maxWidth: 100 }}>
+    <Box sx={{ width: "100%" }}>
       <Box
         sx={{
           display: "flex",

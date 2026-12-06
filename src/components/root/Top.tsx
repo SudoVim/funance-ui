@@ -1,10 +1,12 @@
 import React from "react";
 import { Outlet } from "react-router";
-import { Box, Grid, Container } from "@mui/material";
+import { Box, Paper } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import HeaderBar from "./HeaderBar";
 
 export type Props = {};
+
+const PAGE_MAX_WIDTH = 1200;
 
 export const Top: React.FC<Props> = () => {
   const theme = useTheme();
@@ -12,30 +14,42 @@ export const Top: React.FC<Props> = () => {
     <Box
       sx={{
         display: "flex",
+        flexDirection: "column",
         width: "100%",
-        background: theme.palette.background.default,
+        minHeight: "100vh",
+        background: theme.palette.grey[200],
       }}
     >
-      <Grid container spacing={2}>
-        <Grid size={12}>
-          <HeaderBar />
-        </Grid>
-        <Grid size={12}>
-          <Container maxWidth="sm">
-            <Box
-              sx={{
-                display: "flex",
-                width: "100%",
-                justifyContent: "center",
-                alignItems: "center",
-                background: theme.palette.background.default,
-              }}
-            >
-              <Outlet />
-            </Box>
-          </Container>
-        </Grid>
-      </Grid>
+      <HeaderBar />
+      <Box
+        component="main"
+        sx={{
+          flex: 1,
+          width: "100%",
+          boxSizing: "border-box",
+          display: "flex",
+          justifyContent: "center",
+          px: { xs: 2, md: 4 },
+          py: { xs: 2, md: 4 },
+        }}
+      >
+        <Paper
+          elevation={3}
+          sx={{
+            width: "100%",
+            maxWidth: PAGE_MAX_WIDTH,
+            alignSelf: "flex-start",
+            boxSizing: "border-box",
+            p: { xs: 2, md: 3 },
+            borderRadius: 2,
+            border: `1px solid ${theme.palette.divider}`,
+            background: theme.palette.background.paper,
+            overflowX: "auto",
+          }}
+        >
+          <Outlet />
+        </Paper>
+      </Box>
     </Box>
   );
 };
