@@ -1,32 +1,91 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Box, Button, TextField, Typography } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  MenuItem,
+  TextField,
+  Typography,
+} from "@mui/material";
 import { actions, selectors } from "features";
+import { APIResponse, getError } from "features/api/request";
 import { EndpointAlert } from "components/utils/alerts";
 import { HoldingAccount } from "features/holdings/types";
-import { CashRow, Position } from "features/week/types";
-import { money } from "./format";
+import { CashRow, UploadedDocument } from "features/week/types";
+import { activityName, money, pageResults } from "./format";
 
 export type Props = {
   account: HoldingAccount;
   cashRows: CashRow[];
-  positions: Position[];
   onRefresh: () => void;
 };
+
+const rowSx = {
+  display: "flex",
+  columnGap: 1,
+  rowGap: 1,
+  flexWrap: "wrap",
+  alignItems: "center",
+} as const;
+
+function activityFilesFor(documents: UploadedDocument[]) {
+  return documents
+    .filter((document) => document.document_type === "activity")
+    .slice()
+    .sort((left, right) =>
+      (right.created_at ?? "").localeCompare(left.created_at ?? ""),
+    );
+}
+
+function readCsv(
+  file: File,
+  setName: (name: string) => void,
+  setContent: (content: string) => void,
+) {
+  setName(file.name);
+  void file.text().then(setContent);
+}
 
 export const AccountCard: React.FC<Props> = ({
   account,
   cashRows,
-  positions,
   onRefresh,
 }) => {
   const dispatch = useDispatch();
   const [totals, setTotals] = useState<Record<string, string>>({});
-  const [filename, setFilename] = useState("");
-  const [content, setContent] = useState("");
+  const [chosenId, setChosenId] = useState("");
+  const [replaceName, setReplaceName] = useState("");
+  const [replaceContent, setReplaceContent] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newContent, setNewContent] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const documentRequest = useMemo(
+    () => ({ page: 1, holdingAccount: account.id }),
+    [account.id],
+  );
+  const documentsPage = useSelector(selectors.week.documents(documentRequest));
+  const loadedDocuments = useRef(documentsPage);
+  if (documentsPage.isFilled && documentsPage.success) {
+    loadedDocuments.current = documentsPage;
+  }
+  const activityPage =
+    documentsPage.isFilled && documentsPage.success
+      ? documentsPage
+      : loadedDocuments.current.isFilled && loadedDocuments.current.success
+        ? loadedDocuments.current
+        : documentsPage;
   const upload = useSelector(selectors.week.uploadDocument(account.id));
   const parsed = useSelector(selectors.week.parsePositions(account.id));
-  const tickers = useSelector(selectors.week.updateAccountTickers(account.id));
+  const activityFiles = activityFilesFor(
+    pageResults<UploadedDocument>(activityPage),
+  );
+  const selected =
+    activityFiles.find((file) => file.id === chosenId) ?? activityFiles[0];
+  const replaced = useSelector(
+    selectors.week.updateDocument(selected?.id ?? "none"),
+  );
 
   useEffect(() => {
     const next: Record<string, string> = {};
@@ -37,11 +96,117 @@ export const AccountCard: React.FC<Props> = ({
   }, [cashRows]);
 
   useEffect(() => {
-    if (upload.isFilled && upload.success) {
-      setFilename("");
-      setContent("");
+    dispatch(actions.week.documents.list.fetchPage(documentRequest));
+  }, [dispatch, documentRequest]);
+
+  const handledUpload = useRef<typeof upload | undefined>(undefined);
+  useEffect(() => {
+    if (
+      !upload.isFilled ||
+      !upload.success ||
+      handledUpload.current === upload
+    ) {
+      return;
     }
-  }, [upload]);
+    handledUpload.current = upload;
+    setNewName("");
+    setNewContent("");
+    if (upload.data?.id) {
+      setChosenId(upload.data.id);
+    }
+    dispatch(actions.week.documents.list.fetchPage(documentRequest));
+  }, [upload, dispatch, documentRequest]);
+
+  const handledReplace = useRef<typeof replaced | undefined>(undefined);
+  useEffect(() => {
+    if (
+      !replaced.isFilled ||
+      !replaced.success ||
+      handledReplace.current === replaced
+    ) {
+      return;
+    }
+    handledReplace.current = replaced;
+    setReplaceName("");
+    setReplaceContent("");
+    dispatch(actions.week.documents.list.fetchPage(documentRequest));
+  }, [replaced, dispatch, documentRequest]);
+
+  const readingFile =
+    (replaceName !== "" && replaceContent === "") ||
+    (newName !== "" && newContent === "");
+
+  const saveAndParse = () => {
+    setSaveError("");
+    const cashJobs = cashRows.map((row) => ({
+      id: row.id,
+      total: totals[row.id] ?? row.total,
+    }));
+    const replacing = Boolean(selected && replaceName && replaceContent);
+    const adding = Boolean(newName && newContent);
+    let pending = cashJobs.length + (replacing ? 1 : 0) + (adding ? 1 : 0);
+    if (pending === 0) {
+      dispatch(actions.week.parsePositions.request({ id: account.id }));
+      return;
+    }
+
+    setSaving(true);
+    let cashFailed = false;
+    let documentsFailed = false;
+    const settled = () => {
+      pending -= 1;
+      if (pending > 0) {
+        return;
+      }
+      setSaving(false);
+      if (cashJobs.length > 0 && !cashFailed) {
+        onRefresh();
+      }
+      if (!documentsFailed) {
+        dispatch(actions.week.parsePositions.request({ id: account.id }));
+      }
+    };
+    const cashSaved = (response: APIResponse) => {
+      if (!response.success) {
+        cashFailed = true;
+        const detail = response.data ? getError(response.data) : undefined;
+        setSaveError(detail ?? "Could not save cash.");
+      }
+      settled();
+    };
+    const documentSaved = (response: APIResponse) => {
+      if (!response.success) {
+        documentsFailed = true;
+      }
+      settled();
+    };
+
+    for (const job of cashJobs) {
+      dispatch(
+        actions.week.updateCash.request({ ...job, callback: cashSaved }),
+      );
+    }
+    if (replacing && selected) {
+      dispatch(
+        actions.week.updateDocument.request({
+          id: selected.id,
+          filename: replaceName,
+          content: replaceContent,
+          callback: documentSaved,
+        }),
+      );
+    }
+    if (adding) {
+      dispatch(
+        actions.week.uploadDocument.request({
+          holdingAccountId: account.id,
+          filename: newName,
+          content: newContent,
+          callback: documentSaved,
+        }),
+      );
+    }
+  };
 
   return (
     <Box
@@ -59,110 +224,99 @@ export const AccountCard: React.FC<Props> = ({
         Cash on the account: {money(account.available_cash)}
       </Typography>
       {cashRows.map((row) => (
-        <Box key={row.id} sx={{ display: "flex", columnGap: 1 }}>
-          <TextField
-            label={row.name}
-            size="small"
-            value={totals[row.id] ?? row.total}
-            onChange={(event) =>
-              setTotals({ ...totals, [row.id]: event.target.value })
-            }
-          />
-          <Button
-            variant="outlined"
-            onClick={() =>
-              dispatch(
-                actions.week.updateCash.request({
-                  id: row.id,
-                  total: totals[row.id] ?? row.total,
-                }),
-              )
-            }
-          >
-            Save cash
-          </Button>
-        </Box>
+        <TextField
+          key={row.id}
+          label={row.name}
+          size="small"
+          value={totals[row.id] ?? row.total}
+          onChange={(event) =>
+            setTotals({ ...totals, [row.id]: event.target.value })
+          }
+          sx={{ maxWidth: 280 }}
+        />
       ))}
-      <Box sx={{ display: "flex", columnGap: 1, alignItems: "center" }}>
+      {!activityPage.isFilled ? (
+        <Typography variant="body2">Loading activity files…</Typography>
+      ) : activityFiles.length === 0 ? (
+        <Typography variant="body2">No activity files yet.</Typography>
+      ) : (
+        <TextField
+          select
+          label="Activity file"
+          size="small"
+          value={selected?.id ?? ""}
+          onChange={(event) => setChosenId(event.target.value)}
+          sx={{ minWidth: 280, maxWidth: 480 }}
+        >
+          {activityFiles.map((file) => (
+            <MenuItem key={file.id} value={file.id}>
+              {activityName(file.document)}
+            </MenuItem>
+          ))}
+        </TextField>
+      )}
+      {selected && (
+        <Box sx={rowSx}>
+          <Button variant="outlined" component="label">
+            Choose CSV
+            <input
+              key={replaceName || "replace"}
+              hidden
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) {
+                  readCsv(file, setReplaceName, setReplaceContent);
+                }
+              }}
+            />
+          </Button>
+          <Typography variant="body2">
+            {replaceName || "No file chosen"}
+          </Typography>
+        </Box>
+      )}
+      <Box sx={rowSx}>
         <Button variant="outlined" component="label">
-          Choose activity CSV
+          Add activity file
           <input
+            key={newName || "add"}
             hidden
             type="file"
             accept=".csv,text/csv"
             onChange={(event) => {
               const file = event.target.files?.[0];
-              if (!file) {
-                return;
+              if (file) {
+                readCsv(file, setNewName, setNewContent);
               }
-              setFilename(file.name);
-              void file.text().then(setContent);
             }}
           />
         </Button>
-        <Typography variant="body2">{filename || "No file chosen"}</Typography>
-        <Button
-          variant="contained"
-          disabled={!filename || !content}
-          onClick={() =>
-            dispatch(
-              actions.week.uploadDocument.request({
-                holdingAccountId: account.id,
-                filename,
-                content,
-              }),
-            )
-          }
-        >
-          Upload
-        </Button>
+        <Typography variant="body2">{newName || "No file chosen"}</Typography>
       </Box>
-      <Box sx={{ display: "flex", columnGap: 1 }}>
-        <Button
-          variant="outlined"
-          onClick={() =>
-            dispatch(
-              actions.week.updateAccountTickers.request({ id: account.id }),
-            )
-          }
-        >
-          Update tickers
-        </Button>
-        <Button
-          variant="outlined"
-          onClick={() =>
-            dispatch(actions.week.parsePositions.request({ id: account.id }))
-          }
-        >
-          Parse positions
-        </Button>
-        <Button variant="text" onClick={onRefresh}>
-          Refresh positions
-        </Button>
-      </Box>
-      {positions.length === 0 ? (
-        <Typography variant="body2">No open positions loaded.</Typography>
-      ) : (
-        positions.map((position) => (
-          <Typography key={position.id} variant="body2">
-            {position.ticker_symbol}: {position.quantity ?? "—"} shares, value{" "}
-            {money(position.value)}
-          </Typography>
-        ))
-      )}
+      <Button
+        variant="contained"
+        disabled={saving || readingFile}
+        onClick={saveAndParse}
+        sx={{ alignSelf: "flex-start" }}
+      >
+        Save and parse positions
+      </Button>
+      {saveError ? <Alert severity="error">{saveError}</Alert> : null}
       <EndpointAlert
         endpoint={upload}
-        successMessage="Activity file uploaded."
+        successMessage="Activity file added."
+        showSuccess
+      />
+      <EndpointAlert
+        endpoint={replaced}
+        successMessage="Activity file updated."
         showSuccess
       />
       <EndpointAlert
         endpoint={parsed}
         successMessage="Position parse queued."
-        showSuccess
-      />
-      <EndpointAlert
-        endpoint={tickers}
-        successMessage="Ticker refresh queued."
         showSuccess
       />
     </Box>

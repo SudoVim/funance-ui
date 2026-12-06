@@ -12,6 +12,12 @@ export function money(value: string | number | null | undefined): string {
   });
 }
 
+export function activityName(documentPath: string): string {
+  const base = documentPath.split("/").pop() || documentPath;
+  const prefixed = base.match(/^[0-9a-f]{8}-(.+)$/i);
+  return prefixed?.[1] || base;
+}
+
 export function pageResults<T>(page: {
   isFilled: boolean;
   success?: boolean;

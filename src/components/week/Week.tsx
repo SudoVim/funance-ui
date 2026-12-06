@@ -12,6 +12,20 @@ import { StepLinks, WizardNav, WizardStep } from "./WizardNav";
 
 const PAGE = { page: 1 };
 
+function useRetainedResults<T>(page: {
+  isFilled: boolean;
+  success?: boolean;
+  data?: { results: T[] };
+}) {
+  const retained = useRef<T[] | null>(null);
+  const current = pageResults<T>(page);
+  if (page.isFilled && page.success) {
+    retained.current = current;
+    return current;
+  }
+  return retained.current ?? current;
+}
+
 const ACCOUNTS = "accounts";
 const PERFORMANCE = "performance";
 const VERSION = "version";
@@ -74,9 +88,6 @@ export const Week: React.FC = () => {
   const portfoliosPage = useSelector(selectors.week.portfolios(PAGE));
   const accountsPage = useSelector(selectors.holdings.accounts.list.page(PAGE));
   const cashPage = useSelector(selectors.week.cash(PAGE));
-  const positionsPage = useSelector(
-    selectors.week.positions({ ...PAGE, open: true }),
-  );
   const versionsPage = useSelector(
     selectors.week.versions({ ...PAGE, portfolio: portfolioId || undefined }),
   );
@@ -103,11 +114,10 @@ export const Week: React.FC = () => {
     dispatch(actions.week.portfolios.list.fetchPage(PAGE));
     dispatch(actions.holdings.accounts.list.fetchPage(PAGE));
     dispatch(actions.week.cash.list.fetchPage(PAGE));
-    dispatch(actions.week.positions.list.fetchPage({ ...PAGE, open: true }));
   }, [dispatch]);
 
   const portfolios = pageResults(portfoliosPage);
-  const accounts = pageResults<HoldingAccount>(accountsPage);
+  const accounts = useRetainedResults<HoldingAccount>(accountsPage);
   const portfolio =
     portfolios.find((item) => item.id === portfolioId) ?? portfolios[0];
 
@@ -188,8 +198,7 @@ export const Week: React.FC = () => {
     };
   }, [dispatch, versionId]);
 
-  const cashRows = pageResults(cashPage);
-  const positions = pageResults(positionsPage);
+  const cashRows = useRetainedResults(cashPage);
   const weeks = pageResults(weeksPage);
   const fundVersions = pageResults(fundVersionsPage);
   const previous = versions.find((version) => !version.active);
@@ -228,7 +237,6 @@ export const Week: React.FC = () => {
   }, [activeStep.id]);
 
   const refreshPositions = () => {
-    dispatch(actions.week.positions.list.fetchPage({ ...PAGE, open: true }));
     dispatch(actions.holdings.accounts.list.fetchPage(PAGE));
     dispatch(actions.week.cash.list.fetchPage(PAGE));
   };
@@ -258,24 +266,40 @@ export const Week: React.FC = () => {
         <Typography>No portfolios yet.</Typography>
       ) : (
         <>
-          <TextField
-            select
-            label="Portfolio"
-            size="small"
-            value={portfolio?.id ?? ""}
-            onChange={(event) => {
-              setPortfolioId(event.target.value);
-              setVersionId("");
-              setStepId(ACCOUNTS);
-            }}
-            sx={{ maxWidth: 360 }}
-          >
-            {portfolios.map((item) => (
-              <MenuItem key={item.id} value={item.id}>
-                {item.name}
-              </MenuItem>
-            ))}
-          </TextField>
+          <Box sx={rowSx}>
+            <TextField
+              select
+              label="Portfolio"
+              size="small"
+              value={portfolio?.id ?? ""}
+              onChange={(event) => {
+                setPortfolioId(event.target.value);
+                setVersionId("");
+                setStepId(ACCOUNTS);
+              }}
+              sx={{ minWidth: 240, maxWidth: 360 }}
+            >
+              {portfolios.map((item) => (
+                <MenuItem key={item.id} value={item.id}>
+                  {item.name}
+                </MenuItem>
+              ))}
+            </TextField>
+            <Button
+              variant="outlined"
+              disabled={!portfolio}
+              onClick={() =>
+                portfolio &&
+                dispatch(
+                  actions.week.updatePortfolioTickers.request({
+                    id: portfolio.id,
+                  }),
+                )
+              }
+            >
+              Update tickers
+            </Button>
+          </Box>
           {portfolio && (
             <Typography variant="body2">
               Cash {money(portfolio.available_cash)}, positions{" "}
@@ -301,9 +325,6 @@ export const Week: React.FC = () => {
                   account={account}
                   cashRows={cashRows.filter(
                     (row) => row.holding_account === account.id,
-                  )}
-                  positions={positions.filter(
-                    (position) => position.holding_account === account.id,
                   )}
                   onRefresh={refreshPositions}
                 />

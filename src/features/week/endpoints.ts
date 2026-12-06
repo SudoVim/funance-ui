@@ -42,6 +42,16 @@ export function uploadKey({ holdingAccountId }: UploadDocumentRequest) {
   return holdingAccountId;
 }
 
+export type UpdateDocumentRequest = EndpointRequest & {
+  id: string;
+  filename: string;
+  content: string;
+};
+
+export function documentListKey({ page, holdingAccount }: FilteredPageRequest) {
+  return `${page || 1}:${holdingAccount ?? ""}`;
+}
+
 export type UpdateCashRequest = EndpointRequest & {
   id: string;
   total: string;
@@ -71,6 +81,12 @@ export const endpoints = {
   cash: {
     list: createPaginatedEndpointSlice<FilteredPageRequest, CashRow>({
       name: "week.cash.list",
+    }),
+  },
+  documents: {
+    list: createPaginatedEndpointSlice<FilteredPageRequest, UploadedDocument>({
+      name: "week.documents.list",
+      getKeyFromRequest: documentListKey,
     }),
   },
   positions: {
@@ -123,6 +139,13 @@ export const endpoints = {
       name: "week.actions.uploadDocument",
       getKeyFromRequest: uploadKey,
     }),
+    updateDocument: createIndirectEndpointSlice<
+      UpdateDocumentRequest,
+      UploadedDocument
+    >({
+      name: "week.actions.updateDocument",
+      getKeyFromRequest: idFromRequest,
+    }),
     updateCash: createIndirectEndpointSlice<UpdateCashRequest, CashRow>({
       name: "week.actions.updateCash",
       getKeyFromRequest: idFromRequest,
@@ -160,6 +183,12 @@ export function documentForm({
   const form = new FormData();
   form.append("holding_account", holdingAccountId);
   form.append("document_type", "activity");
+  form.append("document", new Blob([content], { type: "text/csv" }), filename);
+  return form;
+}
+
+export function replacementForm({ filename, content }: UpdateDocumentRequest) {
+  const form = new FormData();
   form.append("document", new Blob([content], { type: "text/csv" }), filename);
   return form;
 }

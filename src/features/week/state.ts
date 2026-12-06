@@ -4,6 +4,7 @@ import { endpoints } from "./endpoints";
 export const state = combineReducers({
   portfolios: endpoints.portfolios.list.reducer,
   cash: endpoints.cash.list.reducer,
+  documents: endpoints.documents.list.reducer,
   positions: endpoints.positions.list.reducer,
   versions: endpoints.versions.list.reducer,
   weeks: endpoints.weeks.list.reducer,
@@ -15,6 +16,7 @@ export const state = combineReducers({
     syncPerformance: endpoints.actions.syncPerformance.reducer,
     createNewVersions: endpoints.actions.createNewVersions.reducer,
     uploadDocument: endpoints.actions.uploadDocument.reducer,
+    updateDocument: endpoints.actions.updateDocument.reducer,
     updateCash: endpoints.actions.updateCash.reducer,
     updateAllocation: endpoints.actions.updateAllocation.reducer,
     updateFundVersion: endpoints.actions.updateFundVersion.reducer,

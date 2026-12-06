@@ -10,6 +10,8 @@ export const selectors = {
     endpoints.portfolios.list.getPage(state.week.portfolios, request),
   cash: (request: FilteredPageRequest) => (state: WeekRoot) =>
     endpoints.cash.list.getPage(state.week.cash, request),
+  documents: (request: FilteredPageRequest) => (state: WeekRoot) =>
+    endpoints.documents.list.getPage(state.week.documents, request),
   positions: (request: FilteredPageRequest) => (state: WeekRoot) =>
     endpoints.positions.list.getPage(state.week.positions, request),
   versions: (request: FilteredPageRequest) => (state: WeekRoot) =>
@@ -47,6 +49,11 @@ export const selectors = {
     endpoints.actions.uploadDocument.getEndpoint(
       state.week.actions.uploadDocument,
       { holdingAccountId },
+    ),
+  updateDocument: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.updateDocument.getEndpoint(
+      state.week.actions.updateDocument,
+      { id },
     ),
   updateCash: (id: string) => (state: WeekRoot) =>
     endpoints.actions.updateCash.getEndpoint(state.week.actions.updateCash, {

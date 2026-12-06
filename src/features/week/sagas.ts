@@ -11,8 +11,10 @@ import {
   endpoints,
   FilteredPageRequest,
   IdRequest,
+  replacementForm,
   UpdateAllocationRequest,
   UpdateCashRequest,
+  UpdateDocumentRequest,
   UpdateFundVersionRequest,
   UploadDocumentRequest,
 } from "./endpoints";
@@ -38,6 +40,20 @@ export function* listCash({
     method: "GET",
   });
   yield call(endpoints.cash.list.handleResponse, { request, response });
+}
+
+export function* listDocuments({
+  payload: request,
+}: PaginatedEndpointAction<FilteredPageRequest>) {
+  const searchParams = paginatedSearchParams(request);
+  if (request.holdingAccount) {
+    searchParams.set("holding_account", request.holdingAccount);
+  }
+  const response: APIResponse = yield call(authRequest, {
+    path: `/holding_account_documents/?${searchParams.toString()}`,
+    method: "GET",
+  });
+  yield call(endpoints.documents.list.handleResponse, { request, response });
 }
 
 export function* listPositions({
@@ -184,6 +200,21 @@ export function* uploadDocument({
   });
 }
 
+export function* updateDocument({
+  payload: request,
+}: EndpointAction<UpdateDocumentRequest>) {
+  const formData: FormData = yield call(replacementForm, request);
+  const response: APIResponse = yield call(authRequest, {
+    path: `/holding_account_documents/${encodeURIComponent(request.id)}/`,
+    method: "PATCH",
+    formData,
+  });
+  yield call(endpoints.actions.updateDocument.handleResponse, {
+    request,
+    response,
+  });
+}
+
 export function* updateCash({
   payload: request,
 }: EndpointAction<UpdateCashRequest>) {
@@ -268,6 +299,7 @@ export function* applyVersionActions({
 export function* sagas() {
   yield takeEvery("week.portfolios.list/fetchPage", listPortfolios);
   yield takeEvery("week.cash.list/fetchPage", listCash);
+  yield takeEvery("week.documents.list/fetchPage", listDocuments);
   yield takeEvery("week.positions.list/fetchPage", listPositions);
   yield takeEvery("week.versions.list/fetchPage", listVersions);
   yield takeEvery("week.weeks.list/fetchPage", listWeeks);
@@ -284,6 +316,7 @@ export function* sagas() {
   yield takeEvery("week.actions.syncPerformance/request", syncPerformance);
   yield takeEvery("week.actions.createNewVersions/request", createNewVersions);
   yield takeEvery("week.actions.uploadDocument/request", uploadDocument);
+  yield takeEvery("week.actions.updateDocument/request", updateDocument);
   yield takeEvery("week.actions.updateCash/request", updateCash);
   yield takeEvery("week.actions.updateAllocation/request", updateAllocation);
   yield takeEvery("week.actions.updateFundVersion/request", updateFundVersion);
