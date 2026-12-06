@@ -1,0 +1,295 @@
+import { call, takeEvery } from "redux-saga/effects";
+import { authRequest } from "features/api";
+import {
+  EndpointAction,
+  PaginatedEndpointAction,
+  paginatedSearchParams,
+} from "features/api/endpoint";
+import { APIResponse } from "features/api/request";
+import {
+  documentForm,
+  endpoints,
+  FilteredPageRequest,
+  IdRequest,
+  UpdateAllocationRequest,
+  UpdateCashRequest,
+  UpdateFundVersionRequest,
+  UploadDocumentRequest,
+} from "./endpoints";
+
+export function* listPortfolios({ payload: request }: PaginatedEndpointAction) {
+  const searchParams = paginatedSearchParams(request);
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolios/?${searchParams.toString()}`,
+    method: "GET",
+  });
+  yield call(endpoints.portfolios.list.handleResponse, { request, response });
+}
+
+export function* listCash({
+  payload: request,
+}: PaginatedEndpointAction<FilteredPageRequest>) {
+  const searchParams = paginatedSearchParams(request);
+  if (request.holdingAccount) {
+    searchParams.set("holding_account", request.holdingAccount);
+  }
+  const response: APIResponse = yield call(authRequest, {
+    path: `/holding_account_cash/?${searchParams.toString()}`,
+    method: "GET",
+  });
+  yield call(endpoints.cash.list.handleResponse, { request, response });
+}
+
+export function* listPositions({
+  payload: request,
+}: PaginatedEndpointAction<FilteredPageRequest>) {
+  const searchParams = paginatedSearchParams(request);
+  if (request.holdingAccount) {
+    searchParams.set("holding_account", request.holdingAccount);
+  }
+  if (request.open) {
+    searchParams.set("open", "true");
+  }
+  const response: APIResponse = yield call(authRequest, {
+    path: `/holding_account_positions/?${searchParams.toString()}`,
+    method: "GET",
+  });
+  yield call(endpoints.positions.list.handleResponse, { request, response });
+}
+
+export function* listVersions({
+  payload: request,
+}: PaginatedEndpointAction<FilteredPageRequest>) {
+  const searchParams = paginatedSearchParams(request);
+  if (request.portfolio) {
+    searchParams.set("portfolio", request.portfolio);
+  }
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolio_versions/?${searchParams.toString()}`,
+    method: "GET",
+  });
+  yield call(endpoints.versions.list.handleResponse, { request, response });
+}
+
+export function* listWeeks({
+  payload: request,
+}: PaginatedEndpointAction<FilteredPageRequest>) {
+  const searchParams = paginatedSearchParams(request);
+  if (request.portfolio) {
+    searchParams.set("portfolio", request.portfolio);
+  }
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolio_weeks/?${searchParams.toString()}`,
+    method: "GET",
+  });
+  yield call(endpoints.weeks.list.handleResponse, { request, response });
+}
+
+export function* listFundVersions({
+  payload: request,
+}: PaginatedEndpointAction<FilteredPageRequest>) {
+  const searchParams = paginatedSearchParams(request);
+  if (request.portfolioVersion) {
+    searchParams.set("portfolio_version", request.portfolioVersion);
+  }
+  const response: APIResponse = yield call(authRequest, {
+    path: `/fund_versions/?${searchParams.toString()}`,
+    method: "GET",
+  });
+  yield call(endpoints.fundVersions.list.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* parsePositions({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/holding_accounts/${encodeURIComponent(
+      request.id,
+    )}/parse_positions/`,
+    method: "POST",
+  });
+  yield call(endpoints.actions.parsePositions.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* updateAccountTickers({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/holding_accounts/${encodeURIComponent(request.id)}/update_tickers/`,
+    method: "POST",
+  });
+  yield call(endpoints.actions.updateAccountTickers.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* updatePortfolioTickers({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolios/${encodeURIComponent(request.id)}/update_tickers/`,
+    method: "POST",
+  });
+  yield call(endpoints.actions.updatePortfolioTickers.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* syncPerformance({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolios/${encodeURIComponent(request.id)}/sync_performance/`,
+    method: "POST",
+  });
+  yield call(endpoints.actions.syncPerformance.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* createNewVersions({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolios/${encodeURIComponent(request.id)}/create_new_versions/`,
+    method: "POST",
+  });
+  yield call(endpoints.actions.createNewVersions.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* uploadDocument({
+  payload: request,
+}: EndpointAction<UploadDocumentRequest>) {
+  const formData: FormData = yield call(documentForm, request);
+  const response: APIResponse = yield call(authRequest, {
+    path: "/holding_account_documents/",
+    method: "POST",
+    formData,
+  });
+  yield call(endpoints.actions.uploadDocument.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* updateCash({
+  payload: request,
+}: EndpointAction<UpdateCashRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/holding_account_cash/${encodeURIComponent(request.id)}/`,
+    method: "PATCH",
+    body: { total: request.total },
+  });
+  yield call(endpoints.actions.updateCash.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* updateAllocation({
+  payload: request,
+}: EndpointAction<UpdateAllocationRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/fund_version_allocations/${encodeURIComponent(request.id)}/`,
+    method: "PATCH",
+    body: {
+      weekly_confidence: request.weekly_confidence,
+      monthly_confidence: request.monthly_confidence,
+      quarterly_confidence: request.quarterly_confidence,
+      version_action: request.version_action,
+      modify_shares: request.modify_shares,
+    },
+  });
+  yield call(endpoints.actions.updateAllocation.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* updateFundVersion({
+  payload: request,
+}: EndpointAction<UpdateFundVersionRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/fund_versions/${encodeURIComponent(request.id)}/`,
+    method: "PATCH",
+    body: {
+      version_action: request.version_action,
+      modify_shares: request.modify_shares,
+    },
+  });
+  yield call(endpoints.actions.updateFundVersion.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* applyShareAction({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/fund_versions/${encodeURIComponent(
+      request.id,
+    )}/apply_portfolio_share_action/`,
+    method: "POST",
+  });
+  yield call(endpoints.actions.applyShareAction.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* applyVersionActions({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/fund_versions/${encodeURIComponent(
+      request.id,
+    )}/apply_version_actions/`,
+    method: "POST",
+  });
+  yield call(endpoints.actions.applyVersionActions.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* sagas() {
+  yield takeEvery("week.portfolios.list/fetchPage", listPortfolios);
+  yield takeEvery("week.cash.list/fetchPage", listCash);
+  yield takeEvery("week.positions.list/fetchPage", listPositions);
+  yield takeEvery("week.versions.list/fetchPage", listVersions);
+  yield takeEvery("week.weeks.list/fetchPage", listWeeks);
+  yield takeEvery("week.fundVersions.list/fetchPage", listFundVersions);
+  yield takeEvery("week.actions.parsePositions/request", parsePositions);
+  yield takeEvery(
+    "week.actions.updateAccountTickers/request",
+    updateAccountTickers,
+  );
+  yield takeEvery(
+    "week.actions.updatePortfolioTickers/request",
+    updatePortfolioTickers,
+  );
+  yield takeEvery("week.actions.syncPerformance/request", syncPerformance);
+  yield takeEvery("week.actions.createNewVersions/request", createNewVersions);
+  yield takeEvery("week.actions.uploadDocument/request", uploadDocument);
+  yield takeEvery("week.actions.updateCash/request", updateCash);
+  yield takeEvery("week.actions.updateAllocation/request", updateAllocation);
+  yield takeEvery("week.actions.updateFundVersion/request", updateFundVersion);
+  yield takeEvery("week.actions.applyShareAction/request", applyShareAction);
+  yield takeEvery(
+    "week.actions.applyVersionActions/request",
+    applyVersionActions,
+  );
+}

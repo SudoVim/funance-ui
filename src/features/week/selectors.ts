@@ -1,0 +1,75 @@
+import { FilteredPageRequest, endpoints } from "./endpoints";
+import { WeekState } from "./types";
+
+type WeekRoot = {
+  week: WeekState;
+};
+
+export const selectors = {
+  portfolios: (request: FilteredPageRequest) => (state: WeekRoot) =>
+    endpoints.portfolios.list.getPage(state.week.portfolios, request),
+  cash: (request: FilteredPageRequest) => (state: WeekRoot) =>
+    endpoints.cash.list.getPage(state.week.cash, request),
+  positions: (request: FilteredPageRequest) => (state: WeekRoot) =>
+    endpoints.positions.list.getPage(state.week.positions, request),
+  versions: (request: FilteredPageRequest) => (state: WeekRoot) =>
+    endpoints.versions.list.getPage(state.week.versions, request),
+  weeks: (request: FilteredPageRequest) => (state: WeekRoot) =>
+    endpoints.weeks.list.getPage(state.week.weeks, request),
+  fundVersions: (request: FilteredPageRequest) => (state: WeekRoot) =>
+    endpoints.fundVersions.list.getPage(state.week.fundVersions, request),
+  parsePositions: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.parsePositions.getEndpoint(
+      state.week.actions.parsePositions,
+      { id },
+    ),
+  updateAccountTickers: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.updateAccountTickers.getEndpoint(
+      state.week.actions.updateAccountTickers,
+      { id },
+    ),
+  updatePortfolioTickers: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.updatePortfolioTickers.getEndpoint(
+      state.week.actions.updatePortfolioTickers,
+      { id },
+    ),
+  syncPerformance: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.syncPerformance.getEndpoint(
+      state.week.actions.syncPerformance,
+      { id },
+    ),
+  createNewVersions: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.createNewVersions.getEndpoint(
+      state.week.actions.createNewVersions,
+      { id },
+    ),
+  uploadDocument: (holdingAccountId: string) => (state: WeekRoot) =>
+    endpoints.actions.uploadDocument.getEndpoint(
+      state.week.actions.uploadDocument,
+      { holdingAccountId },
+    ),
+  updateCash: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.updateCash.getEndpoint(state.week.actions.updateCash, {
+      id,
+    }),
+  updateAllocation: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.updateAllocation.getEndpoint(
+      state.week.actions.updateAllocation,
+      { id },
+    ),
+  updateFundVersion: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.updateFundVersion.getEndpoint(
+      state.week.actions.updateFundVersion,
+      { id },
+    ),
+  applyShareAction: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.applyShareAction.getEndpoint(
+      state.week.actions.applyShareAction,
+      { id },
+    ),
+  applyVersionActions: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.applyVersionActions.getEndpoint(
+      state.week.actions.applyVersionActions,
+      { id },
+    ),
+};

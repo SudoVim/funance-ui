@@ -1,0 +1,33 @@
+import { endpoints } from "./endpoints";
+
+export const actions = {
+  portfolios: {
+    list: endpoints.portfolios.list.actions,
+  },
+  cash: {
+    list: endpoints.cash.list.actions,
+  },
+  positions: {
+    list: endpoints.positions.list.actions,
+  },
+  versions: {
+    list: endpoints.versions.list.actions,
+  },
+  weeks: {
+    list: endpoints.weeks.list.actions,
+  },
+  fundVersions: {
+    list: endpoints.fundVersions.list.actions,
+  },
+  parsePositions: endpoints.actions.parsePositions.actions,
+  updateAccountTickers: endpoints.actions.updateAccountTickers.actions,
+  updatePortfolioTickers: endpoints.actions.updatePortfolioTickers.actions,
+  syncPerformance: endpoints.actions.syncPerformance.actions,
+  createNewVersions: endpoints.actions.createNewVersions.actions,
+  uploadDocument: endpoints.actions.uploadDocument.actions,
+  updateCash: endpoints.actions.updateCash.actions,
+  updateAllocation: endpoints.actions.updateAllocation.actions,
+  updateFundVersion: endpoints.actions.updateFundVersion.actions,
+  applyShareAction: endpoints.actions.applyShareAction.actions,
+  applyVersionActions: endpoints.actions.applyVersionActions.actions,
+};
