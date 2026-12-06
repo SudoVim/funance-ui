@@ -2,9 +2,6 @@ import { call } from "redux-saga/effects";
 
 export const API_URL =
   import.meta.env.VITE_API_URL ?? "http://localhost:8005/api/v1/";
-export const API_CROSS_SITE =
-  import.meta.env.NODE_ENV !== "test" &&
-  import.meta.env.VITE_API_CROSS_SITE === "true";
 
 function pathToURL(path: string): string {
   if (path.startsWith(API_URL)) {
@@ -57,10 +54,6 @@ export function* rawRequest(
     // TODO: These need to be added for requests that include credentials.
     //credentials: "include",
   };
-
-  if (API_CROSS_SITE) {
-    headers["Sec-Fetch-Site"] = "cross-site";
-  }
 
   if (formData !== undefined) {
     opts.body = formData;
