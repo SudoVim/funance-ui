@@ -36,6 +36,7 @@ export type APIRequest = {
   method: string;
   headers?: Record<string, string>;
   body?: object;
+  formData?: FormData;
 };
 
 export function promiseJson(response: Response) {
@@ -45,7 +46,7 @@ export function promiseJson(response: Response) {
 export function* rawRequest(
   request: APIRequest,
 ): Generator<any, APIResponse, any> {
-  const { path, method, body } = request;
+  const { path, method, body, formData } = request;
   const headers: Record<string, string> = request.headers ?? {};
   if (!headers.Accept) {
     headers.Accept = "application/json";
@@ -61,7 +62,9 @@ export function* rawRequest(
     headers["Sec-Fetch-Site"] = "cross-site";
   }
 
-  if (body !== undefined) {
+  if (formData !== undefined) {
+    opts.body = formData;
+  } else if (body !== undefined) {
     headers["Content-Type"] = "application/json";
     opts.body = JSON.stringify(body);
   }

@@ -1,0 +1,141 @@
+import { IndirectEndpoint, PaginatedEndpoint } from "features/api/endpoint";
+
+export type Portfolio = {
+  id: string;
+  name: string;
+  shares: number;
+  active_version: string | null;
+  holding_accounts: string[];
+  funds: string[];
+  available_cash: string;
+  position_value: string;
+  total_value: string;
+  cash_percent: string | null;
+  cash_shares: number;
+};
+
+export type CashRow = {
+  id: string;
+  holding_account: string;
+  name: string;
+  total: string;
+};
+
+export type Position = {
+  id: string;
+  holding_account: string;
+  ticker_symbol: string;
+  quantity: string | null;
+  cost_basis: string | null;
+  current_price: string | null;
+  value: string | null;
+};
+
+export type WeeklyResult = {
+  id: string;
+  portfolio: string;
+  date: string;
+  sale_profit: string | null;
+  sale_interest: string | null;
+  generation_profit: string | null;
+  total_profit: string | null;
+  net_cost_basis: string | null;
+};
+
+export type VersionFund = {
+  id: string;
+  fund: string;
+  fund_name: string;
+  portfolio_shares: number;
+  version_action: string | null;
+  modify_shares: number;
+  position_value: string;
+  budget: string;
+  budget_delta: string;
+  suggested_portfolio_shares: number | null;
+  suggested_portfolio_change: number | null;
+};
+
+export type PortfolioVersion = {
+  id: string;
+  portfolio: string;
+  parent: string | null;
+  active: boolean;
+  started_at: string | null;
+  ended_at: string | null;
+  start_cash: string | null;
+  start_value: string | null;
+  end_cash: string | null;
+  end_value: string | null;
+  current_cash: string;
+  current_value: string;
+  change: string | null;
+  change_percent: string | null;
+  fund_versions: VersionFund[];
+};
+
+export type Allocation = {
+  id: string;
+  version: string;
+  ticker: string;
+  current_price: string | null;
+  weekly_confidence: number;
+  monthly_confidence: number;
+  quarterly_confidence: number;
+  shares: number;
+  version_action: string;
+  modify_shares: number;
+  position_shares: number;
+  budget_delta_shares: string | null;
+  suggested_shares: number | null;
+  suggested_change: string | null;
+};
+
+export type FundVersion = {
+  id: string;
+  fund: string;
+  fund_name: string;
+  portfolio_version: string | null;
+  active: boolean;
+  portfolio_shares: number;
+  version_action: string | null;
+  modify_shares: number;
+  suggested_portfolio_change: number | null;
+  suggested_portfolio_change_value: string | null;
+  allocations: Allocation[];
+};
+
+export type QueuedJob = {
+  detail: string;
+  job_id?: string;
+  tickers?: number;
+};
+
+export type UploadedDocument = {
+  id: string;
+  holding_account: string;
+  document: string;
+  document_type: string;
+};
+
+export type WeekState = {
+  portfolios: PaginatedEndpoint<Portfolio>;
+  cash: PaginatedEndpoint<CashRow>;
+  positions: PaginatedEndpoint<Position>;
+  versions: PaginatedEndpoint<PortfolioVersion>;
+  weeks: PaginatedEndpoint<WeeklyResult>;
+  fundVersions: PaginatedEndpoint<FundVersion>;
+  actions: {
+    parsePositions: IndirectEndpoint<QueuedJob>;
+    updateAccountTickers: IndirectEndpoint<QueuedJob>;
+    updatePortfolioTickers: IndirectEndpoint<QueuedJob>;
+    syncPerformance: IndirectEndpoint<QueuedJob>;
+    createNewVersions: IndirectEndpoint<PortfolioVersion>;
+    uploadDocument: IndirectEndpoint<UploadedDocument>;
+    updateCash: IndirectEndpoint<CashRow>;
+    updateAllocation: IndirectEndpoint<Allocation>;
+    updateFundVersion: IndirectEndpoint<FundVersion>;
+    applyShareAction: IndirectEndpoint<FundVersion>;
+    applyVersionActions: IndirectEndpoint<FundVersion>;
+  };
+};

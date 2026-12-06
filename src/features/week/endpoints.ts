@@ -1,0 +1,165 @@
+import {
+  EndpointRequest,
+  PaginatedEndpointRequest,
+  createEndpointSlice,
+  createIndirectEndpointSlice,
+  createPaginatedEndpointSlice,
+} from "features/api/endpoint";
+import {
+  Allocation,
+  CashRow,
+  FundVersion,
+  Portfolio,
+  PortfolioVersion,
+  Position,
+  QueuedJob,
+  UploadedDocument,
+  WeeklyResult,
+} from "./types";
+
+export type FilteredPageRequest = PaginatedEndpointRequest & {
+  portfolio?: string;
+  portfolioVersion?: string;
+  holdingAccount?: string;
+  open?: boolean;
+};
+
+export type IdRequest = EndpointRequest & {
+  id: string;
+};
+
+export function idFromRequest({ id }: IdRequest) {
+  return id;
+}
+
+export type UploadDocumentRequest = EndpointRequest & {
+  holdingAccountId: string;
+  filename: string;
+  content: string;
+};
+
+export function uploadKey({ holdingAccountId }: UploadDocumentRequest) {
+  return holdingAccountId;
+}
+
+export type UpdateCashRequest = EndpointRequest & {
+  id: string;
+  total: string;
+};
+
+export type UpdateFundVersionRequest = EndpointRequest & {
+  id: string;
+  version_action: string;
+  modify_shares: number;
+};
+
+export type UpdateAllocationRequest = EndpointRequest & {
+  id: string;
+  weekly_confidence: number;
+  monthly_confidence: number;
+  quarterly_confidence: number;
+  version_action: string;
+  modify_shares: number;
+};
+
+export const endpoints = {
+  portfolios: {
+    list: createPaginatedEndpointSlice<PaginatedEndpointRequest, Portfolio>({
+      name: "week.portfolios.list",
+    }),
+  },
+  cash: {
+    list: createPaginatedEndpointSlice<FilteredPageRequest, CashRow>({
+      name: "week.cash.list",
+    }),
+  },
+  positions: {
+    list: createPaginatedEndpointSlice<FilteredPageRequest, Position>({
+      name: "week.positions.list",
+    }),
+  },
+  versions: {
+    list: createPaginatedEndpointSlice<FilteredPageRequest, PortfolioVersion>({
+      name: "week.versions.list",
+    }),
+  },
+  weeks: {
+    list: createPaginatedEndpointSlice<FilteredPageRequest, WeeklyResult>({
+      name: "week.weeks.list",
+    }),
+  },
+  fundVersions: {
+    list: createPaginatedEndpointSlice<FilteredPageRequest, FundVersion>({
+      name: "week.fundVersions.list",
+    }),
+  },
+  actions: {
+    parsePositions: createIndirectEndpointSlice<IdRequest, QueuedJob>({
+      name: "week.actions.parsePositions",
+      getKeyFromRequest: idFromRequest,
+    }),
+    updateAccountTickers: createIndirectEndpointSlice<IdRequest, QueuedJob>({
+      name: "week.actions.updateAccountTickers",
+      getKeyFromRequest: idFromRequest,
+    }),
+    updatePortfolioTickers: createIndirectEndpointSlice<IdRequest, QueuedJob>({
+      name: "week.actions.updatePortfolioTickers",
+      getKeyFromRequest: idFromRequest,
+    }),
+    syncPerformance: createIndirectEndpointSlice<IdRequest, QueuedJob>({
+      name: "week.actions.syncPerformance",
+      getKeyFromRequest: idFromRequest,
+    }),
+    createNewVersions: createIndirectEndpointSlice<IdRequest, PortfolioVersion>(
+      {
+        name: "week.actions.createNewVersions",
+        getKeyFromRequest: idFromRequest,
+      },
+    ),
+    uploadDocument: createIndirectEndpointSlice<
+      UploadDocumentRequest,
+      UploadedDocument
+    >({
+      name: "week.actions.uploadDocument",
+      getKeyFromRequest: uploadKey,
+    }),
+    updateCash: createIndirectEndpointSlice<UpdateCashRequest, CashRow>({
+      name: "week.actions.updateCash",
+      getKeyFromRequest: idFromRequest,
+    }),
+    updateAllocation: createIndirectEndpointSlice<
+      UpdateAllocationRequest,
+      Allocation
+    >({
+      name: "week.actions.updateAllocation",
+      getKeyFromRequest: idFromRequest,
+    }),
+    updateFundVersion: createIndirectEndpointSlice<
+      UpdateFundVersionRequest,
+      FundVersion
+    >({
+      name: "week.actions.updateFundVersion",
+      getKeyFromRequest: idFromRequest,
+    }),
+    applyShareAction: createIndirectEndpointSlice<IdRequest, FundVersion>({
+      name: "week.actions.applyShareAction",
+      getKeyFromRequest: idFromRequest,
+    }),
+    applyVersionActions: createIndirectEndpointSlice<IdRequest, FundVersion>({
+      name: "week.actions.applyVersionActions",
+      getKeyFromRequest: idFromRequest,
+    }),
+  },
+};
+
+export function documentForm({
+  holdingAccountId,
+  filename,
+  content,
+}: UploadDocumentRequest) {
+  const form = new FormData();
+  form.append("holding_account", holdingAccountId);
+  form.append("document_type", "activity");
+  form.append("document", new Blob([content], { type: "text/csv" }), filename);
+  return form;
+}

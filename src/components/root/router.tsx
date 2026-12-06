@@ -4,6 +4,7 @@ import { Dashboard } from "components/dashboard";
 import { Login, LoggedInApp, AuthGate } from "components/account";
 import { route as accountsRoute } from "components/accounts";
 import { route as fundsRoute } from "components/funds";
+import { route as weekRoute } from "components/week";
 
 export const router = createBrowserRouter([
   {
@@ -28,6 +29,7 @@ export const router = createBrowserRouter([
           },
           accountsRoute,
           fundsRoute,
+          weekRoute,
         ],
       },
       {

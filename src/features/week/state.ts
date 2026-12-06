@@ -1,0 +1,24 @@
+import { combineReducers } from "redux";
+import { endpoints } from "./endpoints";
+
+export const state = combineReducers({
+  portfolios: endpoints.portfolios.list.reducer,
+  cash: endpoints.cash.list.reducer,
+  positions: endpoints.positions.list.reducer,
+  versions: endpoints.versions.list.reducer,
+  weeks: endpoints.weeks.list.reducer,
+  fundVersions: endpoints.fundVersions.list.reducer,
+  actions: combineReducers({
+    parsePositions: endpoints.actions.parsePositions.reducer,
+    updateAccountTickers: endpoints.actions.updateAccountTickers.reducer,
+    updatePortfolioTickers: endpoints.actions.updatePortfolioTickers.reducer,
+    syncPerformance: endpoints.actions.syncPerformance.reducer,
+    createNewVersions: endpoints.actions.createNewVersions.reducer,
+    uploadDocument: endpoints.actions.uploadDocument.reducer,
+    updateCash: endpoints.actions.updateCash.reducer,
+    updateAllocation: endpoints.actions.updateAllocation.reducer,
+    updateFundVersion: endpoints.actions.updateFundVersion.reducer,
+    applyShareAction: endpoints.actions.applyShareAction.reducer,
+    applyVersionActions: endpoints.actions.applyVersionActions.reducer,
+  }),
+});

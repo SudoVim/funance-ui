@@ -8,8 +8,10 @@ import {
 export type HoldingAccount = {
   id: string;
   name: string;
+  number?: string;
   currency: string;
-  available_cash: number;
+  portfolio?: string | null;
+  available_cash: number | string;
 };
 
 export type Ticker = {

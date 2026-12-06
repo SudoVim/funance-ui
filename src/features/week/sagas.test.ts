@@ -1,0 +1,310 @@
+import { describe, expect, it } from "vitest";
+import { testSaga } from "redux-saga-test-plan";
+import { authRequest } from "features/api";
+import { documentForm, endpoints } from "./endpoints";
+import {
+  applyShareAction,
+  applyVersionActions,
+  createNewVersions,
+  listCash,
+  listFundVersions,
+  listPortfolios,
+  listPositions,
+  listVersions,
+  listWeeks,
+  parsePositions,
+  syncPerformance,
+  updateAccountTickers,
+  updateAllocation,
+  updateCash,
+  updateFundVersion,
+  updatePortfolioTickers,
+  uploadDocument,
+} from "./sagas";
+
+const response = { status: 200, success: true, data: {} };
+
+describe("week sagas", () => {
+  it("lists portfolios", () => {
+    const request = { page: 1 };
+    testSaga(listPortfolios, { payload: request })
+      .next()
+      .call(authRequest, { path: "/portfolios/?page=1", method: "GET" })
+      .next(response)
+      .call(endpoints.portfolios.list.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("lists cash for one account", () => {
+    const request = { holdingAccount: "acct-1" };
+    testSaga(listCash, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/holding_account_cash/?page=1&holding_account=acct-1",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.cash.list.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("lists open positions", () => {
+    const request = { open: true };
+    testSaga(listPositions, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/holding_account_positions/?page=1&open=true",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.positions.list.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("lists versions for a portfolio", () => {
+    const request = { portfolio: "port-1" };
+    testSaga(listVersions, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolio_versions/?page=1&portfolio=port-1",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.versions.list.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("lists weeks for a portfolio", () => {
+    const request = { portfolio: "port-1" };
+    testSaga(listWeeks, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolio_weeks/?page=1&portfolio=port-1",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.weeks.list.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("lists fund versions for a portfolio version", () => {
+    const request = { portfolioVersion: "ver-1" };
+    testSaga(listFundVersions, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_versions/?page=1&portfolio_version=ver-1",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.fundVersions.list.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("queues a position parse", () => {
+    const request = { id: "acct/1" };
+    testSaga(parsePositions, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/holding_accounts/acct%2F1/parse_positions/",
+        method: "POST",
+      })
+      .next(response)
+      .call(endpoints.actions.parsePositions.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
+  it("queues ticker updates for an account and a portfolio", () => {
+    const request = { id: "id-1" };
+    testSaga(updateAccountTickers, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/holding_accounts/id-1/update_tickers/",
+        method: "POST",
+      })
+      .next(response)
+      .call(endpoints.actions.updateAccountTickers.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+    testSaga(updatePortfolioTickers, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolios/id-1/update_tickers/",
+        method: "POST",
+      })
+      .next(response)
+      .call(endpoints.actions.updatePortfolioTickers.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
+  it("queues performance sync and creates a new version", () => {
+    const request = { id: "port-1" };
+    testSaga(syncPerformance, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolios/port-1/sync_performance/",
+        method: "POST",
+      })
+      .next(response)
+      .call(endpoints.actions.syncPerformance.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+    testSaga(createNewVersions, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolios/port-1/create_new_versions/",
+        method: "POST",
+      })
+      .next(response)
+      .call(endpoints.actions.createNewVersions.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
+  it("uploads an activity file as form data", () => {
+    const request = {
+      holdingAccountId: "acct-1",
+      filename: "stock-transactions-2026.csv",
+      content: "Run Date,Action\n",
+    };
+    const formData = documentForm(request);
+    expect(formData.get("holding_account")).toEqual("acct-1");
+    expect(formData.get("document_type")).toEqual("activity");
+    expect(formData.get("document")).toBeInstanceOf(File);
+    testSaga(uploadDocument, { payload: request })
+      .next()
+      .call(documentForm, request)
+      .next(formData)
+      .call(authRequest, {
+        path: "/holding_account_documents/",
+        method: "POST",
+        formData,
+      })
+      .next(response)
+      .call(endpoints.actions.uploadDocument.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
+  it("patches cash and allocation edits", () => {
+    const cash = { id: "cash-1", total: "10.0000" };
+    testSaga(updateCash, { payload: cash })
+      .next()
+      .call(authRequest, {
+        path: "/holding_account_cash/cash-1/",
+        method: "PATCH",
+        body: { total: "10.0000" },
+      })
+      .next(response)
+      .call(endpoints.actions.updateCash.handleResponse, {
+        request: cash,
+        response,
+      })
+      .next()
+      .isDone();
+
+    const allocation = {
+      id: "alloc-1",
+      weekly_confidence: 80,
+      monthly_confidence: 60,
+      quarterly_confidence: 40,
+      version_action: "BUY",
+      modify_shares: 3,
+    };
+    testSaga(updateAllocation, { payload: allocation })
+      .next()
+      .call(authRequest, {
+        path: "/fund_version_allocations/alloc-1/",
+        method: "PATCH",
+        body: {
+          weekly_confidence: 80,
+          monthly_confidence: 60,
+          quarterly_confidence: 40,
+          version_action: "BUY",
+          modify_shares: 3,
+        },
+      })
+      .next(response)
+      .call(endpoints.actions.updateAllocation.handleResponse, {
+        request: allocation,
+        response,
+      })
+      .next()
+      .isDone();
+
+    const fundVersion = {
+      id: "fv-1",
+      version_action: "ADD",
+      modify_shares: 25,
+    };
+    testSaga(updateFundVersion, { payload: fundVersion })
+      .next()
+      .call(authRequest, {
+        path: "/fund_versions/fv-1/",
+        method: "PATCH",
+        body: { version_action: "ADD", modify_shares: 25 },
+      })
+      .next(response)
+      .call(endpoints.actions.updateFundVersion.handleResponse, {
+        request: fundVersion,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
+  it("applies fund and allocation actions", () => {
+    const request = { id: "fv-1" };
+    testSaga(applyShareAction, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_versions/fv-1/apply_portfolio_share_action/",
+        method: "POST",
+      })
+      .next(response)
+      .call(endpoints.actions.applyShareAction.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+    testSaga(applyVersionActions, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_versions/fv-1/apply_version_actions/",
+        method: "POST",
+      })
+      .next(response)
+      .call(endpoints.actions.applyVersionActions.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+});
