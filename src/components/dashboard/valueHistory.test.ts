@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PortfolioVersion, VersionFund } from "features/week/types";
 import {
   bandAt,
+  drawdownLabel,
   portfolioValuePoints,
   rangeChangeLabel,
   spacedLabelIndexes,
@@ -154,6 +155,19 @@ describe("portfolio value history", () => {
       `Up ${money(35)} (${percent(35 / 160)}) in this range`,
     );
     expect(rangeChangeLabel(year.slice(0, 1))).toEqual(null);
+  });
+
+  it("measures how far the latest value sits below the high", () => {
+    const year = portfolioValuePoints([closed, active], "1y", "2026-12-07");
+    expect(drawdownLabel(year)).toEqual(`At the high of ${money(195)}`);
+    const fallen = [
+      { ...year[0], total: 200 },
+      { ...year[1], total: 150 },
+    ];
+    expect(drawdownLabel(fallen)).toEqual(
+      `Off the high by ${money(50)} (${percent(50 / 200)})`,
+    );
+    expect(drawdownLabel([])).toEqual(null);
   });
 
   it("picks the band under the pointer", () => {

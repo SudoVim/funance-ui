@@ -193,6 +193,20 @@ export function rangeChangeLabel(points: ValuePoint[]): string | null {
   return `Flat ${amount} in this range`;
 }
 
+export function drawdownLabel(points: ValuePoint[]): string | null {
+  if (points.length === 0) {
+    return null;
+  }
+  const peak = Math.max(...points.map((point) => point.total));
+  const current = points[points.length - 1].total;
+  const off = peak - current;
+  if (off <= 0.005) {
+    return `At the high of ${money(peak)}`;
+  }
+  const share = peak !== 0 ? off / peak : null;
+  return `Off the high by ${money(off)}${share == null ? "" : ` (${percent(share)})`}`;
+}
+
 export function currentMix(points: ValuePoint[]): MixSlice[] {
   const latest = points.at(-1);
   if (!latest || latest.total === 0) {
