@@ -8,6 +8,7 @@ import {
   HoveredBand,
   ValueRange,
   bandAt,
+  contributionLines,
   drawdownLabel,
   portfolioValuePoints,
   rangeChangeLabel,
@@ -162,6 +163,7 @@ export const ValueChart: React.FC<Props> = ({
     : "";
   const changeLabel = rangeChangeLabel(points);
   const highLabel = drawdownLabel(points);
+  const contributions = contributionLines(points);
 
   return (
     <Box>
@@ -174,6 +176,11 @@ export const ValueChart: React.FC<Props> = ({
       {highLabel && (
         <Typography variant="body2" data-drawdown="">
           {highLabel}
+        </Typography>
+      )}
+      {contributions.length > 0 && (
+        <Typography variant="body2" data-contributors="">
+          {contributions.join(" · ")}
         </Typography>
       )}
       <Box

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PortfolioVersion, VersionFund } from "features/week/types";
 import {
   bandAt,
+  contributionLines,
   drawdownLabel,
   portfolioValuePoints,
   rangeChangeLabel,
@@ -168,6 +169,16 @@ describe("portfolio value history", () => {
       `Off the high by ${money(50)} (${percent(50 / 200)})`,
     );
     expect(drawdownLabel([])).toEqual(null);
+  });
+
+  it("names the funds and cash that moved across the range", () => {
+    const year = portfolioValuePoints([closed, active], "1y", "2026-12-07");
+    expect(contributionLines(year)).toEqual([
+      `Income +${money(20)}`,
+      `Growth +${money(10)}`,
+      `Cash +${money(5)}`,
+    ]);
+    expect(contributionLines(year.slice(0, 1))).toEqual([]);
   });
 
   it("picks the band under the pointer", () => {

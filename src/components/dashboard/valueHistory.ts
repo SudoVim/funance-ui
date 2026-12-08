@@ -207,6 +207,27 @@ export function drawdownLabel(points: ValuePoint[]): string | null {
   return `Off the high by ${money(off)}${share == null ? "" : ` (${percent(share)})`}`;
 }
 
+export function contributionLines(points: ValuePoint[]): string[] {
+  if (points.length < 2) {
+    return [];
+  }
+  const last = points.length - 1;
+  return valueLayers(points)
+    .map((layer) => ({
+      name: layer.name,
+      change: layer.amounts[last] - layer.amounts[0],
+    }))
+    .filter((row) => Math.abs(row.change) > 0.005)
+    .sort(
+      (left, right) =>
+        Math.abs(right.change) - Math.abs(left.change) ||
+        left.name.localeCompare(right.name),
+    )
+    .map(
+      (row) => `${row.name} ${row.change > 0 ? "+" : ""}${money(row.change)}`,
+    );
+}
+
 export function currentMix(points: ValuePoint[]): MixSlice[] {
   const latest = points.at(-1);
   if (!latest || latest.total === 0) {
