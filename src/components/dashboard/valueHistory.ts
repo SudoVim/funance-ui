@@ -166,6 +166,30 @@ export function spacedLabelIndexes(xs: number[], minGap: number): number[] {
   return chosen;
 }
 
+export type MixSlice = {
+  id: string;
+  name: string;
+  value: number;
+  share: number;
+  index: number;
+};
+
+export function currentMix(points: ValuePoint[]): MixSlice[] {
+  const latest = points.at(-1);
+  if (!latest || latest.total === 0) {
+    return [];
+  }
+  return valueLayers([latest])
+    .map((layer, index) => ({
+      id: layer.id,
+      name: layer.name,
+      value: layer.amounts[0],
+      share: layer.amounts[0] / latest.total,
+      index,
+    }))
+    .filter((slice) => Math.abs(slice.value) > 0.005);
+}
+
 export type ValueLayer = {
   id: string;
   name: string;

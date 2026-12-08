@@ -6,6 +6,7 @@ import { FundVersion, Portfolio, PortfolioVersion } from "features/week/types";
 import { PerformanceChart } from "components/week/PerformanceChart";
 import { money, pageResults } from "components/week/format";
 import { latestAction, performanceSummary } from "./summary";
+import { AllocationBar } from "./AllocationBar";
 import { ValueChart } from "./ValueChart";
 
 const PAGE = { page: 1 };
@@ -83,6 +84,7 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
         Latest action:{" "}
         {!actionReady ? "Loading…" : (action ?? "No action on this version.")}
       </Typography>
+      <AllocationBar versions={versions} />
       <ValueChart versions={versions} loading={!versionsPage.isFilled} />
       <PerformanceChart weeks={weeks} loading={!weeksPage.isFilled} />
     </Box>
