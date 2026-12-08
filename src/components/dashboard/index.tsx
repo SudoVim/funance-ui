@@ -2,8 +2,13 @@ import React, { useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { actions, selectors } from "features";
 import { useNavigate } from "react-router";
-import { Box, Button } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { Link as RouterLink } from "react-router";
+import { Portfolio } from "features/week/types";
+import { pageResults } from "components/week/format";
+import { PortfolioCard } from "./PortfolioCard";
+
+const PAGE = { page: 1 };
 
 export type Props = {};
 
@@ -13,6 +18,7 @@ export const Dashboard: React.FC<Props> = () => {
 
   const hasAuth = useSelector(selectors.api.hasAuth);
   const accountEndpoint = useSelector(selectors.account.account);
+  const portfoliosPage = useSelector(selectors.week.portfolios(PAGE));
 
   useEffect(() => {
     if (!hasAuth) {
@@ -25,36 +31,56 @@ export const Dashboard: React.FC<Props> = () => {
     dispatch(actions.account.requireAccount());
   }, [dispatch]);
 
+  useEffect(() => {
+    if (!hasAuth) {
+      return;
+    }
+    dispatch(actions.week.portfolios.list.fetchPage(PAGE));
+  }, [dispatch, hasAuth]);
+
   if (!accountEndpoint.isFilled) {
     return null;
   }
 
+  const portfolios = pageResults<Portfolio>(portfoliosPage);
+
   return (
-    <Box sx={{ width: "100%" }}>
+    <Box
+      sx={{
+        width: "100%",
+        display: "flex",
+        flexDirection: "column",
+        rowGap: 3,
+      }}
+    >
       <Box
         sx={{
           display: "flex",
-          flexDirection: "column",
-          rowGap: 2,
-          alignItems: "center",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          columnGap: 2,
+          rowGap: 1,
+          flexWrap: "wrap",
         }}
       >
-        <RouterLink to="/app/accounts">
-          <Button type="submit" variant="contained" disabled={false}>
-            Accounts
-          </Button>
-        </RouterLink>
-        <RouterLink to="/app/funds">
-          <Button type="submit" variant="contained" disabled={false}>
-            Funds
-          </Button>
-        </RouterLink>
-        <RouterLink to="/app/week/accounts">
-          <Button type="submit" variant="contained" disabled={false}>
-            This week
-          </Button>
-        </RouterLink>
+        <Typography variant="h5">Portfolios</Typography>
+        <Box sx={{ display: "flex", columnGap: 2 }}>
+          <RouterLink to="/app/accounts">Accounts</RouterLink>
+          <RouterLink to="/app/funds">Funds</RouterLink>
+          <RouterLink to="/app/week/accounts">This week</RouterLink>
+        </Box>
       </Box>
+      {!portfoliosPage.isFilled ? (
+        <Typography>Loading portfolios…</Typography>
+      ) : !portfoliosPage.success ? (
+        <Typography>Could not load portfolios.</Typography>
+      ) : portfolios.length === 0 ? (
+        <Typography>No portfolios yet.</Typography>
+      ) : (
+        portfolios.map((portfolio) => (
+          <PortfolioCard key={portfolio.id} portfolio={portfolio} />
+        ))
+      )}
     </Box>
   );
 };

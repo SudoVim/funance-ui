@@ -1,0 +1,186 @@
+import React from "react";
+import { describe, expect, it } from "vitest";
+import { shallow } from "test/shallow";
+import { PortfolioVersion } from "features/week/types";
+import { money, percent } from "components/week/format";
+import { ValueChart } from "./ValueChart";
+
+const versions: PortfolioVersion[] = [
+  {
+    id: "v0",
+    portfolio: "p1",
+    parent: null,
+    active: false,
+    started_at: "2024-06-01",
+    ended_at: "2025-06-01",
+    start_cash: "20",
+    start_value: "100",
+    end_cash: "10",
+    end_value: "150",
+    current_cash: "10",
+    current_value: "150",
+    change: null,
+    change_percent: null,
+    fund_versions: [
+      {
+        id: "g",
+        fund: "g",
+        fund_name: "Growth",
+        portfolio_shares: 1,
+        version_action: "HOLD",
+        modify_shares: 0,
+        position_value: "90",
+        start_value: "60",
+        end_value: "90",
+        budget: "0",
+        budget_delta: "0",
+        suggested_portfolio_shares: null,
+        suggested_portfolio_change: null,
+      },
+    ],
+  },
+  {
+    id: "v1",
+    portfolio: "p1",
+    parent: "v0",
+    active: true,
+    started_at: "2025-06-01",
+    ended_at: null,
+    start_cash: "10",
+    start_value: "150",
+    end_cash: null,
+    end_value: null,
+    current_cash: "15",
+    current_value: "180",
+    change: null,
+    change_percent: null,
+    fund_versions: [
+      {
+        id: "g",
+        fund: "g",
+        fund_name: "Growth",
+        portfolio_shares: 1,
+        version_action: "HOLD",
+        modify_shares: 0,
+        position_value: "180",
+        start_value: "150",
+        budget: "0",
+        budget_delta: "0",
+        suggested_portfolio_shares: null,
+        suggested_portfolio_change: null,
+      },
+    ],
+  },
+];
+
+function chartCount(component: ReturnType<typeof shallow>) {
+  const boxes = component.find("Box");
+  for (let index = 0; index < boxes.length; index += 1) {
+    const count = boxes.at(index).props()["data-count"];
+    if (count != null) {
+      return count;
+    }
+  }
+  return null;
+}
+
+function seriesNames(component: ReturnType<typeof shallow>) {
+  const names: string[] = [];
+  for (const type of ["path", "circle"]) {
+    const marks = component.find(type);
+    for (let index = 0; index < marks.length; index += 1) {
+      const name = marks.at(index).props()["data-series"];
+      if (typeof name === "string") {
+        names.push(name);
+      }
+    }
+  }
+  return names;
+}
+
+describe("portfolio value chart", () => {
+  it("defaults to the last year and can show the whole history", () => {
+    const component = shallow(
+      <ValueChart versions={versions} today="2026-12-07" />,
+    );
+    const buttons = component.find("Button");
+    expect(buttons.at(0).props().children).toEqual("1Y");
+    expect(buttons.at(0).props().variant).toEqual("contained");
+    expect(chartCount(component)).toEqual(2);
+
+    buttons.at(1).props().onClick();
+    expect(component.find("Button").at(1).props().variant).toEqual("contained");
+    expect(chartCount(component)).toEqual(3);
+    expect(seriesNames(component)).toEqual(["g", "cash", "other"]);
+    const paths = component.find("path");
+    const coordinates = (series: string) => {
+      let description = "";
+      for (let index = 0; index < paths.length; index += 1) {
+        const props = paths.at(index).props();
+        if (props["data-series"] === series) {
+          description = props.d;
+        }
+      }
+      return [...description.matchAll(/[ML]([-\d.]+) ([-\d.]+)/g)].map(
+        (match) => ({ x: Number(match[1]), y: Number(match[2]) }),
+      );
+    };
+    const growth = coordinates("g");
+    const cash = coordinates("cash");
+    const other = coordinates("other");
+    expect(cash[0].y).toBeLessThan(growth[0].y);
+    expect(other[0].y).toBeLessThan(cash[0].y);
+    expect(cash[cash.length - 1].y).toBeCloseTo(growth[0].y);
+    expect(other[other.length - 1].y).toBeCloseTo(cash[0].y);
+    expect(growth[growth.length - 1].y).toBeGreaterThan(growth[0].y);
+  });
+
+  it("describes only the band under the pointer", () => {
+    const component = shallow(
+      <ValueChart versions={versions} today="2026-12-07" />,
+    );
+    const paths = component.find("path");
+    let description = "";
+    for (let index = 0; index < paths.length; index += 1) {
+      const props = paths.at(index).props();
+      if (props["data-series"] === "g") {
+        description = props.d;
+      }
+    }
+    const corners = [...description.matchAll(/[ML]([-\d.]+) ([-\d.]+)/g)].map(
+      (match) => ({ x: Number(match[1]), y: Number(match[2]) }),
+    );
+    const rects = component.find("rect");
+    let plot: ReturnType<typeof rects.at> | undefined;
+    for (let index = 0; index < rects.length; index += 1) {
+      if (rects.at(index).props()["data-plot"] === "value") {
+        plot = rects.at(index);
+      }
+    }
+    plot?.props().onMouseMove({
+      clientX: corners[0].x,
+      clientY: (corners[0].y + corners[corners.length - 1].y) / 2,
+      currentTarget: {
+        ownerSVGElement: {
+          getBoundingClientRect: () => ({
+            left: 0,
+            top: 0,
+            width: 760,
+            height: 280,
+          }),
+        },
+      },
+    });
+    const boxes = component.find("Box");
+    let overlay = "";
+    for (let index = 0; index < boxes.length; index += 1) {
+      const props = boxes.at(index).props();
+      if (props["data-overlay"]) {
+        overlay = String(props.children);
+      }
+    }
+    expect(overlay).toContain(`Growth ${money(150)} (${percent(150 / 160)})`);
+    expect(overlay).toContain(`Total ${money(160)}`);
+    expect(overlay).not.toContain("Cash");
+  });
+});

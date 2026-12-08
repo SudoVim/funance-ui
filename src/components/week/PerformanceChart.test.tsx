@@ -96,6 +96,12 @@ describe("performance chart", () => {
       }
     }
     expect(overlay(component)).toContain("Jan 5, 26");
+    const highlighted = datedBars(component);
+    expect(highlighted[0]["data-selected"]).toEqual("true");
+    expect(highlighted[0].opacity).toEqual(1);
+    expect(highlighted[0].strokeWidth).toEqual(2);
+    expect(highlighted[1]["data-selected"]).toEqual("false");
+    expect(highlighted[1].opacity).toEqual(0.35);
     expect(overlay(component)).toContain("Sales");
     expect(overlay(component)).toContain(`Interest ${percent("0.01")}`);
     expect(overlay(component)).not.toContain("Interest $");

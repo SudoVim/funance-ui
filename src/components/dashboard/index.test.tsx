@@ -6,8 +6,10 @@ import { useNavigate } from "react-router";
 
 import { Dashboard } from "./index";
 
-vi.mock("react", () => {
+vi.mock("react", async (importOriginal) => {
+  const original = await importOriginal<typeof import("react")>();
   return {
+    ...original,
     useEffect: vi.fn(),
   };
 });
@@ -27,16 +29,16 @@ vi.mock("react-router", async (importOriginal) => {
   };
 });
 
-function mockSelector({ hasAuth, accountEndpoint }) {
+function mockSelector({ hasAuth, accountEndpoint, portfolios }) {
+  const values = [
+    hasAuth ?? false,
+    accountEndpoint ?? { isFilled: false },
+    portfolios ?? { isFilled: false },
+  ];
   let iteration = -1;
   useSelector.mockImplementation(() => {
-    iteration = (iteration + 1) % 2;
-    switch (iteration) {
-      case 0:
-        return hasAuth ?? false;
-      case 1:
-        return accountEndpoint ?? { isFilled: false };
-    }
+    iteration = (iteration + 1) % values.length;
+    return values[iteration];
   });
 }
 
@@ -65,7 +67,7 @@ describe("Dashboard tests", () => {
   });
   it("navigates to login if authentication is not configured", () => {
     const component = shallow(<Dashboard />);
-    expect(useEffect).toHaveBeenCalledTimes(2);
+    expect(useEffect).toHaveBeenCalledTimes(3);
     useEffect.mock.calls[0][0]();
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenLastCalledWith("/login");
@@ -73,13 +75,49 @@ describe("Dashboard tests", () => {
   it("does not navigate to login if authentication is configured", () => {
     mockSelector({ hasAuth: true });
     const component = shallow(<Dashboard />);
-    expect(useEffect).toHaveBeenCalledTimes(2);
+    expect(useEffect).toHaveBeenCalledTimes(3);
     useEffect.mock.calls[0][0]();
     expect(navigate).toHaveBeenCalledTimes(0);
   });
+  it("shows one card per portfolio", () => {
+    mockSelector({
+      hasAuth: true,
+      accountEndpoint: { isFilled: true },
+      portfolios: {
+        isFilled: true,
+        success: true,
+        data: {
+          results: [
+            {
+              id: "p1",
+              name: "Main",
+              available_cash: "10",
+              position_value: "20",
+              total_value: "30",
+            },
+          ],
+        },
+      },
+    });
+    const component = shallow(<Dashboard />);
+    expect(component.find("PortfolioCard").length).toEqual(1);
+    expect(
+      component.find("PortfolioCard").at(0).props().portfolio.name,
+    ).toEqual("Main");
+  });
+  it("loads portfolios after sign-in", () => {
+    mockSelector({ hasAuth: true, accountEndpoint: { isFilled: true } });
+    shallow(<Dashboard />);
+    expect(useEffect).toHaveBeenCalledTimes(3);
+    useEffect.mock.calls[2][0]();
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.portfolios.list/fetchPage",
+      payload: { page: 1 },
+    });
+  });
   it("requires account on mount", () => {
     const component = shallow(<Dashboard />);
-    expect(useEffect).toHaveBeenCalledTimes(2);
+    expect(useEffect).toHaveBeenCalledTimes(3);
     useEffect.mock.calls[1][0]();
     expect(dispatch).toHaveBeenCalledTimes(1);
     expect(dispatch).toHaveBeenLastCalledWith({

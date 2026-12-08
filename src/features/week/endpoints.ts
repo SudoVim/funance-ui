@@ -52,6 +52,14 @@ export function documentListKey({ page, holdingAccount }: FilteredPageRequest) {
   return `${page || 1}:${holdingAccount ?? ""}`;
 }
 
+export function filteredListKey({
+  page,
+  portfolio,
+  portfolioVersion,
+}: FilteredPageRequest) {
+  return `${page || 1}:${portfolio ?? ""}:${portfolioVersion ?? ""}`;
+}
+
 export type UpdateCashRequest = EndpointRequest & {
   id: string;
   total: string;
@@ -97,16 +105,19 @@ export const endpoints = {
   versions: {
     list: createPaginatedEndpointSlice<FilteredPageRequest, PortfolioVersion>({
       name: "week.versions.list",
+      getKeyFromRequest: filteredListKey,
     }),
   },
   weeks: {
     list: createPaginatedEndpointSlice<FilteredPageRequest, WeeklyResult>({
       name: "week.weeks.list",
+      getKeyFromRequest: filteredListKey,
     }),
   },
   fundVersions: {
     list: createPaginatedEndpointSlice<FilteredPageRequest, FundVersion>({
       name: "week.fundVersions.list",
+      getKeyFromRequest: filteredListKey,
     }),
   },
   actions: {
