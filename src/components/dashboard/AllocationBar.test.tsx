@@ -68,7 +68,15 @@ describe("current mix", () => {
       }
     }
     expect(ids).toEqual(["g", "i", "cash"]);
-    const caption = component.find("Typography").at(1).props().children;
+    const labels: string[] = [];
+    const captions = component.find("Typography");
+    for (let index = 0; index < captions.length; index += 1) {
+      const children = captions.at(index).props().children;
+      if (typeof children === "string") {
+        labels.push(children);
+      }
+    }
+    const caption = labels.join(" ");
     expect(caption).toContain("Growth");
     expect(caption).toContain(percent(50 / 100));
     expect(caption).toContain(percent(20 / 100));

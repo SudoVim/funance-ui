@@ -175,46 +175,85 @@ export type MixSlice = {
   index: number;
 };
 
-export function rangeChangeLabel(points: ValuePoint[]): string | null {
+export type RangeChange = {
+  direction: "up" | "down" | "flat";
+  amount: number;
+  share: number | null;
+};
+
+export function rangeChange(points: ValuePoint[]): RangeChange | null {
   if (points.length < 2) {
     return null;
   }
   const change = points[points.length - 1].total - points[0].total;
-  const amount = money(Math.abs(change));
+  const direction = change > 0 ? "up" : change < 0 ? "down" : "flat";
   const share =
     points[0].total !== 0 ? Math.abs(change) / Math.abs(points[0].total) : null;
-  const rate = share == null ? "" : ` (${percent(share)})`;
-  if (change > 0) {
-    return `Up ${amount}${rate} in this range`;
-  }
-  if (change < 0) {
-    return `Down ${amount}${rate} in this range`;
-  }
-  return `Flat ${amount} in this range`;
+  return { direction, amount: Math.abs(change), share };
 }
 
-export function drawdownLabel(points: ValuePoint[]): string | null {
+export function rangeChangeLabel(points: ValuePoint[]): string | null {
+  const change = rangeChange(points);
+  if (!change) {
+    return null;
+  }
+  const amount = money(change.amount);
+  const rate = change.share == null ? "" : ` (${percent(change.share)})`;
+  const word =
+    change.direction === "up"
+      ? "Up"
+      : change.direction === "down"
+        ? "Down"
+        : "Flat";
+  return `${word} ${amount}${rate} in this range`;
+}
+
+export type Drawdown = {
+  peak: number;
+  off: number;
+  share: number | null;
+};
+
+export function drawdown(points: ValuePoint[]): Drawdown | null {
   if (points.length === 0) {
     return null;
   }
   const peak = Math.max(...points.map((point) => point.total));
-  const current = points[points.length - 1].total;
-  const off = peak - current;
+  const off = peak - points[points.length - 1].total;
   if (off <= 0.005) {
-    return `At the high of ${money(peak)}`;
+    return { peak, off: 0, share: 0 };
   }
-  const share = peak !== 0 ? off / peak : null;
-  return `Off the high by ${money(off)}${share == null ? "" : ` (${percent(share)})`}`;
+  return { peak, off, share: peak !== 0 ? off / peak : null };
 }
 
-export function contributionLines(points: ValuePoint[]): string[] {
+export function drawdownLabel(points: ValuePoint[]): string | null {
+  const high = drawdown(points);
+  if (!high) {
+    return null;
+  }
+  if (high.off === 0) {
+    return `At the high of ${money(high.peak)}`;
+  }
+  return `Off the high by ${money(high.off)}${high.share == null ? "" : ` (${percent(high.share)})`}`;
+}
+
+export type Contribution = {
+  id: string;
+  name: string;
+  index: number;
+  change: number;
+};
+
+export function contributions(points: ValuePoint[]): Contribution[] {
   if (points.length < 2) {
     return [];
   }
   const last = points.length - 1;
   return valueLayers(points)
-    .map((layer) => ({
+    .map((layer, index) => ({
+      id: layer.id,
       name: layer.name,
+      index,
       change: layer.amounts[last] - layer.amounts[0],
     }))
     .filter((row) => Math.abs(row.change) > 0.005)
@@ -222,10 +261,13 @@ export function contributionLines(points: ValuePoint[]): string[] {
       (left, right) =>
         Math.abs(right.change) - Math.abs(left.change) ||
         left.name.localeCompare(right.name),
-    )
-    .map(
-      (row) => `${row.name} ${row.change > 0 ? "+" : ""}${money(row.change)}`,
     );
+}
+
+export function contributionLines(points: ValuePoint[]): string[] {
+  return contributions(points).map(
+    (row) => `${row.name} ${row.change > 0 ? "+" : ""}${money(row.change)}`,
+  );
 }
 
 export function currentMix(points: ValuePoint[]): MixSlice[] {
