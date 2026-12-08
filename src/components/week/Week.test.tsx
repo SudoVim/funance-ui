@@ -1,13 +1,24 @@
 import React from "react";
 import { describe, beforeEach, it, expect, vi } from "vitest";
 import { useDispatch, useSelector } from "react-redux";
+import { useNavigate, useParams } from "react-router";
 import { shallow } from "test/shallow";
 import { Week } from "./Week";
+import { weekStepId, weekStepPath } from "./steps";
 
 vi.mock("react-redux", () => {
   return {
     useDispatch: vi.fn(),
     useSelector: vi.fn(),
+  };
+});
+
+vi.mock("react-router", async (importOriginal) => {
+  const original = await importOriginal<typeof import("react-router")>();
+  return {
+    ...original,
+    useNavigate: vi.fn(),
+    useParams: vi.fn(),
   };
 });
 
@@ -32,22 +43,6 @@ const pages = [
     { id: "v1", portfolio: "p1", active: true, started_at: "2026-01-01" },
   ]),
   filled([]),
-  filled([
-    {
-      id: "f1",
-      fund_name: "Growth",
-      allocations: [
-        {
-          id: "alloc-1",
-          ticker: "AAPL",
-          version_action: "BUY",
-          modify_shares: 2,
-          budget_delta_shares: "1",
-          suggested_change: "4",
-        },
-      ],
-    },
-  ]),
   { isFilled: false },
   { isFilled: false },
   { isFilled: false },
@@ -67,14 +62,21 @@ function panelActive(component, index) {
 }
 
 describe("This week wizard", () => {
+  const navigate = vi.fn();
+
   beforeEach(() => {
+    navigate.mockReset();
     useDispatch.mockReset();
     useDispatch.mockReturnValue(vi.fn());
     useSelector.mockReset();
+    useNavigate.mockReset();
+    useNavigate.mockReturnValue(navigate);
+    useParams.mockReset();
+    useParams.mockReturnValue({ step: "accounts" });
     mockSelectors();
   });
 
-  it("starts on accounts and shows one step at a time", () => {
+  it("starts on accounts and keeps version as the last step", () => {
     const component = shallow(<Week />);
     const nav = component.find("WizardNav").at(0).props();
     expect(nav.activeId).toEqual("accounts");
@@ -82,33 +84,35 @@ describe("This week wizard", () => {
       "Accounts",
       "Performance",
       "Version",
-      "Growth",
-      "Shopping list",
+    ]);
+    expect(nav.steps.map((step) => step.to)).toEqual([
+      "/app/week/accounts",
+      "/app/week/performance",
+      "/app/week/version",
     ]);
     expect(panelActive(component, 0)).toEqual(true);
     expect(panelActive(component, 1)).toEqual(false);
+    expect(panelActive(component, 2)).toEqual(false);
     expect(component.find("AccountCard").length).toEqual(1);
     expect(component.find("PerformanceChart").length).toEqual(1);
-    expect(component.find("FundAdjustments").length).toEqual(1);
-
-    nav.onSelect("fund:f1");
-    expect(component.find("WizardNav").at(0).props().activeId).toEqual(
-      "fund:f1",
-    );
-    expect(panelActive(component, 0)).toEqual(false);
-    expect(panelActive(component, 3)).toEqual(true);
-
-    component.find("StepLinks").at(0).props().onSelect("shopping");
-    expect(component.find("WizardNav").at(0).props().activeId).toEqual(
-      "shopping",
-    );
-    expect(panelActive(component, 4)).toEqual(true);
-    expect(panelActive(component, 3)).toEqual(false);
+    expect(component.find("FundAdjustments").length).toEqual(0);
+    expect(navigate).not.toHaveBeenCalled();
   });
 
-  it("returns to accounts when the portfolio changes", () => {
+  it("shows the step named in the url", () => {
+    useParams.mockReturnValue({ step: "version" });
     const component = shallow(<Week />);
-    component.find("WizardNav").at(0).props().onSelect("performance");
+    expect(component.find("WizardNav").at(0).props().activeId).toEqual(
+      "version",
+    );
+    expect(panelActive(component, 2)).toEqual(true);
+    expect(panelActive(component, 0)).toEqual(false);
+    expect(component.find("AccountCard").length).toEqual(1);
+  });
+
+  it("returns to the accounts url when the portfolio changes", () => {
+    useParams.mockReturnValue({ step: "performance" });
+    const component = shallow(<Week />);
     expect(component.find("WizardNav").at(0).props().activeId).toEqual(
       "performance",
     );
@@ -120,8 +124,16 @@ describe("This week wizard", () => {
       .onChange({
         target: { value: "p1" },
       });
-    expect(component.find("WizardNav").at(0).props().activeId).toEqual(
-      "accounts",
-    );
+    expect(navigate).toHaveBeenCalledWith("/app/week/accounts");
+  });
+});
+
+describe("week step urls", () => {
+  it("keeps the three week tabs and sends anything else to accounts", () => {
+    expect(weekStepId("performance")).toEqual("performance");
+    expect(weekStepId("version")).toEqual("version");
+    expect(weekStepId(undefined)).toEqual("accounts");
+    expect(weekStepId("shopping")).toEqual("accounts");
+    expect(weekStepPath("version")).toEqual("/app/week/version");
   });
 });

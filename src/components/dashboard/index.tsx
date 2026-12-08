@@ -49,7 +49,7 @@ export const Dashboard: React.FC<Props> = () => {
             Funds
           </Button>
         </RouterLink>
-        <RouterLink to="/app/week">
+        <RouterLink to="/app/week/accounts">
           <Button type="submit" variant="contained" disabled={false}>
             This week
           </Button>
