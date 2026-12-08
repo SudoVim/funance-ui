@@ -3,9 +3,11 @@ import { PortfolioVersion, VersionFund } from "features/week/types";
 import {
   bandAt,
   portfolioValuePoints,
+  rangeChangeLabel,
   spacedLabelIndexes,
   valueLayers,
 } from "./valueHistory";
+import { money, percent } from "components/week/format";
 
 function fund(
   fields: Partial<VersionFund> & { fund: string; fund_name: string },
@@ -144,6 +146,14 @@ describe("portfolio value history", () => {
       );
       expect(stacked).toEqual(point.total);
     }
+  });
+
+  it("states the gain or loss across the visible range", () => {
+    const year = portfolioValuePoints([closed, active], "1y", "2026-12-07");
+    expect(rangeChangeLabel(year)).toEqual(
+      `Up ${money(35)} (${percent(35 / 160)}) in this range`,
+    );
+    expect(rangeChangeLabel(year.slice(0, 1))).toEqual(null);
   });
 
   it("picks the band under the pointer", () => {

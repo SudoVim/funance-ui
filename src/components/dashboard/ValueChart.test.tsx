@@ -84,6 +84,17 @@ function chartCount(component: ReturnType<typeof shallow>) {
   return null;
 }
 
+function textFor(component: ReturnType<typeof shallow>, marker: string) {
+  const nodes = component.find("Typography");
+  for (let index = 0; index < nodes.length; index += 1) {
+    const props = nodes.at(index).props();
+    if (props[marker] != null) {
+      return String(props.children);
+    }
+  }
+  return null;
+}
+
 function seriesNames(component: ReturnType<typeof shallow>) {
   const names: string[] = [];
   for (const type of ["path", "circle"]) {
@@ -107,10 +118,16 @@ describe("portfolio value chart", () => {
     expect(buttons.at(0).props().children).toEqual("1Y");
     expect(buttons.at(0).props().variant).toEqual("contained");
     expect(chartCount(component)).toEqual(2);
+    expect(textFor(component, "data-return")).toEqual(
+      `Up ${money(35)} (${percent(35 / 160)}) in this range`,
+    );
 
     buttons.at(1).props().onClick();
     expect(component.find("Button").at(1).props().variant).toEqual("contained");
     expect(chartCount(component)).toEqual(3);
+    expect(textFor(component, "data-return")).toEqual(
+      `Up ${money(75)} (${percent(75 / 120)}) in this range`,
+    );
     expect(seriesNames(component)).toEqual(["g", "cash", "other"]);
     const paths = component.find("path");
     const coordinates = (series: string) => {
