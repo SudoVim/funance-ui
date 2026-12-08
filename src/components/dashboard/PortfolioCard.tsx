@@ -5,7 +5,7 @@ import { actions, selectors } from "features";
 import { FundVersion, Portfolio, PortfolioVersion } from "features/week/types";
 import { PerformanceChart } from "components/week/PerformanceChart";
 import { money, pageResults } from "components/week/format";
-import { latestAction, performanceSummary } from "./summary";
+import { latestAction, performanceSummary, weekSpan } from "./summary";
 import { AllocationBar } from "./AllocationBar";
 import { ValueChart } from "./ValueChart";
 
@@ -67,6 +67,7 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
     (fundVersion) => fundVersion.portfolio_version === activeVersionId,
   );
   const summary = performanceSummary(weeks);
+  const span = weekSpan(weeks);
   const actionReady =
     versionsPage.isFilled && (!activeVersionId || fundVersionsPage.isFilled);
   const action = latestAction(fundVersions);
@@ -86,6 +87,11 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
       </Typography>
       <AllocationBar versions={versions} />
       <ValueChart versions={versions} loading={!versionsPage.isFilled} />
+      {span && (
+        <Typography variant="body2" data-weeks="">
+          {span}
+        </Typography>
+      )}
       <PerformanceChart weeks={weeks} loading={!weeksPage.isFilled} />
     </Box>
   );

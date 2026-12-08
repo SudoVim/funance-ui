@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FundVersion, WeeklyResult } from "features/week/types";
-import { money } from "components/week/format";
-import { latestAction, performanceSummary } from "./summary";
+import { money, percent } from "components/week/format";
+import { latestAction, performanceSummary, weekSpan } from "./summary";
 
 function week(total: string | null): WeeklyResult {
   return {
@@ -99,5 +99,32 @@ describe("portfolio dashboard summary", () => {
       "Income · Add · 4 shares · Mar 2, 26",
     );
     expect(latestAction([fund()])).toEqual(null);
+  });
+
+  it("names the best week, the worst week, and the latest yield", () => {
+    const weeks: WeeklyResult[] = [
+      {
+        ...week("4"),
+        id: "w1",
+        date: "2026-01-05",
+        sale_interest: "0.01",
+      },
+      {
+        ...week("16"),
+        id: "w2",
+        date: "2026-02-02",
+        sale_interest: "0.02",
+      },
+      {
+        ...week("-3"),
+        id: "w3",
+        date: "2026-01-12",
+        sale_interest: null,
+      },
+    ];
+    expect(weekSpan(weeks)).toEqual(
+      `Best week Feb 2, 26 at ${money(16)}. Worst week Jan 12, 26 at ${money(-3)}. Latest yield ${percent(0.02)}.`,
+    );
+    expect(weekSpan([])).toEqual(null);
   });
 });

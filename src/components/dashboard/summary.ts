@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 import { FundVersion, WeeklyResult } from "features/week/types";
-import { money } from "components/week/format";
+import { money, percent } from "components/week/format";
 
 const QUIET_ACTIONS = new Set(["", "FLOAT", "HOLD"]);
 
@@ -44,6 +44,53 @@ export function performanceSummary(weeks: WeeklyResult[]): string | null {
     return `Down ${amount} across ${weeksLabel}`;
   }
   return `Flat ${amount} across ${weeksLabel}`;
+}
+
+function numeric(value: string | null | undefined): number | null {
+  if (value == null || value === "") {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+export function weekSpan(weeks: WeeklyResult[]): string | null {
+  const scored = weeks.flatMap((week) => {
+    const profit = numeric(week.total_profit);
+    if (profit == null) {
+      return [];
+    }
+    return [{ date: week.date.slice(0, 10), profit }];
+  });
+  const yields = weeks.flatMap((week) => {
+    const rate = numeric(week.sale_interest);
+    if (rate == null) {
+      return [];
+    }
+    return [{ date: week.date.slice(0, 10), rate }];
+  });
+  yields.sort((left, right) => right.date.localeCompare(left.date));
+  if (scored.length === 0 && yields.length === 0) {
+    return null;
+  }
+  const dated = (day: string) => dayjs(day).format("MMM D, YY");
+  const parts: string[] = [];
+  if (scored.length > 0) {
+    const best = scored.reduce((left, right) =>
+      right.profit > left.profit ? right : left,
+    );
+    const worst = scored.reduce((left, right) =>
+      right.profit < left.profit ? right : left,
+    );
+    parts.push(`Best week ${dated(best.date)} at ${money(best.profit)}`);
+    if (worst.profit !== best.profit) {
+      parts.push(`Worst week ${dated(worst.date)} at ${money(worst.profit)}`);
+    }
+  }
+  if (yields[0]) {
+    parts.push(`Latest yield ${percent(yields[0].rate)}`);
+  }
+  return `${parts.join(". ")}.`;
 }
 
 export function latestAction(fundVersions: FundVersion[]): string | null {
