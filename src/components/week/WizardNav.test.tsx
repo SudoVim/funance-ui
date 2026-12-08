@@ -1,12 +1,12 @@
 import React from "react";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { shallow } from "test/shallow";
 import { StepLinks, WizardNav, WizardStep } from "./WizardNav";
 
 const steps: WizardStep[] = [
-  { id: "accounts", label: "Accounts" },
-  { id: "performance", label: "Performance" },
-  { id: "shopping", label: "Shopping list" },
+  { id: "accounts", label: "Accounts", to: "/app/week/accounts" },
+  { id: "performance", label: "Performance", to: "/app/week/performance" },
+  { id: "version", label: "Version", to: "/app/week/version" },
 ];
 
 function linkLabel(wrapper: ReturnType<typeof shallow>, label: string) {
@@ -20,45 +20,35 @@ function linkLabel(wrapper: ReturnType<typeof shallow>, label: string) {
 }
 
 describe("week wizard navigation", () => {
-  it("renders a tab for each step and moves one step at a time", () => {
-    const onSelect = vi.fn();
-    const nav = shallow(
-      <WizardNav steps={steps} activeId="performance" onSelect={onSelect} />,
-    );
+  it("links each step so the browser can open and revisit it", () => {
+    const nav = shallow(<WizardNav steps={steps} activeId="performance" />);
 
     const tabs = nav.find("Tab");
     expect(tabs.length).toEqual(3);
     expect(tabs.at(0).props().label).toEqual("Accounts");
+    expect(tabs.at(0).props().to).toEqual("/app/week/accounts");
     expect(tabs.at(1).props().label).toEqual("Performance");
-    expect(tabs.at(2).props().label).toEqual("Shopping list");
+    expect(tabs.at(1).props().to).toEqual("/app/week/performance");
+    expect(tabs.at(2).props().label).toEqual("Version");
+    expect(tabs.at(2).props().to).toEqual("/app/week/version");
     expect(nav.find("Tabs").at(0).props().value).toEqual("performance");
 
-    nav.find("Tabs").at(0).props().onChange({}, "accounts");
-    expect(onSelect).toHaveBeenLastCalledWith("accounts");
-
-    const links = shallow(
-      <StepLinks steps={steps} activeId="performance" onSelect={onSelect} />,
-    );
-    linkLabel(links, "Prev")?.props().onClick();
-    expect(onSelect).toHaveBeenLastCalledWith("accounts");
-    linkLabel(links, "Next")?.props().onClick();
-    expect(onSelect).toHaveBeenLastCalledWith("shopping");
+    const links = shallow(<StepLinks steps={steps} activeId="performance" />);
+    expect(linkLabel(links, "Prev")?.props().to).toEqual("/app/week/accounts");
+    expect(linkLabel(links, "Next")?.props().to).toEqual("/app/week/version");
   });
 
   it("hides Prev on the first step and Next on the last", () => {
-    const onSelect = vi.fn();
-    const first = shallow(
-      <StepLinks steps={steps} activeId="accounts" onSelect={onSelect} />,
-    );
+    const first = shallow(<StepLinks steps={steps} activeId="accounts" />);
     expect(linkLabel(first, "Prev")).toBeUndefined();
-    linkLabel(first, "Next")?.props().onClick();
-    expect(onSelect).toHaveBeenLastCalledWith("performance");
-
-    const last = shallow(
-      <StepLinks steps={steps} activeId="shopping" onSelect={onSelect} />,
+    expect(linkLabel(first, "Next")?.props().to).toEqual(
+      "/app/week/performance",
     );
+
+    const last = shallow(<StepLinks steps={steps} activeId="version" />);
     expect(linkLabel(last, "Next")).toBeUndefined();
-    linkLabel(last, "Prev")?.props().onClick();
-    expect(onSelect).toHaveBeenLastCalledWith("performance");
+    expect(linkLabel(last, "Prev")?.props().to).toEqual(
+      "/app/week/performance",
+    );
   });
 });

@@ -1,6 +1,6 @@
 import { Week } from "./Week";
 
 export const route = {
-  path: "week",
+  path: "week/:step?",
   element: <Week />,
 };

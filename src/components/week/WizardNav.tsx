@@ -1,18 +1,19 @@
 import React from "react";
 import { Box, Link, Tab, Tabs } from "@mui/material";
+import { Link as RouterLink } from "react-router";
 
 export type WizardStep = {
   id: string;
   label: string;
+  to: string;
 };
 
 export type Props = {
-  steps: WizardStep[];
+  steps: readonly WizardStep[];
   activeId: string;
-  onSelect: (id: string) => void;
 };
 
-export function StepLinks({ steps, activeId, onSelect }: Props) {
+export function StepLinks({ steps, activeId }: Props) {
   const index = steps.findIndex((step) => step.id === activeId);
   const prev = index > 0 ? steps[index - 1] : undefined;
   const next =
@@ -28,24 +29,14 @@ export function StepLinks({ steps, activeId, onSelect }: Props) {
       }}
     >
       {prev ? (
-        <Link
-          component="button"
-          type="button"
-          underline="hover"
-          onClick={() => onSelect(prev.id)}
-        >
+        <Link component={RouterLink} to={prev.to} underline="hover">
           Prev
         </Link>
       ) : (
         <Box />
       )}
       {next ? (
-        <Link
-          component="button"
-          type="button"
-          underline="hover"
-          onClick={() => onSelect(next.id)}
-        >
+        <Link component={RouterLink} to={next.to} underline="hover">
           Next
         </Link>
       ) : (
@@ -55,7 +46,7 @@ export function StepLinks({ steps, activeId, onSelect }: Props) {
   );
 }
 
-export function WizardNav({ steps, activeId, onSelect }: Props) {
+export function WizardNav({ steps, activeId }: Props) {
   return (
     <Box
       sx={{
@@ -67,16 +58,22 @@ export function WizardNav({ steps, activeId, onSelect }: Props) {
     >
       <Tabs
         value={activeId}
-        onChange={(_, value: string) => onSelect(value)}
+        onChange={() => undefined}
         variant="scrollable"
         scrollButtons="auto"
         aria-label="This week steps"
       >
         {steps.map((step) => (
-          <Tab key={step.id} label={step.label} value={step.id} />
+          <Tab
+            key={step.id}
+            label={step.label}
+            value={step.id}
+            component={RouterLink}
+            to={step.to}
+          />
         ))}
       </Tabs>
-      <StepLinks steps={steps} activeId={activeId} onSelect={onSelect} />
+      <StepLinks steps={steps} activeId={activeId} />
     </Box>
   );
 }
