@@ -1,0 +1,287 @@
+import dayjs from "dayjs";
+import { PortfolioVersion, VersionFund } from "features/week/types";
+
+export type ValueRange = "1y" | "all";
+
+export type FundValue = {
+  id: string;
+  name: string;
+  value: number;
+};
+
+export type ValuePoint = {
+  date: string;
+  total: number;
+  funds: FundValue[];
+  cash: number;
+};
+
+const CASH_ID = "cash";
+
+export function cashSeriesId() {
+  return CASH_ID;
+}
+
+function amount(value: string | number | null | undefined): number | null {
+  if (value == null || value === "") {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function day(value: string) {
+  return value.slice(0, 10);
+}
+
+function fundValue(
+  fund: VersionFund,
+  field: "start_value" | "end_value" | "position_value",
+): FundValue | null {
+  const value = amount(fund[field]);
+  if (value == null) {
+    return null;
+  }
+  return { id: fund.fund, name: fund.fund_name, value };
+}
+
+type Snapshot = ValuePoint & { priority: number };
+
+function snapshot(
+  date: string | null,
+  priority: number,
+  funds: Array<FundValue | null>,
+  positions: number | null,
+  cash: number | null,
+): Snapshot | null {
+  if (!date) {
+    return null;
+  }
+  const recorded = funds.filter((fund): fund is FundValue => fund != null);
+  const fundTotal = recorded.reduce((sum, fund) => sum + fund.value, 0);
+  const positionValue = positions ?? (recorded.length > 0 ? fundTotal : null);
+  if (positionValue == null && cash == null) {
+    return null;
+  }
+  return {
+    date: day(date),
+    priority,
+    total: (positionValue ?? 0) + (cash ?? 0),
+    funds: recorded,
+    cash: cash ?? 0,
+  };
+}
+
+function snapshots(version: PortfolioVersion, today: string): Snapshot[] {
+  const funds = version.fund_versions ?? [];
+  const points = [
+    snapshot(
+      version.started_at,
+      1,
+      funds.map((fund) => fundValue(fund, "start_value")),
+      amount(version.start_value),
+      amount(version.start_cash),
+    ),
+    snapshot(
+      version.ended_at,
+      0,
+      funds.map((fund) => fundValue(fund, "end_value")),
+      amount(version.end_value),
+      amount(version.end_cash),
+    ),
+  ];
+  if (version.active) {
+    points.push(
+      snapshot(
+        today,
+        2,
+        funds.map((fund) => fundValue(fund, "position_value")),
+        amount(version.current_value),
+        amount(version.current_cash),
+      ),
+    );
+  }
+  return points.filter((point): point is Snapshot => point != null);
+}
+
+function collapse(points: Snapshot[]): ValuePoint[] {
+  const ordered = [...points].sort((left, right) => {
+    const byDate = left.date.localeCompare(right.date);
+    return byDate === 0 ? left.priority - right.priority : byDate;
+  });
+  const byDate = new Map<string, ValuePoint>();
+  for (const point of ordered) {
+    byDate.set(point.date, {
+      date: point.date,
+      total: point.total,
+      funds: point.funds,
+      cash: point.cash,
+    });
+  }
+  return [...byDate.values()];
+}
+
+export function portfolioValuePoints(
+  versions: PortfolioVersion[],
+  range: ValueRange,
+  today: string,
+): ValuePoint[] {
+  const points = collapse(
+    versions.flatMap((version) => snapshots(version, today)),
+  );
+  if (range === "all") {
+    return points;
+  }
+  const start = dayjs(today).subtract(1, "year").format("YYYY-MM-DD");
+  const inside = points.filter((point) => point.date >= start);
+  const previous = points.filter((point) => point.date < start).at(-1);
+  if (inside.length === 0) {
+    return [];
+  }
+  if (!previous || inside[0].date === start) {
+    return inside;
+  }
+  return [{ ...previous, date: start }, ...inside];
+}
+
+export function spacedLabelIndexes(xs: number[], minGap: number): number[] {
+  if (xs.length === 0) {
+    return [];
+  }
+  if (xs.length === 1) {
+    return [0];
+  }
+  const last = xs.length - 1;
+  const chosen = [0];
+  for (let index = 1; index < last; index += 1) {
+    const previous = xs[chosen[chosen.length - 1]];
+    if (xs[index] - previous >= minGap && xs[last] - xs[index] >= minGap) {
+      chosen.push(index);
+    }
+  }
+  if (xs[last] - xs[0] < minGap) {
+    return [last];
+  }
+  chosen.push(last);
+  return chosen;
+}
+
+export type ValueLayer = {
+  id: string;
+  name: string;
+  amounts: number[];
+};
+
+export function valueLayers(points: ValuePoint[]): ValueLayer[] {
+  const names = new Map<string, string>();
+  for (const point of points) {
+    for (const fund of point.funds) {
+      names.set(fund.id, fund.name);
+    }
+  }
+  const funds = [...names.entries()]
+    .map(([id, name]) => ({ id, name }))
+    .sort((left, right) => left.name.localeCompare(right.name));
+  const layers: ValueLayer[] = funds.map((fund) => ({
+    id: fund.id,
+    name: fund.name,
+    amounts: points.map(
+      (point) => point.funds.find((item) => item.id === fund.id)?.value ?? 0,
+    ),
+  }));
+  if (points.some((point) => point.cash !== 0)) {
+    layers.push({
+      id: CASH_ID,
+      name: "Cash",
+      amounts: points.map((point) => point.cash),
+    });
+  }
+  const remainder = points.map((point, index) => {
+    const stacked = layers.reduce(
+      (sum, layer) => sum + layer.amounts[index],
+      0,
+    );
+    return point.total - stacked;
+  });
+  if (remainder.some((value) => Math.abs(value) > 0.005)) {
+    layers.push({ id: "other", name: "Other", amounts: remainder });
+  }
+  return layers;
+}
+
+export type BandPoint = {
+  x: number;
+  x0: number;
+  x1: number;
+  top: number;
+  bottom: number;
+  date: string;
+  value: number;
+};
+
+export type HoveredBand = {
+  id: string;
+  date: string;
+  value: number;
+  x: number;
+  y: number;
+};
+
+function bandPointAt(points: BandPoint[], x: number): BandPoint | null {
+  if (points.length === 0) {
+    return null;
+  }
+  if (points.length === 1) {
+    const point = points[0];
+    return x >= point.x0 && x <= point.x1 ? point : null;
+  }
+  const clamped = Math.min(
+    Math.max(x, points[0].x),
+    points[points.length - 1].x,
+  );
+  let nearest: BandPoint | null = null;
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const start = points[index];
+    const end = points[index + 1];
+    const left = Math.min(start.x, end.x);
+    const right = Math.max(start.x, end.x);
+    if (clamped < left || clamped > right) {
+      continue;
+    }
+    const span =
+      start.x === end.x ? 0 : (clamped - start.x) / (end.x - start.x);
+    const closer =
+      Math.abs(start.x - clamped) <= Math.abs(end.x - clamped) ? start : end;
+    nearest = {
+      ...closer,
+      top: start.top + span * (end.top - start.top),
+      bottom: start.bottom + span * (end.bottom - start.bottom),
+    };
+  }
+  return nearest;
+}
+
+export function bandAt(
+  bands: Array<{ id: string; points: BandPoint[] }>,
+  pointer: { x: number; y: number },
+): HoveredBand | null {
+  for (let index = bands.length - 1; index >= 0; index -= 1) {
+    const point = bandPointAt(bands[index].points, pointer.x);
+    if (!point) {
+      continue;
+    }
+    const upper = Math.min(point.top, point.bottom);
+    const lower = Math.max(point.top, point.bottom);
+    if (upper === lower || pointer.y < upper || pointer.y > lower) {
+      continue;
+    }
+    return {
+      id: bands[index].id,
+      date: point.date,
+      value: point.value,
+      x: point.x,
+      y: (point.top + point.bottom) / 2,
+    };
+  }
+  return null;
+}

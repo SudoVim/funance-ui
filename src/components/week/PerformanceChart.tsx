@@ -299,6 +299,7 @@ export const PerformanceChart: React.FC<Props> = ({ weeks, loading }) => {
               <rect
                 key={point.week.id}
                 data-date={point.week.date}
+                data-selected={selected ? "true" : "false"}
                 x={PAD_LEFT + slot * index + (slot - barWidth) / 2}
                 y={top}
                 width={barWidth}
@@ -308,7 +309,15 @@ export const PerformanceChart: React.FC<Props> = ({ weeks, loading }) => {
                     ? theme.palette.secondary.main
                     : theme.palette.primary.main
                 }
-                opacity={selected ? 1 : 0.75}
+                stroke={
+                  selected
+                    ? point.profit < 0
+                      ? theme.palette.secondary.dark
+                      : theme.palette.primary.dark
+                    : "none"
+                }
+                strokeWidth={selected ? 2 : 0}
+                opacity={hoveredId == null || selected ? 1 : 0.35}
                 pointerEvents="none"
               />
             );

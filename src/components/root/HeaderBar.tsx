@@ -2,6 +2,7 @@ import React from "react";
 import { useSelector } from "react-redux";
 import { Box } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
+import { Link as RouterLink } from "react-router";
 import { selectors } from "features";
 import { LoginButton } from "./LoginButton";
 import { LogoutButton } from "./LogoutButton";
@@ -27,10 +28,13 @@ export function HeaderBar() {
       }}
     >
       <Box
+        component={RouterLink}
+        to="/app"
         sx={{
           fontSize: "large",
           fontWeight: "bold",
           color: theme.palette.text.primary,
+          textDecoration: "none",
         }}
       >
         Funance

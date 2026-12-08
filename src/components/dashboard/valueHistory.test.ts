@@ -1,0 +1,176 @@
+import { describe, expect, it } from "vitest";
+import { PortfolioVersion, VersionFund } from "features/week/types";
+import {
+  bandAt,
+  portfolioValuePoints,
+  spacedLabelIndexes,
+  valueLayers,
+} from "./valueHistory";
+
+function fund(
+  fields: Partial<VersionFund> & { fund: string; fund_name: string },
+): VersionFund {
+  return {
+    id: fields.fund,
+    portfolio_shares: 1,
+    version_action: "HOLD",
+    modify_shares: 0,
+    position_value: "0",
+    budget: "0",
+    budget_delta: "0",
+    suggested_portfolio_shares: null,
+    suggested_portfolio_change: null,
+    ...fields,
+  };
+}
+
+function version(fields: Partial<PortfolioVersion>): PortfolioVersion {
+  return {
+    id: "v",
+    portfolio: "p1",
+    parent: null,
+    active: false,
+    started_at: null,
+    ended_at: null,
+    start_cash: null,
+    start_value: null,
+    end_cash: null,
+    end_value: null,
+    current_cash: "0",
+    current_value: "0",
+    change: null,
+    change_percent: null,
+    fund_versions: [],
+    ...fields,
+  };
+}
+
+const closed = version({
+  id: "v0",
+  started_at: "2024-06-01T12:00:00Z",
+  ended_at: "2025-06-01T12:00:00Z",
+  start_value: "100",
+  start_cash: "20",
+  end_value: "150",
+  end_cash: "10",
+  fund_versions: [
+    fund({
+      fund: "g",
+      fund_name: "Growth",
+      start_value: "60",
+      end_value: "90",
+    }),
+    fund({
+      fund: "i",
+      fund_name: "Income",
+      start_value: "40",
+      end_value: "60",
+    }),
+  ],
+});
+
+const active = version({
+  id: "v1",
+  active: true,
+  started_at: "2025-06-01T12:00:00Z",
+  start_value: "150",
+  start_cash: "10",
+  current_value: "180",
+  current_cash: "15",
+  fund_versions: [
+    fund({
+      fund: "g",
+      fund_name: "Growth",
+      start_value: "90",
+      position_value: "100",
+    }),
+    fund({
+      fund: "i",
+      fund_name: "Income",
+      start_value: "60",
+      position_value: "80",
+    }),
+  ],
+});
+
+describe("portfolio value history", () => {
+  it("keeps each fund and carries the last year forward", () => {
+    const year = portfolioValuePoints([closed, active], "1y", "2026-12-07");
+    expect(year.map((point) => point.date)).toEqual([
+      "2025-12-07",
+      "2026-12-07",
+    ]);
+    expect(year[0].total).toEqual(160);
+    expect(year[0].funds.map((item) => [item.name, item.value])).toEqual([
+      ["Growth", 90],
+      ["Income", 60],
+    ]);
+    expect(year[0].cash).toEqual(10);
+    expect(year[1].total).toEqual(195);
+    expect(year[1].funds.map((item) => item.value)).toEqual([100, 80]);
+    expect(year[1].cash).toEqual(15);
+  });
+
+  it("keeps older snapshots when the range is all", () => {
+    const all = portfolioValuePoints([closed, active], "all", "2026-12-07");
+    expect(all.map((point) => point.date)).toEqual([
+      "2024-06-01",
+      "2025-06-01",
+      "2026-12-07",
+    ]);
+    expect(all[0].total).toEqual(120);
+    expect(all[1].funds.map((item) => item.value)).toEqual([90, 60]);
+  });
+
+  it("keeps bottom dates far enough apart to read", () => {
+    const crowded = [0, 20, 40, 70, 200, 230, 400, 430, 460];
+    expect(spacedLabelIndexes(crowded, 88)).toEqual([0, 4, 8]);
+    expect(spacedLabelIndexes([0, 30], 88)).toEqual([1]);
+    expect(spacedLabelIndexes([10], 88)).toEqual([0]);
+  });
+
+  it("stacks each fund and cash up to the total", () => {
+    const year = portfolioValuePoints([closed, active], "1y", "2026-12-07");
+    const layers = valueLayers(year);
+    expect(layers.map((layer) => layer.name)).toEqual([
+      "Growth",
+      "Income",
+      "Cash",
+    ]);
+    for (const [index, point] of year.entries()) {
+      const stacked = layers.reduce(
+        (sum, layer) => sum + layer.amounts[index],
+        0,
+      );
+      expect(stacked).toEqual(point.total);
+    }
+  });
+
+  it("picks the band under the pointer", () => {
+    const vertex = (top: number, bottom: number, value: number) => ({
+      x: 0,
+      x0: 0,
+      x1: 100,
+      top,
+      bottom,
+      date: "2026-01-01",
+      value,
+    });
+    const end = (top: number, bottom: number, value: number) => ({
+      ...vertex(top, bottom, value),
+      x: 100,
+    });
+    const growth = {
+      id: "g",
+      points: [vertex(20, 40, 90), end(18, 42, 100)],
+    };
+    const cash = {
+      id: "cash",
+      points: [vertex(8, 20, 10), end(6, 18, 15)],
+    };
+    expect(bandAt([growth, cash], { x: 40, y: 30 })?.id).toEqual("g");
+    expect(bandAt([growth, cash], { x: -2, y: 30 })?.id).toEqual("g");
+    expect(bandAt([growth, cash], { x: 40, y: 12 })?.id).toEqual("cash");
+    expect(bandAt([growth, cash], { x: 40, y: 4 })).toEqual(null);
+  });
+});

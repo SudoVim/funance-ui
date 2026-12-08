@@ -50,6 +50,8 @@ export type VersionFund = {
   version_action: string | null;
   modify_shares: number;
   position_value: string;
+  start_value?: string | null;
+  end_value?: string | null;
   budget: string;
   budget_delta: string;
   suggested_portfolio_shares: number | null;
@@ -89,6 +91,7 @@ export type Allocation = {
   budget_delta_shares: string | null;
   suggested_shares: number | null;
   suggested_change: string | null;
+  updated_at?: string;
 };
 
 export type FundVersion = {
@@ -103,6 +106,7 @@ export type FundVersion = {
   suggested_portfolio_change: number | null;
   suggested_portfolio_change_value: string | null;
   allocations: Allocation[];
+  updated_at?: string;
 };
 
 export type QueuedJob = {
