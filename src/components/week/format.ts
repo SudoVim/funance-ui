@@ -12,6 +12,21 @@ export function money(value: string | number | null | undefined): string {
   });
 }
 
+export function percent(value: string | number | null | undefined): string {
+  if (value == null || value === "") {
+    return "—";
+  }
+  const parsed = Number(value);
+  if (Number.isNaN(parsed)) {
+    return String(value);
+  }
+  return parsed.toLocaleString(undefined, {
+    style: "percent",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
 export function activityName(documentPath: string): string {
   const base = documentPath.split("/").pop() || documentPath;
   const prefixed = base.match(/^[0-9a-f]{8}-(.+)$/i);
