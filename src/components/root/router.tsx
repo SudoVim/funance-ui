@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router";
 import { Top } from "./Top";
 import { Dashboard } from "components/dashboard";
 import { FundPage } from "components/dashboard/FundPage";
+import { TickerPage } from "components/dashboard/TickerPage";
 import { Login, LoggedInApp, AuthGate } from "components/account";
 import { route as accountsRoute } from "components/accounts";
 import { route as fundsRoute } from "components/funds";
@@ -31,6 +32,10 @@ export const router = createBrowserRouter([
           {
             path: "portfolios/:portfolioId/funds/:fundId",
             element: <FundPage />,
+          },
+          {
+            path: "portfolios/:portfolioId/funds/:fundId/tickers/:symbol",
+            element: <TickerPage />,
           },
           accountsRoute,
           fundsRoute,

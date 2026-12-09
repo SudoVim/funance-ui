@@ -6,13 +6,17 @@ import dayjs from "dayjs";
 import { actions, selectors } from "features";
 import { FundActivity, Portfolio, PortfolioVersion } from "features/week/types";
 import { money, pageResults, percent } from "components/week/format";
+import { BasisFigures } from "./BasisFigures";
 import { Figure, Tone } from "./Figure";
 import { AllocationBar } from "./AllocationBar";
 import { ValueChart } from "./ValueChart";
+import { tickerDashboardPath } from "./paths";
 import {
   fundChoices,
+  fundCostBasis,
   fundPositionValue,
   portfolioValuePoints,
+  tickerChoices,
 } from "./valueHistory";
 
 const PAGE = { page: 1 };
@@ -28,7 +32,7 @@ function toneOf(value: string): Tone {
   return "flat";
 }
 
-function ActivityFigures({ activity }: { activity: FundActivity }) {
+export function ActivityFigures({ activity }: { activity: FundActivity }) {
   return (
     <>
       <Figure
@@ -124,7 +128,13 @@ export const FundPage: React.FC = () => {
       ? interestEndpoint.data
       : null;
   const today = dayjs().format("YYYY-MM-DD");
-  const known = fundChoices(portfolioValuePoints(versions, "all", today));
+  const history = portfolioValuePoints(versions, "all", today);
+  const known = fundChoices(history);
+  const tickerLinks = tickerChoices(history, fundId).map((ticker) => ({
+    id: ticker.id,
+    name: ticker.name,
+    href: tickerDashboardPath(portfolioId, fundId, ticker.name),
+  }));
   const fromInterest = interest?.funds.find((fund) => fund.id === fundId);
   const fundName =
     known.find((fund) => fund.id === fundId)?.name ?? fromInterest?.name;
@@ -154,6 +164,10 @@ export const FundPage: React.FC = () => {
                 value={money(positions)}
               />
             )}
+            <BasisFigures
+              value={positions}
+              basis={fundCostBasis(versions, fundId)}
+            />
             {interestEndpoint.isFilled && interestEndpoint.success && (
               <Figure
                 marker="interest"
@@ -176,12 +190,17 @@ export const FundPage: React.FC = () => {
               Fund activity is unavailable.
             </Typography>
           )}
-          <AllocationBar versions={versions} fundId={fundId} />
+          <AllocationBar
+            versions={versions}
+            fundId={fundId}
+            fundLinks={tickerLinks}
+          />
           <ValueChart
             versions={versions}
             loading={!versionsPage.isFilled}
             fundId={fundId}
             fundName={fundName}
+            fundLinks={tickerLinks}
           />
         </>
       )}

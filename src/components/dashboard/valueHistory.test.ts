@@ -4,11 +4,17 @@ import {
   bandAt,
   contributionLines,
   drawdownLabel,
+  fundCostBasis,
   fundPositionValue,
   fundSeries,
+  tickerChoices,
+  tickerCostBasis,
+  tickerPositionValue,
+  tickerSeries,
   portfolioValuePoints,
   rangeChangeLabel,
   spacedLabelIndexes,
+  valueGap,
   valueLayers,
 } from "./valueHistory";
 import { money, percent } from "components/week/format";
@@ -133,6 +139,38 @@ describe("portfolio value history", () => {
     expect(fundPositionValue([closed], "i")).toEqual(null);
   });
 
+  it("compares position value with cost basis", () => {
+    expect(valueGap("80", "64")).toEqual({
+      basis: 64,
+      delta: 16,
+      share: 0.25,
+    });
+    expect(valueGap("40", "50")?.delta).toEqual(-10);
+    expect(valueGap("10", "0")?.share).toEqual(null);
+    expect(valueGap("10", null)).toEqual(null);
+    const priced = version({
+      ...active,
+      fund_versions: [
+        fund({
+          fund: "i",
+          fund_name: "Income",
+          position_value: "80",
+          cost_basis: "64",
+          allocations: [
+            {
+              ticker_symbol: "SGOV",
+              position_value: "48",
+              cost_basis: "40",
+            },
+          ],
+        }),
+      ],
+    });
+    expect(fundCostBasis([priced], "i")).toEqual("64");
+    expect(tickerCostBasis([priced], "i", "SGOV")).toEqual("40");
+    expect(fundCostBasis([active], "i")).toEqual(null);
+  });
+
   it("stacks a fund's tickers and keeps the fund total", () => {
     const withTickers = version({
       ...active,
@@ -157,10 +195,8 @@ describe("portfolio value history", () => {
         }),
       ],
     });
-    const growth = fundSeries(
-      portfolioValuePoints([withTickers], "all", "2026-12-07"),
-      "g",
-    );
+    const history = portfolioValuePoints([withTickers], "all", "2026-12-07");
+    const growth = fundSeries(history, "g");
     expect(growth.map((point) => point.total)).toEqual([90, 100]);
     expect(growth[0].funds.map((item) => [item.name, item.value])).toEqual([
       ["MSFT", 40],
@@ -174,6 +210,17 @@ describe("portfolio value history", () => {
       `AAPL +${money(20)}`,
       `MSFT ${money(-10)}`,
     ]);
+    const aapl = tickerSeries(history, "g", "AAPL");
+    expect(aapl.map((point) => point.total)).toEqual([50, 70]);
+    expect(aapl[1].funds).toEqual([
+      { id: "ticker:AAPL", name: "AAPL", value: 70 },
+    ]);
+    expect(tickerChoices(history, "g").map((ticker) => ticker.name)).toEqual([
+      "AAPL",
+      "MSFT",
+    ]);
+    expect(tickerPositionValue([withTickers], "g", "AAPL")).toEqual("70");
+    expect(tickerPositionValue([withTickers], "g", "CASH")).toEqual(null);
   });
 
   it("keeps older snapshots when the range is all", () => {

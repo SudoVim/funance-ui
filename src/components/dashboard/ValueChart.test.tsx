@@ -256,6 +256,57 @@ describe("portfolio value chart", () => {
     expect(component.find("a")).toHaveLength(0);
   });
 
+  it("links each ticker and can follow one ticker", () => {
+    const href = "/app/portfolios/p1/funds/g/tickers/AAPL";
+    const versionsWithTickers: PortfolioVersion[] = [
+      {
+        ...versions[1],
+        fund_versions: [
+          {
+            ...versions[1].fund_versions[0],
+            position_value: "180",
+            start_value: "150",
+            allocations: [
+              {
+                ticker_symbol: "MSFT",
+                start_value: "60",
+                position_value: "80",
+              },
+              {
+                ticker_symbol: "AAPL",
+                start_value: "90",
+                position_value: "100",
+              },
+            ],
+          },
+        ],
+      },
+    ];
+    const linked = shallow(
+      <ValueChart
+        versions={versionsWithTickers}
+        today="2026-12-07"
+        fundId="g"
+        fundName="Growth"
+        fundLinks={[{ id: "ticker:AAPL", name: "AAPL", href }]}
+      />,
+    );
+    const band = linked.find("a");
+    expect(band).toHaveLength(1);
+    expect(band.at(0).props().href).toEqual(href);
+    expect(band.at(0).props()["data-fund-link"]).toEqual("ticker:AAPL");
+    const one = shallow(
+      <ValueChart
+        versions={versionsWithTickers}
+        today="2026-12-07"
+        fundId="g"
+        tickerSymbol="AAPL"
+      />,
+    );
+    expect(one.find("Typography").at(0).props().children).toEqual("AAPL");
+    expect(seriesNames(one)).toEqual(["ticker:AAPL"]);
+  });
+
   it("follows one fund instead of the stacked portfolio", () => {
     const component = shallow(
       <ValueChart
