@@ -121,6 +121,9 @@ describe("portfolio value chart", () => {
     expect(textFor(component, "data-return")).toEqual(
       `Up ${money(35)} (${percent(35 / 160)}) in this range`,
     );
+    expect(textFor(component, "data-drawdown")).toEqual(
+      `At the high of ${money(195)}`,
+    );
 
     buttons.at(1).props().onClick();
     expect(component.find("Button").at(1).props().variant).toEqual("contained");
