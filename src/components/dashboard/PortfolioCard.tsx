@@ -3,10 +3,10 @@ import { useDispatch, useSelector } from "react-redux";
 import { Box, Divider, Typography } from "@mui/material";
 import dayjs from "dayjs";
 import { actions, selectors } from "features";
-import { FundVersion, Portfolio, PortfolioVersion } from "features/week/types";
+import { Portfolio, PortfolioVersion } from "features/week/types";
 import { PerformanceChart } from "components/week/PerformanceChart";
 import { money, pageResults, percent } from "components/week/format";
-import { latestAction, performanceResult, weekHighlights } from "./summary";
+import { performanceResult, weekHighlights } from "./summary";
 import { AllocationBar } from "./AllocationBar";
 import { Figure } from "./Figure";
 import { ValueChart } from "./ValueChart";
@@ -28,15 +28,6 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
   const versions = pageResults<PortfolioVersion>(versionsPage).filter(
     (version) => version.portfolio === portfolio.id,
   );
-  const activeVersion =
-    versions.find((version) => version.active) ?? versions[0];
-  const activeVersionId = activeVersion?.id ?? "";
-  const fundVersionsPage = useSelector(
-    selectors.week.fundVersions({
-      ...PAGE,
-      portfolioVersion: activeVersionId || undefined,
-    }),
-  );
 
   useEffect(() => {
     dispatch(
@@ -50,29 +41,11 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
     );
   }, [dispatch, portfolio.id]);
 
-  useEffect(() => {
-    if (!activeVersionId) {
-      return;
-    }
-    dispatch(
-      actions.week.fundVersions.list.fetchPage({
-        ...PAGE,
-        portfolioVersion: activeVersionId,
-      }),
-    );
-  }, [dispatch, activeVersionId]);
-
   const weeks = pageResults(weeksPage).filter(
     (week) => week.portfolio === portfolio.id,
   );
-  const fundVersions = pageResults<FundVersion>(fundVersionsPage).filter(
-    (fundVersion) => fundVersion.portfolio_version === activeVersionId,
-  );
   const result = performanceResult(weeks);
   const highlights = weekHighlights(weeks);
-  const actionReady =
-    versionsPage.isFilled && (!activeVersionId || fundVersionsPage.isFilled);
-  const action = latestAction(fundVersions);
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1.5 }}>
@@ -91,31 +64,6 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
             detail={`across ${result.count === 1 ? "1 week" : `${result.count} weeks`}`}
           />
         )}
-      </Box>
-      <Box
-        sx={{
-          px: 1.5,
-          py: 1,
-          borderRadius: 2,
-          bgcolor: "grey.100",
-          borderLeft: 4,
-          borderColor: "primary.main",
-        }}
-      >
-        <Typography
-          variant="caption"
-          sx={{
-            display: "block",
-            color: "text.secondary",
-            letterSpacing: 0.4,
-            textTransform: "uppercase",
-          }}
-        >
-          Latest action
-        </Typography>
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-          {!actionReady ? "Loading…" : (action ?? "No action on this version.")}
-        </Typography>
       </Box>
       <AllocationBar versions={versions} />
       <ValueChart versions={versions} loading={!versionsPage.isFilled} />
