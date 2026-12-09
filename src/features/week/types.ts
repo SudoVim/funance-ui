@@ -42,6 +42,17 @@ export type WeeklyResult = {
   net_cost_basis: string | null;
 };
 
+export type FundInterest = {
+  id: string;
+  name: string;
+  available_interest: string | null;
+};
+
+export type AvailableInterest = {
+  available_interest: string | null;
+  funds: FundInterest[];
+};
+
 export type VersionFund = {
   id: string;
   fund: string;
@@ -133,6 +144,7 @@ export type WeekState = {
   versions: PaginatedEndpoint<PortfolioVersion>;
   weeks: PaginatedEndpoint<WeeklyResult>;
   fundVersions: PaginatedEndpoint<FundVersion>;
+  interest: IndirectEndpoint<AvailableInterest>;
   actions: {
     parsePositions: IndirectEndpoint<QueuedJob>;
     updateAccountTickers: IndirectEndpoint<QueuedJob>;

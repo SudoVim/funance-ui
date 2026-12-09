@@ -19,6 +19,14 @@ import {
   UploadDocumentRequest,
 } from "./endpoints";
 
+export function* loadInterest({ payload: request }: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolios/${encodeURIComponent(request.id)}/available_interest/`,
+    method: "GET",
+  });
+  yield call(endpoints.interest.handleResponse, { request, response });
+}
+
 export function* listPortfolios({ payload: request }: PaginatedEndpointAction) {
   const searchParams = paginatedSearchParams(request);
   const response: APIResponse = yield call(authRequest, {
@@ -304,6 +312,7 @@ export function* sagas() {
   yield takeEvery("week.versions.list/fetchPage", listVersions);
   yield takeEvery("week.weeks.list/fetchPage", listWeeks);
   yield takeEvery("week.fundVersions.list/fetchPage", listFundVersions);
+  yield takeEvery("week.interest/request", loadInterest);
   yield takeEvery("week.actions.parsePositions/request", parsePositions);
   yield takeEvery(
     "week.actions.updateAccountTickers/request",

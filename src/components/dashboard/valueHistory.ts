@@ -145,6 +145,32 @@ export function portfolioValuePoints(
   return [{ ...previous, date: start }, ...inside];
 }
 
+export function fundSeries(points: ValuePoint[], fundId: string): ValuePoint[] {
+  return points.map((point) => {
+    const fund = point.funds.find((item) => item.id === fundId);
+    return {
+      date: point.date,
+      total: fund ? fund.value : 0,
+      funds: fund ? [fund] : [],
+      cash: 0,
+    };
+  });
+}
+
+export function fundChoices(
+  points: ValuePoint[],
+): Array<{ id: string; name: string }> {
+  const names = new Map<string, string>();
+  for (const point of points) {
+    for (const fund of point.funds) {
+      names.set(fund.id, fund.name);
+    }
+  }
+  return [...names.entries()]
+    .map(([id, name]) => ({ id, name }))
+    .sort((left, right) => left.name.localeCompare(right.name));
+}
+
 export function spacedLabelIndexes(xs: number[], minGap: number): number[] {
   if (xs.length === 0) {
     return [];

@@ -218,4 +218,23 @@ describe("portfolio value chart", () => {
     expect(overlay).toContain(`Total ${money(160)}`);
     expect(overlay).not.toContain("Cash");
   });
+
+  it("follows one fund instead of the stacked portfolio", () => {
+    const component = shallow(
+      <ValueChart
+        versions={versions}
+        today="2026-12-07"
+        fundId="g"
+        fundName="Growth"
+      />,
+    );
+    expect(component.find("Typography").at(0).props().children).toEqual(
+      "Growth",
+    );
+    expect(seriesNames(component)).toEqual(["g"]);
+    expect(figure(component, "return")?.value).toEqual(`Up ${money(30)}`);
+    expect(figure(component, "return")?.detail).toEqual(
+      `${percent(30 / 150)} in this range`,
+    );
+  });
 });
