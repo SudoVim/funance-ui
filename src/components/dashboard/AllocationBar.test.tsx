@@ -1,5 +1,6 @@
 import React from "react";
 import { describe, expect, it } from "vitest";
+import { Link as RouterLink } from "react-router";
 import { shallow } from "test/shallow";
 import { percent } from "components/week/format";
 import { AllocationBar } from "./AllocationBar";
@@ -81,5 +82,32 @@ describe("current mix", () => {
     expect(caption).toContain(percent(50 / 100));
     expect(caption).toContain(percent(20 / 100));
     expect(caption).not.toContain("Other");
+  });
+
+  it("links a fund's mix bar and leaves cash as a slice", () => {
+    const href = "/app/portfolios/p1/funds/g";
+    const component = shallow(
+      <AllocationBar
+        versions={versions}
+        today="2026-06-01"
+        fundLinks={[{ id: "g", name: "Growth", href }]}
+      />,
+    );
+    const bars = component.find("Box");
+    let growth: Record<string, unknown> | undefined;
+    let cash: Record<string, unknown> | undefined;
+    for (let index = 0; index < bars.length; index += 1) {
+      const props = bars.at(index).props();
+      if (props["data-mix"] === "g") {
+        growth = props;
+      }
+      if (props["data-mix"] === "cash") {
+        cash = props;
+      }
+    }
+    expect(growth?.component).toBe(RouterLink);
+    expect(growth?.to).toEqual(href);
+    expect(growth?.["aria-label"]).toEqual("Growth");
+    expect(cash?.component).toBeUndefined();
   });
 });

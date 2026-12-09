@@ -19,6 +19,7 @@ import {
 } from "./valueHistory";
 import { Figure } from "./Figure";
 import { layerColor } from "./palette";
+import { FundLink } from "./paths";
 
 const WIDTH = 760;
 const HEIGHT = 280;
@@ -27,12 +28,6 @@ const PAD_BOTTOM = 36;
 const PAD_LEFT = 108;
 const PAD_RIGHT = 16;
 const BAND_HALF = 18;
-
-export type FundLink = {
-  id: string;
-  name: string;
-  href: string;
-};
 
 export type Props = {
   versions: PortfolioVersion[];

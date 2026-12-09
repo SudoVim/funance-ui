@@ -135,7 +135,7 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
           />
         )}
       </Box>
-      <AllocationBar versions={versions} />
+      <AllocationBar versions={versions} fundLinks={fundLinks} />
       <ValueChart
         versions={versions}
         loading={versionsLoading}

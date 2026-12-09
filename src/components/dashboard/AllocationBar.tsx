@@ -1,4 +1,5 @@
 import React from "react";
+import { Link as RouterLink } from "react-router";
 import { Box, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import dayjs from "dayjs";
@@ -6,15 +7,18 @@ import { PortfolioVersion } from "features/week/types";
 import { percent } from "components/week/format";
 import { currentMix, portfolioValuePoints } from "./valueHistory";
 import { layerColor } from "./palette";
+import { FundLink } from "./paths";
 
 export type Props = {
   versions: PortfolioVersion[];
   today?: string;
+  fundLinks?: FundLink[];
 };
 
 export const AllocationBar: React.FC<Props> = ({
   versions,
   today = dayjs().format("YYYY-MM-DD"),
+  fundLinks = [],
 }) => {
   const slices = currentMix(portfolioValuePoints(versions, "all", today));
   if (slices.length === 0) {
@@ -32,17 +36,31 @@ export const AllocationBar: React.FC<Props> = ({
           gap: 0.5,
         }}
       >
-        {slices.map((slice) => (
-          <Box
-            key={slice.id}
-            data-mix={slice.id}
-            sx={{
-              width: `${slice.share * 100}%`,
-              bgcolor: layerColor(slice.id, slice.index),
-              borderRadius: 1,
-            }}
-          />
-        ))}
+        {slices.map((slice) => {
+          const href = fundLinks.find((fund) => fund.id === slice.id)?.href;
+          const sx = {
+            width: `${slice.share * 100}%`,
+            height: "100%",
+            bgcolor: layerColor(slice.id, slice.index),
+            borderRadius: 1,
+            display: "block",
+            textDecoration: "none",
+            color: "inherit",
+          };
+          if (!href) {
+            return <Box key={slice.id} data-mix={slice.id} sx={sx} />;
+          }
+          return (
+            <Box
+              key={slice.id}
+              component={RouterLink}
+              to={href}
+              aria-label={slice.name}
+              data-mix={slice.id}
+              sx={sx}
+            />
+          );
+        })}
       </Box>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         {slices.map((slice) => {
