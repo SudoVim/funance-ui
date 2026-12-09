@@ -111,6 +111,60 @@ describe("current mix", () => {
     expect(cash?.component).toBeUndefined();
   });
 
+  it("shows the fund's tickers as shares of that fund", () => {
+    const component = shallow(
+      <AllocationBar
+        versions={[
+          {
+            ...versions[0],
+            fund_versions: [
+              {
+                ...versions[0].fund_versions[0],
+                position_value: "50",
+                allocations: [
+                  {
+                    ticker_symbol: "MSFT",
+                    position_value: "20",
+                    start_value: "10",
+                  },
+                  {
+                    ticker_symbol: "AAPL",
+                    position_value: "30",
+                    start_value: "20",
+                  },
+                ],
+              },
+            ],
+          },
+        ]}
+        today="2026-06-01"
+        fundId="g"
+      />,
+    );
+    const bars = component.find("Box");
+    const ids: string[] = [];
+    for (let index = 0; index < bars.length; index += 1) {
+      const id = bars.at(index).props()["data-mix"];
+      if (typeof id === "string") {
+        ids.push(id);
+      }
+    }
+    expect(ids).toEqual(["ticker:AAPL", "ticker:MSFT"]);
+    const labels: string[] = [];
+    const captions = component.find("Typography");
+    for (let index = 0; index < captions.length; index += 1) {
+      const children = captions.at(index).props().children;
+      if (typeof children === "string") {
+        labels.push(children);
+      }
+    }
+    const caption = labels.join(" ");
+    expect(caption).toContain("AAPL");
+    expect(caption).toContain(percent(30 / 50));
+    expect(caption).not.toContain("Cash");
+    expect(caption).not.toContain("Growth");
+  });
+
   it("highlights the label for the slice under the pointer", () => {
     const component = shallow(
       <AllocationBar versions={versions} today="2026-06-01" />,

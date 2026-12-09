@@ -4,6 +4,7 @@ import {
   bandAt,
   contributionLines,
   drawdownLabel,
+  fundPositionValue,
   fundSeries,
   portfolioValuePoints,
   rangeChangeLabel,
@@ -125,6 +126,54 @@ describe("portfolio value history", () => {
     expect(rangeChangeLabel(growth)).toEqual(
       `Up ${money(10)} (${percent(10 / 90)}) in this range`,
     );
+  });
+
+  it("reads the active fund's position value", () => {
+    expect(fundPositionValue([closed, active], "i")).toEqual("80");
+    expect(fundPositionValue([closed], "i")).toEqual(null);
+  });
+
+  it("stacks a fund's tickers and keeps the fund total", () => {
+    const withTickers = version({
+      ...active,
+      fund_versions: [
+        fund({
+          fund: "g",
+          fund_name: "Growth",
+          start_value: "90",
+          position_value: "100",
+          allocations: [
+            {
+              ticker_symbol: "MSFT",
+              start_value: "40",
+              position_value: "30",
+            },
+            {
+              ticker_symbol: "AAPL",
+              start_value: "50",
+              position_value: "70",
+            },
+          ],
+        }),
+      ],
+    });
+    const growth = fundSeries(
+      portfolioValuePoints([withTickers], "all", "2026-12-07"),
+      "g",
+    );
+    expect(growth.map((point) => point.total)).toEqual([90, 100]);
+    expect(growth[0].funds.map((item) => [item.name, item.value])).toEqual([
+      ["MSFT", 40],
+      ["AAPL", 50],
+    ]);
+    expect(valueLayers(growth).map((layer) => layer.name)).toEqual([
+      "AAPL",
+      "MSFT",
+    ]);
+    expect(contributionLines(growth)).toEqual([
+      `AAPL +${money(20)}`,
+      `MSFT ${money(-10)}`,
+    ]);
   });
 
   it("keeps older snapshots when the range is all", () => {

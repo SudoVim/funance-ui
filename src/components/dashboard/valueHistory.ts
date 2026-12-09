@@ -1,5 +1,9 @@
 import dayjs from "dayjs";
-import { PortfolioVersion, VersionFund } from "features/week/types";
+import {
+  PortfolioVersion,
+  VersionAllocation,
+  VersionFund,
+} from "features/week/types";
 import { money, percent } from "components/week/format";
 
 export type ValueRange = "1y" | "all";
@@ -8,6 +12,7 @@ export type FundValue = {
   id: string;
   name: string;
   value: number;
+  holdings?: FundValue[];
 };
 
 export type ValuePoint = {
@@ -35,6 +40,21 @@ function day(value: string) {
   return value.slice(0, 10);
 }
 
+function allocationValue(
+  allocation: VersionAllocation,
+  field: "start_value" | "end_value" | "position_value",
+): FundValue | null {
+  const value = amount(allocation[field]);
+  if (value == null || !allocation.ticker_symbol) {
+    return null;
+  }
+  return {
+    id: `ticker:${allocation.ticker_symbol}`,
+    name: allocation.ticker_symbol,
+    value,
+  };
+}
+
 function fundValue(
   fund: VersionFund,
   field: "start_value" | "end_value" | "position_value",
@@ -43,7 +63,10 @@ function fundValue(
   if (value == null) {
     return null;
   }
-  return { id: fund.fund, name: fund.fund_name, value };
+  const holdings = (fund.allocations ?? [])
+    .map((allocation) => allocationValue(allocation, field))
+    .filter((holding): holding is FundValue => holding != null);
+  return { id: fund.fund, name: fund.fund_name, value, holdings };
 }
 
 type Snapshot = ValuePoint & { priority: number };
@@ -146,15 +169,32 @@ export function portfolioValuePoints(
 }
 
 export function fundSeries(points: ValuePoint[], fundId: string): ValuePoint[] {
+  const stacked = points.some((point) => {
+    const fund = point.funds.find((item) => item.id === fundId);
+    return (fund?.holdings?.length ?? 0) > 0;
+  });
   return points.map((point) => {
     const fund = point.funds.find((item) => item.id === fundId);
+    const alone = fund ? [{ ...fund, holdings: undefined }] : [];
     return {
       date: point.date,
       total: fund ? fund.value : 0,
-      funds: fund ? [fund] : [],
+      funds: stacked ? (fund?.holdings ?? []) : alone,
       cash: 0,
     };
   });
+}
+
+export function fundPositionValue(
+  versions: PortfolioVersion[],
+  fundId: string,
+): string | null {
+  const active = versions.find((version) => version.active);
+  const fund = active?.fund_versions.find((item) => item.fund === fundId);
+  if (!fund || fund.position_value === "") {
+    return null;
+  }
+  return fund?.position_value ?? null;
 }
 
 export function fundChoices(
