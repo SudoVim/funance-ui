@@ -8,13 +8,14 @@ import {
   HoveredBand,
   ValueRange,
   bandAt,
-  contributionLines,
-  drawdownLabel,
+  contributions,
+  drawdown,
   portfolioValuePoints,
-  rangeChangeLabel,
+  rangeChange,
   spacedLabelIndexes,
   valueLayers,
 } from "./valueHistory";
+import { Figure } from "./Figure";
 import { layerColor } from "./palette";
 
 const WIDTH = 760;
@@ -161,27 +162,84 @@ export const ValueChart: React.FC<Props> = ({
   const hoveredName = hovered
     ? (series.find((item) => item.id === hovered.id)?.name ?? hovered.id)
     : "";
-  const changeLabel = rangeChangeLabel(points);
-  const highLabel = drawdownLabel(points);
-  const contributions = contributionLines(points);
+  const change = rangeChange(points);
+  const high = drawdown(points);
+  const moves = contributions(points);
+  const directionWord =
+    change?.direction === "up"
+      ? "Up"
+      : change?.direction === "down"
+        ? "Down"
+        : "Flat";
 
   return (
-    <Box>
+    <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1.25 }}>
       {controls}
-      {changeLabel && (
-        <Typography variant="body2" data-return="">
-          {changeLabel}
-        </Typography>
+      {(change || high) && (
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+          {change && (
+            <Figure
+              marker="return"
+              tone={change.direction}
+              label="This range"
+              value={`${directionWord} ${money(change.amount)}`}
+              detail={
+                change.share == null
+                  ? "In this range"
+                  : `${percent(change.share)} in this range`
+              }
+            />
+          )}
+          {high && (
+            <Figure
+              marker="drawdown"
+              tone={high.off === 0 ? "up" : "down"}
+              label="From the high"
+              value={high.off === 0 ? "At the high" : money(high.off)}
+              detail={
+                high.off === 0
+                  ? money(high.peak)
+                  : `${high.share == null ? "" : `${percent(high.share)} below `}${money(high.peak)}`
+              }
+            />
+          )}
+        </Box>
       )}
-      {highLabel && (
-        <Typography variant="body2" data-drawdown="">
-          {highLabel}
-        </Typography>
-      )}
-      {contributions.length > 0 && (
-        <Typography variant="body2" data-contributors="">
-          {contributions.join(" · ")}
-        </Typography>
+      {moves.length > 0 && (
+        <Box
+          data-contributors=""
+          sx={{ display: "flex", flexDirection: "column", rowGap: 0.5 }}
+        >
+          {moves.map((row) => (
+            <Box
+              key={row.id}
+              data-contribution={row.id}
+              sx={{ display: "flex", alignItems: "center", columnGap: 1 }}
+            >
+              <Box
+                sx={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: "50%",
+                  bgcolor: layerColor(row.id, row.index),
+                }}
+              />
+              <Typography variant="body2" sx={{ flexGrow: 1 }}>
+                {row.name}
+              </Typography>
+              <Typography
+                variant="body2"
+                data-change={row.id}
+                sx={{
+                  fontWeight: 700,
+                  color: row.change < 0 ? "secondary.dark" : "primary.dark",
+                }}
+              >
+                {`${row.change > 0 ? "+" : ""}${money(row.change)}`}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
       )}
       <Box
         sx={{ display: "flex", flexWrap: "wrap", columnGap: 2, rowGap: 0.5 }}

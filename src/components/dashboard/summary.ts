@@ -18,15 +18,20 @@ function actionLabel(action: string) {
   return ACTION_LABELS[action] ?? action;
 }
 
-export function performanceSummary(weeks: WeeklyResult[]): string | null {
+export type PerformanceResult = {
+  direction: "up" | "down" | "flat";
+  amount: number;
+  count: number;
+};
+
+export function performanceResult(
+  weeks: WeeklyResult[],
+): PerformanceResult | null {
   let total = 0;
   let count = 0;
   for (const week of weeks) {
-    if (week.total_profit == null || week.total_profit === "") {
-      continue;
-    }
-    const value = Number(week.total_profit);
-    if (Number.isNaN(value)) {
+    const value = numeric(week.total_profit);
+    if (value == null) {
       continue;
     }
     total += value;
@@ -35,15 +40,27 @@ export function performanceSummary(weeks: WeeklyResult[]): string | null {
   if (count === 0) {
     return null;
   }
-  const amount = money(Math.abs(total));
-  const weeksLabel = count === 1 ? "1 week" : `${count} weeks`;
-  if (total > 0) {
-    return `Up ${amount} across ${weeksLabel}`;
+  return {
+    direction: total > 0 ? "up" : total < 0 ? "down" : "flat",
+    amount: Math.abs(total),
+    count,
+  };
+}
+
+export function performanceSummary(weeks: WeeklyResult[]): string | null {
+  const result = performanceResult(weeks);
+  if (!result) {
+    return null;
   }
-  if (total < 0) {
-    return `Down ${amount} across ${weeksLabel}`;
-  }
-  return `Flat ${amount} across ${weeksLabel}`;
+  const amount = money(result.amount);
+  const weeksLabel = result.count === 1 ? "1 week" : `${result.count} weeks`;
+  const word =
+    result.direction === "up"
+      ? "Up"
+      : result.direction === "down"
+        ? "Down"
+        : "Flat";
+  return `${word} ${amount} across ${weeksLabel}`;
 }
 
 function numeric(value: string | null | undefined): number | null {
@@ -54,7 +71,13 @@ function numeric(value: string | null | undefined): number | null {
   return Number.isNaN(parsed) ? null : parsed;
 }
 
-export function weekSpan(weeks: WeeklyResult[]): string | null {
+export type WeekHighlights = {
+  best: { date: string; profit: number } | null;
+  worst: { date: string; profit: number } | null;
+  yieldRate: number | null;
+};
+
+export function weekHighlights(weeks: WeeklyResult[]): WeekHighlights | null {
   const scored = weeks.flatMap((week) => {
     const profit = numeric(week.total_profit);
     if (profit == null) {
@@ -73,22 +96,41 @@ export function weekSpan(weeks: WeeklyResult[]): string | null {
   if (scored.length === 0 && yields.length === 0) {
     return null;
   }
+  if (scored.length === 0) {
+    return { best: null, worst: null, yieldRate: yields[0].rate };
+  }
+  const best = scored.reduce((left, right) =>
+    right.profit > left.profit ? right : left,
+  );
+  const worst = scored.reduce((left, right) =>
+    right.profit < left.profit ? right : left,
+  );
+  return {
+    best,
+    worst: worst.profit === best.profit ? null : worst,
+    yieldRate: yields[0]?.rate ?? null,
+  };
+}
+
+export function weekSpan(weeks: WeeklyResult[]): string | null {
+  const highlights = weekHighlights(weeks);
+  if (!highlights) {
+    return null;
+  }
   const dated = (day: string) => dayjs(day).format("MMM D, YY");
   const parts: string[] = [];
-  if (scored.length > 0) {
-    const best = scored.reduce((left, right) =>
-      right.profit > left.profit ? right : left,
+  if (highlights.best) {
+    parts.push(
+      `Best week ${dated(highlights.best.date)} at ${money(highlights.best.profit)}`,
     );
-    const worst = scored.reduce((left, right) =>
-      right.profit < left.profit ? right : left,
-    );
-    parts.push(`Best week ${dated(best.date)} at ${money(best.profit)}`);
-    if (worst.profit !== best.profit) {
-      parts.push(`Worst week ${dated(worst.date)} at ${money(worst.profit)}`);
-    }
   }
-  if (yields[0]) {
-    parts.push(`Latest yield ${percent(yields[0].rate)}`);
+  if (highlights.worst) {
+    parts.push(
+      `Worst week ${dated(highlights.worst.date)} at ${money(highlights.worst.profit)}`,
+    );
+  }
+  if (highlights.yieldRate != null) {
+    parts.push(`Latest yield ${percent(highlights.yieldRate)}`);
   }
   return `${parts.join(". ")}.`;
 }

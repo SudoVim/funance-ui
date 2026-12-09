@@ -84,11 +84,22 @@ function chartCount(component: ReturnType<typeof shallow>) {
   return null;
 }
 
-function textFor(component: ReturnType<typeof shallow>, marker: string) {
+function figure(component: ReturnType<typeof shallow>, marker: string) {
+  const nodes = component.find("Figure");
+  for (let index = 0; index < nodes.length; index += 1) {
+    const props = nodes.at(index).props();
+    if (props.marker === marker) {
+      return props;
+    }
+  }
+  return null;
+}
+
+function changeFor(component: ReturnType<typeof shallow>, id: string) {
   const nodes = component.find("Typography");
   for (let index = 0; index < nodes.length; index += 1) {
     const props = nodes.at(index).props();
-    if (props[marker] != null) {
+    if (props["data-change"] === id) {
       return String(props.children);
     }
   }
@@ -118,21 +129,22 @@ describe("portfolio value chart", () => {
     expect(buttons.at(0).props().children).toEqual("1Y");
     expect(buttons.at(0).props().variant).toEqual("contained");
     expect(chartCount(component)).toEqual(2);
-    expect(textFor(component, "data-return")).toEqual(
-      `Up ${money(35)} (${percent(35 / 160)}) in this range`,
+    expect(figure(component, "return")?.value).toEqual(`Up ${money(35)}`);
+    expect(figure(component, "return")?.detail).toEqual(
+      `${percent(35 / 160)} in this range`,
     );
-    expect(textFor(component, "data-drawdown")).toEqual(
-      `At the high of ${money(195)}`,
-    );
-    expect(textFor(component, "data-contributors")).toEqual(
-      `Growth +${money(30)} · Cash +${money(5)}`,
-    );
+    expect(figure(component, "return")?.tone).toEqual("up");
+    expect(figure(component, "drawdown")?.value).toEqual("At the high");
+    expect(figure(component, "drawdown")?.detail).toEqual(money(195));
+    expect(changeFor(component, "g")).toEqual(`+${money(30)}`);
+    expect(changeFor(component, "cash")).toEqual(`+${money(5)}`);
 
     buttons.at(1).props().onClick();
     expect(component.find("Button").at(1).props().variant).toEqual("contained");
     expect(chartCount(component)).toEqual(3);
-    expect(textFor(component, "data-return")).toEqual(
-      `Up ${money(75)} (${percent(75 / 120)}) in this range`,
+    expect(figure(component, "return")?.value).toEqual(`Up ${money(75)}`);
+    expect(figure(component, "return")?.detail).toEqual(
+      `${percent(75 / 120)} in this range`,
     );
     expect(seriesNames(component)).toEqual(["g", "cash", "other"]);
     const paths = component.find("path");
