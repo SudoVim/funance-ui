@@ -251,6 +251,10 @@ describe("portfolio value chart", () => {
     expect(links).toHaveLength(1);
     expect(links.at(0).props().to).toEqual(href);
     expect(links.at(0).props().children).toEqual("Growth");
+    expect(links.at(0).props().style).toEqual({
+      color: "inherit",
+      textDecoration: "none",
+    });
     const band = component.find("a");
     expect(band).toHaveLength(1);
     expect(band.at(0).props().href).toEqual(href);

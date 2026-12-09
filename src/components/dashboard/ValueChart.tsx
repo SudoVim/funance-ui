@@ -262,7 +262,12 @@ export const ValueChart: React.FC<Props> = ({
                 />
                 <Typography variant="body2" sx={{ flexGrow: 1 }}>
                   {href ? (
-                    <RouterLink to={href}>{row.name}</RouterLink>
+                    <RouterLink
+                      to={href}
+                      style={{ color: "inherit", textDecoration: "none" }}
+                    >
+                      {row.name}
+                    </RouterLink>
                   ) : (
                     row.name
                   )}
