@@ -238,7 +238,7 @@ describe("portfolio value chart", () => {
     );
   });
 
-  it("links each fund from the portfolio value section and its band", () => {
+  it("links each fund from the rows above the chart and from its band", () => {
     const href = "/app/portfolios/p1/funds/g";
     const component = shallow(
       <ValueChart

@@ -91,11 +91,6 @@ export const ValueChart: React.FC<Props> = ({
       <Typography variant="body2" sx={{ flexGrow: 1 }}>
         {title}
       </Typography>
-      {fundLinks.map((fund) => (
-        <RouterLink key={fund.id} to={fund.href}>
-          {fund.name}
-        </RouterLink>
-      ))}
       {(["1y", "all"] as const).map((choice) => (
         <Button
           key={choice}
@@ -249,35 +244,42 @@ export const ValueChart: React.FC<Props> = ({
           data-contributors=""
           sx={{ display: "flex", flexDirection: "column", rowGap: 0.5 }}
         >
-          {moves.map((row) => (
-            <Box
-              key={row.id}
-              data-contribution={row.id}
-              sx={{ display: "flex", alignItems: "center", columnGap: 1 }}
-            >
+          {moves.map((row) => {
+            const href = fundLinks.find((fund) => fund.id === row.id)?.href;
+            return (
               <Box
-                sx={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: "50%",
-                  bgcolor: layerColor(row.id, row.index),
-                }}
-              />
-              <Typography variant="body2" sx={{ flexGrow: 1 }}>
-                {row.name}
-              </Typography>
-              <Typography
-                variant="body2"
-                data-change={row.id}
-                sx={{
-                  fontWeight: 700,
-                  color: row.change < 0 ? "secondary.dark" : "primary.dark",
-                }}
+                key={row.id}
+                data-contribution={row.id}
+                sx={{ display: "flex", alignItems: "center", columnGap: 1 }}
               >
-                {`${row.change > 0 ? "+" : ""}${money(row.change)}`}
-              </Typography>
-            </Box>
-          ))}
+                <Box
+                  sx={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: "50%",
+                    bgcolor: layerColor(row.id, row.index),
+                  }}
+                />
+                <Typography variant="body2" sx={{ flexGrow: 1 }}>
+                  {href ? (
+                    <RouterLink to={href}>{row.name}</RouterLink>
+                  ) : (
+                    row.name
+                  )}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  data-change={row.id}
+                  sx={{
+                    fontWeight: 700,
+                    color: row.change < 0 ? "secondary.dark" : "primary.dark",
+                  }}
+                >
+                  {`${row.change > 0 ? "+" : ""}${money(row.change)}`}
+                </Typography>
+              </Box>
+            );
+          })}
         </Box>
       )}
       <Box
