@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 import { PortfolioVersion, VersionFund } from "features/week/types";
+import { money, percent } from "components/week/format";
 
 export type ValueRange = "1y" | "all";
 
@@ -173,6 +174,24 @@ export type MixSlice = {
   share: number;
   index: number;
 };
+
+export function rangeChangeLabel(points: ValuePoint[]): string | null {
+  if (points.length < 2) {
+    return null;
+  }
+  const change = points[points.length - 1].total - points[0].total;
+  const amount = money(Math.abs(change));
+  const share =
+    points[0].total !== 0 ? Math.abs(change) / Math.abs(points[0].total) : null;
+  const rate = share == null ? "" : ` (${percent(share)})`;
+  if (change > 0) {
+    return `Up ${amount}${rate} in this range`;
+  }
+  if (change < 0) {
+    return `Down ${amount}${rate} in this range`;
+  }
+  return `Flat ${amount} in this range`;
+}
 
 export function currentMix(points: ValuePoint[]): MixSlice[] {
   const latest = points.at(-1);

@@ -9,6 +9,7 @@ import {
   ValueRange,
   bandAt,
   portfolioValuePoints,
+  rangeChangeLabel,
   spacedLabelIndexes,
   valueLayers,
 } from "./valueHistory";
@@ -158,10 +159,16 @@ export const ValueChart: React.FC<Props> = ({
   const hoveredName = hovered
     ? (series.find((item) => item.id === hovered.id)?.name ?? hovered.id)
     : "";
+  const changeLabel = rangeChangeLabel(points);
 
   return (
     <Box>
       {controls}
+      {changeLabel && (
+        <Typography variant="body2" data-return="">
+          {changeLabel}
+        </Typography>
+      )}
       <Box
         sx={{ display: "flex", flexWrap: "wrap", columnGap: 2, rowGap: 0.5 }}
       >
