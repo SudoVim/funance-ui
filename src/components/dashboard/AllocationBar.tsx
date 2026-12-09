@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link as RouterLink } from "react-router";
 import { Box, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -20,10 +20,15 @@ export const AllocationBar: React.FC<Props> = ({
   today = dayjs().format("YYYY-MM-DD"),
   fundLinks = [],
 }) => {
+  const [hovered, setHovered] = useState<string | null>(null);
   const slices = currentMix(portfolioValuePoints(versions, "all", today));
   if (slices.length === 0) {
     return null;
   }
+  const pointed = (id: string) => ({
+    onMouseEnter: () => setHovered(id),
+    onMouseLeave: () => setHovered(null),
+  });
   return (
     <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1 }}>
       <Typography variant="body2" sx={{ fontWeight: 700 }}>
@@ -46,9 +51,17 @@ export const AllocationBar: React.FC<Props> = ({
             display: "block",
             textDecoration: "none",
             color: "inherit",
+            opacity: hovered == null || hovered === slice.id ? 1 : 0.35,
           };
           if (!href) {
-            return <Box key={slice.id} data-mix={slice.id} sx={sx} />;
+            return (
+              <Box
+                key={slice.id}
+                data-mix={slice.id}
+                sx={sx}
+                {...pointed(slice.id)}
+              />
+            );
           }
           return (
             <Box
@@ -58,6 +71,7 @@ export const AllocationBar: React.FC<Props> = ({
               aria-label={slice.name}
               data-mix={slice.id}
               sx={sx}
+              {...pointed(slice.id)}
             />
           );
         })}
@@ -69,6 +83,7 @@ export const AllocationBar: React.FC<Props> = ({
             <Box
               key={slice.id}
               data-mix-label={slice.id}
+              data-selected={hovered === slice.id}
               sx={{
                 display: "flex",
                 alignItems: "center",
@@ -76,8 +91,14 @@ export const AllocationBar: React.FC<Props> = ({
                 px: 1,
                 py: 0.25,
                 borderRadius: 10,
-                bgcolor: alpha(color, 0.12),
+                bgcolor: alpha(color, hovered === slice.id ? 0.32 : 0.12),
+                outline:
+                  hovered === slice.id
+                    ? `2px solid ${color}`
+                    : "2px solid transparent",
+                opacity: hovered == null || hovered === slice.id ? 1 : 0.35,
               }}
+              {...pointed(slice.id)}
             >
               <Box
                 sx={{

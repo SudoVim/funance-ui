@@ -110,4 +110,29 @@ describe("current mix", () => {
     expect(growth?.["aria-label"]).toEqual("Growth");
     expect(cash?.component).toBeUndefined();
   });
+
+  it("highlights the label for the slice under the pointer", () => {
+    const component = shallow(
+      <AllocationBar versions={versions} today="2026-06-01" />,
+    );
+    const bars = component.find("Box");
+    let enter: (() => void) | undefined;
+    for (let index = 0; index < bars.length; index += 1) {
+      const props = bars.at(index).props();
+      if (props["data-mix"] === "g") {
+        enter = props.onMouseEnter;
+      }
+    }
+    enter?.();
+    const labels = component.find("Box");
+    const selected: Record<string, boolean> = {};
+    for (let index = 0; index < labels.length; index += 1) {
+      const props = labels.at(index).props();
+      const id = props["data-mix-label"];
+      if (typeof id === "string") {
+        selected[id] = props["data-selected"];
+      }
+    }
+    expect(selected).toEqual({ g: true, i: false, cash: false });
+  });
 });
