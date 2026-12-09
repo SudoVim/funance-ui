@@ -124,6 +124,9 @@ describe("portfolio value chart", () => {
     expect(textFor(component, "data-drawdown")).toEqual(
       `At the high of ${money(195)}`,
     );
+    expect(textFor(component, "data-contributors")).toEqual(
+      `Growth +${money(30)} · Cash +${money(5)}`,
+    );
 
     buttons.at(1).props().onClick();
     expect(component.find("Button").at(1).props().variant).toEqual("contained");
