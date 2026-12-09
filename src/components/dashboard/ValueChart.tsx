@@ -12,6 +12,7 @@ import {
   spacedLabelIndexes,
   valueLayers,
 } from "./valueHistory";
+import { layerColor } from "./palette";
 
 const WIDTH = 760;
 const HEIGHT = 280;
@@ -19,16 +20,6 @@ const PAD_TOP = 16;
 const PAD_BOTTOM = 36;
 const PAD_LEFT = 108;
 const PAD_RIGHT = 16;
-const FUND_COLORS = [
-  "#1d4ed8",
-  "#d42769",
-  "#b45309",
-  "#0f766e",
-  "#7c3aed",
-  "#0369a1",
-];
-const CASH_COLOR = "#64748b";
-const OTHER_COLOR = "#94a3b8";
 const BAND_HALF = 18;
 
 export type Props = {
@@ -40,16 +31,6 @@ export type Props = {
 function dateLabel(date: string, showYear: boolean) {
   const parsed = dayjs(date);
   return showYear ? parsed.format("MMM D, YY") : parsed.format("MMM D");
-}
-
-function layerColor(id: string, index: number) {
-  if (id === "cash") {
-    return CASH_COLOR;
-  }
-  if (id === "other") {
-    return OTHER_COLOR;
-  }
-  return FUND_COLORS[index % FUND_COLORS.length];
 }
 
 function areaPath(points: BandPoint[]) {
