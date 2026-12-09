@@ -53,6 +53,16 @@ export type AvailableInterest = {
   funds: FundInterest[];
 };
 
+export type FundActivity = {
+  purchased: string;
+  sale_amount: string;
+  net_cost_basis: string;
+  sale_profit: string;
+  sale_interest: string | null;
+  dividend_revenue: string;
+  dividend_cost_share: string | null;
+};
+
 export type VersionFund = {
   id: string;
   fund: string;
@@ -145,6 +155,7 @@ export type WeekState = {
   weeks: PaginatedEndpoint<WeeklyResult>;
   fundVersions: PaginatedEndpoint<FundVersion>;
   interest: IndirectEndpoint<AvailableInterest>;
+  fundActivity: IndirectEndpoint<FundActivity>;
   actions: {
     parsePositions: IndirectEndpoint<QueuedJob>;
     updateAccountTickers: IndirectEndpoint<QueuedJob>;
