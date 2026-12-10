@@ -126,8 +126,12 @@ describe("portfolio value chart", () => {
       <ValueChart versions={versions} today="2026-12-07" />,
     );
     const buttons = component.find("Button");
-    expect(buttons.at(0).props().children).toEqual("1Y");
-    expect(buttons.at(0).props().variant).toEqual("contained");
+    const labels = [];
+    for (let index = 0; index < buttons.length; index += 1) {
+      labels.push(buttons.at(index).props().children);
+    }
+    expect(labels).toEqual(["1M", "3M", "YTD", "1Y", "2Y", "5Y", "All"]);
+    expect(buttons.at(3).props().variant).toEqual("contained");
     expect(chartCount(component)).toEqual(2);
     expect(figure(component, "return")?.value).toEqual(`Up ${money(35)}`);
     expect(figure(component, "return")?.detail).toEqual(
@@ -139,8 +143,8 @@ describe("portfolio value chart", () => {
     expect(changeFor(component, "g")).toEqual(`+${money(30)}`);
     expect(changeFor(component, "cash")).toEqual(`+${money(5)}`);
 
-    buttons.at(1).props().onClick();
-    expect(component.find("Button").at(1).props().variant).toEqual("contained");
+    buttons.at(6).props().onClick();
+    expect(component.find("Button").at(6).props().variant).toEqual("contained");
     expect(chartCount(component)).toEqual(3);
     expect(figure(component, "return")?.value).toEqual(`Up ${money(75)}`);
     expect(figure(component, "return")?.detail).toEqual(
@@ -168,6 +172,22 @@ describe("portfolio value chart", () => {
     expect(cash[cash.length - 1].y).toBeCloseTo(growth[0].y);
     expect(other[other.length - 1].y).toBeCloseTo(cash[0].y);
     expect(growth[growth.length - 1].y).toBeGreaterThan(growth[0].y);
+  });
+
+  it("links each range button to that same period", () => {
+    const component = shallow(
+      <ValueChart
+        versions={versions}
+        today="2026-12-07"
+        range="all"
+        rangeHref={(choice) => `/app?range=${choice}`}
+      />,
+    );
+    const buttons = component.find("Button");
+    expect(buttons.at(0).props().to).toEqual("/app?range=1m");
+    expect(buttons.at(6).props().variant).toEqual("contained");
+    expect(buttons.at(6).props().to).toEqual("/app?range=all");
+    expect(chartCount(component)).toEqual(3);
   });
 
   it("describes only the band under the pointer", () => {

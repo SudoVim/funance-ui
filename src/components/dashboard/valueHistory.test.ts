@@ -13,11 +13,14 @@ import {
   tickerSeries,
   portfolioValuePoints,
   rangeChangeLabel,
+  weeksInRange,
   spacedLabelIndexes,
   valueGap,
   valueLayers,
 } from "./valueHistory";
 import { money, percent } from "components/week/format";
+import { withRange } from "./paths";
+import { parseRange } from "./range";
 
 function fund(
   fields: Partial<VersionFund> & { fund: string; fund_name: string },
@@ -221,6 +224,45 @@ describe("portfolio value history", () => {
     ]);
     expect(tickerPositionValue([withTickers], "g", "AAPL")).toEqual("70");
     expect(tickerPositionValue([withTickers], "g", "CASH")).toEqual(null);
+  });
+
+  it("carries the previous snapshot forward for each window", () => {
+    const today = "2026-12-07";
+    const dates = (range: "1m" | "3m" | "ytd" | "2y" | "5y") =>
+      portfolioValuePoints([closed, active], range, today).map(
+        (point) => point.date,
+      );
+    expect(dates("1m")).toEqual(["2026-11-07", "2026-12-07"]);
+    expect(dates("3m")).toEqual(["2026-09-07", "2026-12-07"]);
+    expect(dates("ytd")).toEqual(["2026-01-01", "2026-12-07"]);
+    expect(dates("2y")).toEqual(["2024-12-07", "2025-06-01", "2026-12-07"]);
+    expect(
+      portfolioValuePoints([closed, active], "2y", today)[0].total,
+    ).toEqual(120);
+    expect(dates("5y")).toEqual(["2024-06-01", "2025-06-01", "2026-12-07"]);
+    expect(portfolioValuePoints([closed], "1m", today)).toEqual([]);
+  });
+
+  it("keeps weekly results that fall inside the selected range", () => {
+    const weeks = [
+      { date: "2026-01-05" },
+      { date: "2026-11-20" },
+      { date: "2026-12-01" },
+    ];
+    expect(
+      weeksInRange(weeks, "1m", "2026-12-07").map((week) => week.date),
+    ).toEqual(["2026-11-20", "2026-12-01"]);
+    expect(weeksInRange(weeks, "ytd", "2026-12-07")).toEqual(weeks);
+    expect(
+      weeksInRange(weeks, "3m", "2026-12-07").map((week) => week.date),
+    ).toEqual(["2026-11-20", "2026-12-01"]);
+    expect(weeksInRange(weeks, "all", "2026-12-07")).toEqual(weeks);
+    expect(withRange("/app/portfolios/p1/funds/i", "3m")).toEqual(
+      "/app/portfolios/p1/funds/i?range=3m",
+    );
+    expect(withRange("/app?range=all", "1y")).toEqual("/app");
+    expect(parseRange("5y")).toEqual("5y");
+    expect(parseRange("nope")).toEqual("1y");
   });
 
   it("keeps older snapshots when the range is all", () => {

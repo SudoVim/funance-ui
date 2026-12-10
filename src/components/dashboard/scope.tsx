@@ -9,6 +9,7 @@ import { BasisFigures } from "./BasisFigures";
 import { Figure, Tone } from "./Figure";
 import { FigureRow } from "./FigureRow";
 import { FundLink } from "./paths";
+import { ValueRange } from "./valueHistory";
 import { ValueChart } from "./ValueChart";
 
 export { FigureRow };
@@ -249,6 +250,9 @@ export function ScopeCharts({
   fundName = null,
   tickerSymbol = null,
   allocation = true,
+  today,
+  range,
+  rangeHref,
 }: {
   versions: PortfolioVersion[];
   loading?: boolean;
@@ -257,19 +261,30 @@ export function ScopeCharts({
   fundName?: string | null;
   tickerSymbol?: string | null;
   allocation?: boolean;
+  today?: string;
+  range?: ValueRange;
+  rangeHref?: (range: ValueRange) => string;
 }) {
   return (
     <>
       {allocation && (
-        <AllocationBar versions={versions} fundId={fundId} fundLinks={links} />
+        <AllocationBar
+          versions={versions}
+          today={today}
+          fundId={fundId}
+          fundLinks={links}
+        />
       )}
       <ValueChart
         versions={versions}
         loading={loading}
+        today={today}
         fundId={fundId}
         fundName={fundName}
         fundLinks={links}
         tickerSymbol={tickerSymbol}
+        range={range}
+        rangeHref={rangeHref}
       />
     </>
   );

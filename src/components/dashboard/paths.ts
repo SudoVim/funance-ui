@@ -1,3 +1,5 @@
+import { ValueRange } from "./valueHistory";
+
 export type FundLink = {
   id: string;
   name: string;
@@ -14,4 +16,12 @@ export function tickerDashboardPath(
   symbol: string,
 ) {
   return `${fundDashboardPath(portfolioId, fundId)}/tickers/${encodeURIComponent(symbol)}`;
+}
+
+export function withRange(path: string, range: ValueRange) {
+  const pathname = path.split(/[?#]/)[0];
+  if (range === "1y") {
+    return pathname;
+  }
+  return `${pathname}?range=${range}`;
 }
