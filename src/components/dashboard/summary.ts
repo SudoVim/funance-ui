@@ -1,22 +1,6 @@
 import dayjs from "dayjs";
-import { FundVersion, WeeklyResult } from "features/week/types";
+import { WeeklyResult } from "features/week/types";
 import { money, percent } from "components/week/format";
-
-const QUIET_ACTIONS = new Set(["", "FLOAT", "HOLD"]);
-
-const ACTION_LABELS: Record<string, string> = {
-  BUY: "Buy",
-  SELL_REALLOCATE_SHARES: "Sell and reallocate",
-  SELL_REMOVE_SHARES: "Sell and remove",
-  ADD: "Add",
-  REMOVE: "Remove",
-  HOLD_AND_ADD: "Hold and add",
-  HOLD_AND_REMOVE: "Hold and remove",
-};
-
-function actionLabel(action: string) {
-  return ACTION_LABELS[action] ?? action;
-}
 
 export type PerformanceResult = {
   direction: "up" | "down" | "flat";
@@ -133,47 +117,4 @@ export function weekSpan(weeks: WeeklyResult[]): string | null {
     parts.push(`Latest yield ${percent(highlights.yieldRate)}`);
   }
   return `${parts.join(". ")}.`;
-}
-
-export function latestAction(fundVersions: FundVersion[]): string | null {
-  const candidates: Array<{ at: string; label: string }> = [];
-  for (const fundVersion of fundVersions) {
-    for (const allocation of fundVersion.allocations) {
-      if (QUIET_ACTIONS.has(allocation.version_action)) {
-        continue;
-      }
-      const shares =
-        allocation.modify_shares > 0
-          ? ` · ${allocation.modify_shares} shares`
-          : "";
-      candidates.push({
-        at: allocation.updated_at ?? "",
-        label: `${fundVersion.fund_name} · ${allocation.ticker} · ${actionLabel(allocation.version_action)}${shares}`,
-      });
-    }
-    if (
-      fundVersion.version_action &&
-      !QUIET_ACTIONS.has(fundVersion.version_action)
-    ) {
-      const shares =
-        fundVersion.modify_shares > 0
-          ? ` · ${fundVersion.modify_shares} shares`
-          : "";
-      candidates.push({
-        at: fundVersion.updated_at ?? "",
-        label: `${fundVersion.fund_name} · ${actionLabel(fundVersion.version_action)}${shares}`,
-      });
-    }
-  }
-  candidates.sort((left, right) => right.at.localeCompare(left.at));
-  const latest = candidates[0];
-  if (!latest) {
-    return null;
-  }
-  const day = latest.at.slice(0, 10);
-  const dated = dayjs(day);
-  if (!dated.isValid()) {
-    return latest.label;
-  }
-  return `${latest.label} · ${dated.format("MMM D, YY")}`;
 }

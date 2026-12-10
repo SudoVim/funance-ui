@@ -32,7 +32,7 @@ Vite's default port is 5173. On this machine 5173 is a different app, and this p
 
 - `src/components/root/router.tsx` — `/` sends an authenticated user to `/app`. `/login` is public. `/app` is the home dashboard. Accounts, funds, and the week wizard are children of `/app`.
 - `src/components/root/Top.tsx` — full-width sticky header, page content in a centered card up to 1200px. The header title **Funance** links to `/app`.
-- `src/components/dashboard/` — one card per portfolio: cash, positions, total, an up/down summary, the latest non-HOLD/non-FLOAT action, a stacked value chart, then weekly profit.
+- `src/components/dashboard/` — one card per portfolio: cash, positions, total, weekly profit, a stacked value chart, the current mix, and the best and worst weeks.
 - `src/components/week/` — the This week wizard. Steps are Accounts, Performance, Version (`src/components/week/steps.ts`). URLs are `/app/week/accounts`, `/app/week/performance`, and `/app/week/version`. `/app/week` and unknown steps replace the URL with accounts. The route is `week/:step?` so `Week` stays mounted. Tabs, Prev, and Next are links. Changing the portfolio returns to accounts.
 - `src/features/week/` — portfolios, versions, weeks, fund versions, cash, and performance sync. `filteredListKey` is `page:portfolio:portfolioVersion`, so two portfolios do not share one cache slot.
 - `src/features/api/request.ts` — `VITE_API_URL` or `http://localhost:8005/api/v1/`. Auth is `localStorage` `auth.token` and `auth.expiry`.
@@ -62,7 +62,7 @@ On `master` as of 2026-12-08, through the merge of #49 (`d93a992`):
 - Accounts, funds, and a week wizard that saves brokerage cash, an activity file, and a position parse, then syncs performance.
 - Weekly profit bars with a yield toggle and a four-week average (#47).
 - Week steps have their own URLs, and Version is last (#48).
-- Home is a portfolio dashboard: stacked value over the last year, weekly profit, and the latest action. The header title returns there (#49).
+- Home is a portfolio dashboard: stacked value over the last year, the current mix, weekly profit, and the best and worst weeks. The header title returns there (#49). The latest-action line was removed because it was not useful.
 
 Not built yet:
 
