@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { Link as RouterLink } from "react-router";
-import { Box, Button, Typography, useTheme } from "@mui/material";
+import { Box, Button, Tooltip, Typography, useTheme } from "@mui/material";
 import dayjs from "dayjs";
 import { PortfolioVersion } from "features/week/types";
+import { TermLabel } from "components/TermLabel";
+import { terms } from "components/terms";
 import { money, percent } from "components/week/format";
 import {
   BandPoint,
@@ -94,16 +96,26 @@ export const ValueChart: React.FC<Props> = ({
       <Typography variant="body2" sx={{ flexGrow: 1 }}>
         {title}
       </Typography>
-      {(["1y", "all"] as const).map((choice) => (
-        <Button
-          key={choice}
-          size="small"
-          variant={range === choice ? "contained" : "outlined"}
-          onClick={() => setRange(choice)}
-        >
-          {choice === "1y" ? "1Y" : "All"}
-        </Button>
-      ))}
+      {(["1y", "all"] as const).map((choice) => {
+        const term = choice === "1y" ? terms.oneYear : terms.allHistory;
+        return (
+          <Tooltip
+            key={choice}
+            title={term.hint}
+            arrow
+            enterTouchDelay={0}
+            leaveTouchDelay={5000}
+          >
+            <Button
+              size="small"
+              variant={range === choice ? "contained" : "outlined"}
+              onClick={() => setRange(choice)}
+            >
+              {term.label}
+            </Button>
+          </Tooltip>
+        );
+      })}
     </Box>
   );
 
@@ -216,9 +228,9 @@ export const ValueChart: React.FC<Props> = ({
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
           {change && (
             <Figure
+              {...terms.valueChange}
               marker="return"
               tone={change.direction}
-              label="This range"
               value={`${directionWord} ${money(change.amount)}`}
               detail={
                 change.share == null
@@ -229,9 +241,9 @@ export const ValueChart: React.FC<Props> = ({
           )}
           {high && (
             <Figure
+              {...terms.drawdown}
               marker="drawdown"
               tone={high.off === 0 ? "up" : "down"}
-              label="From the high"
               value={high.off === 0 ? "At the high" : money(high.off)}
               detail={
                 high.off === 0
@@ -306,7 +318,22 @@ export const ValueChart: React.FC<Props> = ({
                 borderRadius: 0.5,
               }}
             />
-            <Typography variant="caption">{item.name}</Typography>
+            <Typography variant="caption">
+              {item.name === terms.cash.label ||
+              item.name === terms.other.label ? (
+                <TermLabel
+                  hint={
+                    item.name === terms.cash.label
+                      ? terms.cash.hint
+                      : terms.other.hint
+                  }
+                >
+                  {item.name}
+                </TermLabel>
+              ) : (
+                item.name
+              )}
+            </Typography>
           </Box>
         ))}
       </Box>
@@ -316,7 +343,7 @@ export const ValueChart: React.FC<Props> = ({
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           data-count={points.length}
           onMouseLeave={() => setHovered(null)}
-          aria-label={`${title} from ${dateLabel(points[0].date, true)} to ${dateLabel(points[points.length - 1].date, true)}. Latest total ${money(points[points.length - 1].total)}.`}
+          aria-label={`${title} from ${dateLabel(points[0].date, true)} to ${dateLabel(points[points.length - 1].date, true)}. Latest total value ${money(points[points.length - 1].total)}.`}
           sx={{ width: "100%", height: "auto", display: "block" }}
         >
           {[...new Set([0, peak])].map((tick) => (
@@ -448,7 +475,7 @@ export const ValueChart: React.FC<Props> = ({
               hovered.value,
             )}${
               hoveredShare == null ? "" : ` (${percent(hoveredShare)})`
-            }\nTotal ${money(hoveredTotal)}`}
+            }\nTotal value ${money(hoveredTotal)}`}
           </Box>
         )}
       </Box>

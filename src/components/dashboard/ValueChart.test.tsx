@@ -215,7 +215,7 @@ describe("portfolio value chart", () => {
       }
     }
     expect(overlay).toContain(`Growth ${money(150)} (${percent(150 / 160)})`);
-    expect(overlay).toContain(`Total ${money(160)}`);
+    expect(overlay).toContain(`Total value ${money(160)}`);
     expect(overlay).not.toContain("Cash");
   });
 

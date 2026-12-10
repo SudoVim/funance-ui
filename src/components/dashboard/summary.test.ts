@@ -52,7 +52,7 @@ describe("portfolio dashboard summary", () => {
       },
     ];
     expect(weekSpan(weeks)).toEqual(
-      `Best week Feb 2, 26 at ${money(16)}. Worst week Jan 12, 26 at ${money(-3)}. Latest yield ${percent(0.02)}.`,
+      `Best week Feb 2, 26 at ${money(16)}. Worst week Jan 12, 26 at ${money(-3)}. Bond equivalent yield ${percent(0.02)}.`,
     );
     expect(weekSpan([])).toEqual(null);
   });

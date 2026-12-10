@@ -2,6 +2,7 @@ import React from "react";
 import { describe, expect, it } from "vitest";
 import { Link as RouterLink } from "react-router";
 import { shallow } from "test/shallow";
+import { terms } from "components/terms";
 import { percent } from "components/week/format";
 import { AllocationBar } from "./AllocationBar";
 import { PortfolioVersion } from "features/week/types";
@@ -69,6 +70,12 @@ describe("current mix", () => {
       }
     }
     expect(ids).toEqual(["g", "i", "cash"]);
+    expect(component.find("TermLabel").at(0).props().children).toEqual(
+      terms.allocation.label,
+    );
+    expect(component.find("TermLabel").at(0).props().hint).toEqual(
+      terms.allocation.hint,
+    );
     const labels: string[] = [];
     const captions = component.find("Typography");
     for (let index = 0; index < captions.length; index += 1) {

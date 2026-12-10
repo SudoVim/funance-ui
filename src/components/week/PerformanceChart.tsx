@@ -1,7 +1,9 @@
 import React, { useRef, useState } from "react";
-import { Box, Button, Typography, useTheme } from "@mui/material";
+import { Box, Button, Tooltip, Typography, useTheme } from "@mui/material";
 import dayjs from "dayjs";
 import { WeeklyResult } from "features/week/types";
+import { TermLabel } from "components/TermLabel";
+import { terms } from "components/terms";
 import { money, percent } from "./format";
 
 export type Props = {
@@ -100,9 +102,9 @@ function overlayLines(
 ) {
   const lines = [
     weekLabel(point.week.date, true),
-    `Profit ${money(point.profit)}`,
-    `Sales ${money(point.week.sale_profit)}`,
-    `Interest ${percent(point.week.sale_interest)}`,
+    `${terms.realizedProfit.label} ${money(point.profit)}`,
+    `${terms.realizedGain.label} ${money(point.week.sale_profit)}`,
+    `${terms.weekYield.label} ${percent(point.week.sale_interest)}`,
   ];
   if (layers.showAverage && layers.profitAverage[index] != null) {
     lines.push(`4-week average ${money(layers.profitAverage[index])}`);
@@ -112,7 +114,7 @@ function overlayLines(
     layers.showAverage &&
     layers.interestAverage[index] != null
   ) {
-    lines.push(`4-week interest ${percent(layers.interestAverage[index])}`);
+    lines.push(`4-week yield ${percent(layers.interestAverage[index])}`);
   }
   return lines.join("\n");
 }
@@ -165,7 +167,7 @@ export const PerformanceChart: React.FC<Props> = ({ weeks, loading }) => {
       ? "Loading performance…"
       : shown.length === 0
         ? "No weekly performance yet."
-        : "No weekly profit recorded yet.";
+        : "No realized profit recorded yet.";
     return <Typography variant="body2">{message}</Typography>;
   }
 
@@ -231,29 +233,45 @@ export const PerformanceChart: React.FC<Props> = ({ weeks, loading }) => {
         }}
       >
         <Typography variant="body2" sx={{ flexGrow: 1 }}>
-          Weekly profit
+          <TermLabel hint={terms.weeklyRealizedProfit.hint}>
+            {terms.weeklyRealizedProfit.label}
+          </TermLabel>
         </Typography>
-        <Button
-          size="small"
-          variant={showAverage ? "contained" : "outlined"}
-          onClick={() => setShowAverage((current) => !current)}
+        <Tooltip
+          title={terms.fourWeekAverage.hint}
+          arrow
+          enterTouchDelay={0}
+          leaveTouchDelay={5000}
         >
-          4-week average
-        </Button>
-        <Button
-          size="small"
-          variant={showInterest ? "contained" : "outlined"}
-          onClick={() => setShowInterest((current) => !current)}
+          <Button
+            size="small"
+            variant={showAverage ? "contained" : "outlined"}
+            onClick={() => setShowAverage((current) => !current)}
+          >
+            {terms.fourWeekAverage.label}
+          </Button>
+        </Tooltip>
+        <Tooltip
+          title={terms.yieldToggle.hint}
+          arrow
+          enterTouchDelay={0}
+          leaveTouchDelay={5000}
         >
-          Interest
-        </Button>
+          <Button
+            size="small"
+            variant={showInterest ? "contained" : "outlined"}
+            onClick={() => setShowInterest((current) => !current)}
+          >
+            {terms.yieldToggle.label}
+          </Button>
+        </Tooltip>
       </Box>
       <Box sx={{ position: "relative" }}>
         <Box
           component="svg"
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           role="img"
-          aria-label={`Weekly profit from ${weekLabel(first, true)} to ${weekLabel(last, true)}. Latest profit ${money(series[series.length - 1].profit)}.`}
+          aria-label={`${terms.weeklyRealizedProfit.label} from ${weekLabel(first, true)} to ${weekLabel(last, true)}. Latest realized profit ${money(series[series.length - 1].profit)}.`}
           sx={{ width: "100%", height: "auto", display: "block" }}
         >
           {dollar.ticks.map((tick) => (

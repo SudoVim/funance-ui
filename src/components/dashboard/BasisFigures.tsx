@@ -1,4 +1,5 @@
 import React from "react";
+import { terms } from "components/terms";
 import { money, percent } from "components/week/format";
 import { Figure, Tone } from "./Figure";
 import { valueGap } from "./valueHistory";
@@ -24,17 +25,21 @@ export const BasisFigures: React.FC<{
   const tone = toneOf(gap.delta);
   return (
     <>
-      <Figure marker="cost-basis" label="Cost basis" value={money(gap.basis)} />
       <Figure
+        {...terms.costBasis}
+        marker="cost-basis"
+        value={money(gap.basis)}
+      />
+      <Figure
+        {...terms.unrealizedGain}
         marker="value-delta"
         tone={tone}
-        label="Delta to value"
         value={money(gap.delta)}
       />
       <Figure
+        {...terms.unrealizedReturn}
         marker="value-delta-share"
         tone={tone}
-        label="Percent delta"
         value={gap.share == null ? "—" : percent(gap.share)}
       />
     </>

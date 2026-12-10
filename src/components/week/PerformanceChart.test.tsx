@@ -102,9 +102,11 @@ describe("performance chart", () => {
     expect(highlighted[0].strokeWidth).toEqual(2);
     expect(highlighted[1]["data-selected"]).toEqual("false");
     expect(highlighted[1].opacity).toEqual(0.35);
-    expect(overlay(component)).toContain("Sales");
-    expect(overlay(component)).toContain(`Interest ${percent("0.01")}`);
-    expect(overlay(component)).not.toContain("Interest $");
+    expect(overlay(component)).toContain("Realized gain");
+    expect(overlay(component)).toContain(
+      `Bond equivalent yield ${percent("0.01")}`,
+    );
+    expect(overlay(component)).not.toContain("Bond equivalent yield $");
   });
 
   it("layers interest and a four-week average", () => {
@@ -127,7 +129,7 @@ describe("performance chart", () => {
     const component = shallow(<PerformanceChart weeks={weeks} />);
     expect(seriesNames(component)).toEqual(["profit-average"]);
 
-    clickButton(component, "Interest");
+    clickButton(component, "Yield");
     expect(seriesNames(component)).toContain("interest");
     expect(seriesNames(component)).toContain("interest-average");
 
@@ -139,7 +141,7 @@ describe("performance chart", () => {
       }
     }
     expect(overlay(component)).toContain(`4-week average ${money(9)}`);
-    expect(overlay(component)).toContain(`4-week interest ${percent(0.0275)}`);
+    expect(overlay(component)).toContain(`4-week yield ${percent(0.0275)}`);
     expect(overlay(component)).toContain(percent("0.02"));
 
     clickButton(component, "4-week average");
@@ -162,7 +164,7 @@ describe("performance chart", () => {
       />,
     );
     expect(missing.find("Typography").at(0).props().children).toEqual(
-      "No weekly profit recorded yet.",
+      "No realized profit recorded yet.",
     );
   });
 });

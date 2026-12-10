@@ -3,6 +3,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router";
 import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
 import { actions, selectors } from "features";
+import { TermLabel } from "components/TermLabel";
+import { terms } from "components/terms";
 import { EndpointAlert } from "components/utils/alerts";
 import { HoldingAccount } from "features/holdings/types";
 import { AccountCard } from "./AccountCard";
@@ -233,8 +235,15 @@ export const Week: React.FC = () => {
           </Box>
           {portfolio && (
             <Typography variant="body2">
-              Cash {money(portfolio.available_cash)}, positions{" "}
-              {money(portfolio.position_value)}, total{" "}
+              <TermLabel hint={terms.cash.hint}>{terms.cash.label}</TermLabel>{" "}
+              {money(portfolio.available_cash)},{" "}
+              <TermLabel hint={terms.marketValue.hint}>
+                {terms.marketValue.label}
+              </TermLabel>{" "}
+              {money(portfolio.position_value)},{" "}
+              <TermLabel hint={terms.totalValue.hint}>
+                {terms.totalValue.label}
+              </TermLabel>{" "}
               {money(portfolio.total_value)}.
             </Typography>
           )}

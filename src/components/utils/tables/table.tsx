@@ -11,6 +11,7 @@ import {
 } from "@mui/material";
 import { Link as RouterLink } from "react-router";
 import { useTheme } from "@mui/material";
+import { TermLabel } from "components/TermLabel";
 
 export type Row = {
   key: string;
@@ -21,6 +22,7 @@ export type Row = {
 export type Header = {
   key: string;
   name: string;
+  hint?: string;
 };
 
 export type Props<T> = {
@@ -74,10 +76,10 @@ export function Table<T>({ results, headers, getRow }: Props<T>) {
       <MUITable>
         <TableHead>
           <TableRow>
-            {headers.map(({ key, name }) => (
+            {headers.map(({ key, name, hint }) => (
               <TableCell key={key}>
                 <Box sx={{ typography: "body2", fontWeight: "bold" }}>
-                  {name}
+                  {hint ? <TermLabel hint={hint}>{name}</TermLabel> : name}
                 </Box>
               </TableCell>
             ))}
