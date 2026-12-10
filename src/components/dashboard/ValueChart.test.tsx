@@ -219,6 +219,43 @@ describe("portfolio value chart", () => {
     expect(overlay).not.toContain("Cash");
   });
 
+  it("stacks the fund's tickers instead of one fund band", () => {
+    const component = shallow(
+      <ValueChart
+        versions={[
+          {
+            ...versions[1],
+            fund_versions: [
+              {
+                ...versions[1].fund_versions[0],
+                position_value: "180",
+                start_value: "150",
+                allocations: [
+                  {
+                    ticker_symbol: "MSFT",
+                    start_value: "60",
+                    position_value: "80",
+                  },
+                  {
+                    ticker_symbol: "AAPL",
+                    start_value: "90",
+                    position_value: "100",
+                  },
+                ],
+              },
+            ],
+          },
+        ]}
+        today="2026-12-07"
+        fundId="g"
+        fundName="Growth"
+      />,
+    );
+    expect(seriesNames(component)).toEqual(["ticker:AAPL", "ticker:MSFT"]);
+    expect(changeFor(component, "ticker:AAPL")).toEqual(`+${money(10)}`);
+    expect(component.find("a")).toHaveLength(0);
+  });
+
   it("follows one fund instead of the stacked portfolio", () => {
     const component = shallow(
       <ValueChart

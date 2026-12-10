@@ -61,6 +61,14 @@ export type FundActivity = {
   sale_interest: string | null;
   dividend_revenue: string;
   dividend_cost_share: string | null;
+  total_profit: string;
+};
+
+export type VersionAllocation = {
+  ticker_symbol: string;
+  start_value?: string | null;
+  end_value?: string | null;
+  position_value: string;
 };
 
 export type VersionFund = {
@@ -77,6 +85,7 @@ export type VersionFund = {
   budget_delta: string;
   suggested_portfolio_shares: number | null;
   suggested_portfolio_change: number | null;
+  allocations?: VersionAllocation[];
 };
 
 export type PortfolioVersion = {

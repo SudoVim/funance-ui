@@ -7,8 +7,13 @@ import { actions, selectors } from "features";
 import { FundActivity, Portfolio, PortfolioVersion } from "features/week/types";
 import { money, pageResults, percent } from "components/week/format";
 import { Figure, Tone } from "./Figure";
+import { AllocationBar } from "./AllocationBar";
 import { ValueChart } from "./ValueChart";
-import { fundChoices, portfolioValuePoints } from "./valueHistory";
+import {
+  fundChoices,
+  fundPositionValue,
+  portfolioValuePoints,
+} from "./valueHistory";
 
 const PAGE = { page: 1 };
 
@@ -74,6 +79,13 @@ function ActivityFigures({ activity }: { activity: FundActivity }) {
             : "Dividend revenue"
         }
       />
+      <Figure
+        marker="total-profit"
+        tone={toneOf(activity.total_profit)}
+        label="Total profit"
+        value={money(activity.total_profit)}
+        detail="Sale profit and dividends"
+      />
     </>
   );
 }
@@ -121,6 +133,7 @@ export const FundPage: React.FC = () => {
     activityEndpoint.isFilled && activityEndpoint.success
       ? activityEndpoint.data
       : null;
+  const positions = fundPositionValue(versions, fundId);
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1.5 }}>
@@ -134,6 +147,13 @@ export const FundPage: React.FC = () => {
         <>
           <Typography variant="h5">{fundName}</Typography>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+            {positions != null && (
+              <Figure
+                marker="positions"
+                label="Positions"
+                value={money(positions)}
+              />
+            )}
             {interestEndpoint.isFilled && interestEndpoint.success && (
               <Figure
                 marker="interest"
@@ -156,6 +176,7 @@ export const FundPage: React.FC = () => {
               Fund activity is unavailable.
             </Typography>
           )}
+          <AllocationBar versions={versions} fundId={fundId} />
           <ValueChart
             versions={versions}
             loading={!versionsPage.isFilled}

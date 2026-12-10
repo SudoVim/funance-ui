@@ -5,7 +5,7 @@ import { alpha } from "@mui/material/styles";
 import dayjs from "dayjs";
 import { PortfolioVersion } from "features/week/types";
 import { percent } from "components/week/format";
-import { currentMix, portfolioValuePoints } from "./valueHistory";
+import { currentMix, fundSeries, portfolioValuePoints } from "./valueHistory";
 import { layerColor } from "./palette";
 import { FundLink } from "./paths";
 
@@ -13,15 +13,18 @@ export type Props = {
   versions: PortfolioVersion[];
   today?: string;
   fundLinks?: FundLink[];
+  fundId?: string | null;
 };
 
 export const AllocationBar: React.FC<Props> = ({
   versions,
   today = dayjs().format("YYYY-MM-DD"),
   fundLinks = [],
+  fundId = null,
 }) => {
   const [hovered, setHovered] = useState<string | null>(null);
-  const slices = currentMix(portfolioValuePoints(versions, "all", today));
+  const history = portfolioValuePoints(versions, "all", today);
+  const slices = currentMix(fundId ? fundSeries(history, fundId) : history);
   if (slices.length === 0) {
     return null;
   }
