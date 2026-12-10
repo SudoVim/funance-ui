@@ -4,6 +4,7 @@ import {
   bandAt,
   contributionLines,
   drawdownLabel,
+  fundSeries,
   portfolioValuePoints,
   rangeChangeLabel,
   spacedLabelIndexes,
@@ -113,6 +114,17 @@ describe("portfolio value history", () => {
     expect(year[1].total).toEqual(195);
     expect(year[1].funds.map((item) => item.value)).toEqual([100, 80]);
     expect(year[1].cash).toEqual(15);
+  });
+
+  it("follows one fund and leaves cash out", () => {
+    const year = portfolioValuePoints([closed, active], "1y", "2026-12-07");
+    const growth = fundSeries(year, "g");
+    expect(growth.map((point) => point.total)).toEqual([90, 100]);
+    expect(growth[0].cash).toEqual(0);
+    expect(growth[0].funds).toEqual([{ id: "g", name: "Growth", value: 90 }]);
+    expect(rangeChangeLabel(growth)).toEqual(
+      `Up ${money(10)} (${percent(10 / 90)}) in this range`,
+    );
   });
 
   it("keeps older snapshots when the range is all", () => {

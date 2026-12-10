@@ -7,6 +7,7 @@ import {
 } from "features/api/endpoint";
 import {
   Allocation,
+  AvailableInterest,
   CashRow,
   FundVersion,
   Portfolio,
@@ -120,6 +121,10 @@ export const endpoints = {
       getKeyFromRequest: filteredListKey,
     }),
   },
+  interest: createIndirectEndpointSlice<IdRequest, AvailableInterest>({
+    name: "week.interest",
+    getKeyFromRequest: idFromRequest,
+  }),
   actions: {
     parsePositions: createIndirectEndpointSlice<IdRequest, QueuedJob>({
       name: "week.actions.parsePositions",

@@ -20,6 +20,8 @@ export const selectors = {
     endpoints.weeks.list.getPage(state.week.weeks, request),
   fundVersions: (request: FilteredPageRequest) => (state: WeekRoot) =>
     endpoints.fundVersions.list.getPage(state.week.fundVersions, request),
+  interest: (id: string) => (state: WeekRoot) =>
+    endpoints.interest.getEndpoint(state.week.interest, { id }),
   parsePositions: (id: string) => (state: WeekRoot) =>
     endpoints.actions.parsePositions.getEndpoint(
       state.week.actions.parsePositions,

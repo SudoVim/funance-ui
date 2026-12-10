@@ -10,6 +10,7 @@ import {
   listDocuments,
   listFundVersions,
   listPortfolios,
+  loadInterest,
   listPositions,
   listVersions,
   listWeeks,
@@ -27,6 +28,20 @@ import {
 const response = { status: 200, success: true, data: {} };
 
 describe("week sagas", () => {
+  it("loads available interest for one portfolio", () => {
+    const request = { id: "p1" };
+    testSaga(loadInterest, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolios/p1/available_interest/",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.interest.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
   it("lists portfolios", () => {
     const request = { page: 1 };
     testSaga(listPortfolios, { payload: request })

@@ -10,6 +10,7 @@ import {
   bandAt,
   contributions,
   drawdown,
+  fundSeries,
   portfolioValuePoints,
   rangeChange,
   spacedLabelIndexes,
@@ -30,6 +31,8 @@ export type Props = {
   versions: PortfolioVersion[];
   loading?: boolean;
   today?: string;
+  fundId?: string | null;
+  fundName?: string | null;
 };
 
 function dateLabel(date: string, showYear: boolean) {
@@ -56,11 +59,15 @@ export const ValueChart: React.FC<Props> = ({
   versions,
   loading,
   today = dayjs().format("YYYY-MM-DD"),
+  fundId = null,
+  fundName = null,
 }) => {
   const theme = useTheme();
   const [range, setRange] = useState<ValueRange>("1y");
   const [hovered, setHovered] = useState<HoveredBand | null>(null);
-  const points = portfolioValuePoints(versions, range, today);
+  const history = portfolioValuePoints(versions, range, today);
+  const points = fundId ? fundSeries(history, fundId) : history;
+  const title = fundName || "Portfolio value";
 
   const controls = (
     <Box
@@ -73,7 +80,7 @@ export const ValueChart: React.FC<Props> = ({
       }}
     >
       <Typography variant="body2" sx={{ flexGrow: 1 }}>
-        Portfolio value
+        {title}
       </Typography>
       {(["1y", "all"] as const).map((choice) => (
         <Button
@@ -267,7 +274,7 @@ export const ValueChart: React.FC<Props> = ({
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           role="img"
           data-count={points.length}
-          aria-label={`Portfolio value from ${dateLabel(points[0].date, true)} to ${dateLabel(points[points.length - 1].date, true)}. Latest total ${money(points[points.length - 1].total)}.`}
+          aria-label={`${title} from ${dateLabel(points[0].date, true)} to ${dateLabel(points[points.length - 1].date, true)}. Latest total ${money(points[points.length - 1].total)}.`}
           sx={{ width: "100%", height: "auto", display: "block" }}
         >
           {[...new Set([0, peak])].map((tick) => (
