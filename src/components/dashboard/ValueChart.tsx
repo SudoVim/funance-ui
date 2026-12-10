@@ -13,6 +13,7 @@ import {
   drawdown,
   fundSeries,
   portfolioValuePoints,
+  tickerSeries,
   rangeChange,
   spacedLabelIndexes,
   valueLayers,
@@ -36,6 +37,7 @@ export type Props = {
   fundId?: string | null;
   fundName?: string | null;
   fundLinks?: FundLink[];
+  tickerSymbol?: string | null;
 };
 
 function dateLabel(date: string, showYear: boolean) {
@@ -65,13 +67,19 @@ export const ValueChart: React.FC<Props> = ({
   fundId = null,
   fundName = null,
   fundLinks = [],
+  tickerSymbol = null,
 }) => {
   const theme = useTheme();
   const [range, setRange] = useState<ValueRange>("1y");
   const [hovered, setHovered] = useState<HoveredBand | null>(null);
   const history = portfolioValuePoints(versions, range, today);
-  const points = fundId ? fundSeries(history, fundId) : history;
-  const title = fundName || "Portfolio value";
+  const points =
+    fundId && tickerSymbol
+      ? tickerSeries(history, fundId, tickerSymbol)
+      : fundId
+        ? fundSeries(history, fundId)
+        : history;
+  const title = tickerSymbol || fundName || "Portfolio value";
 
   const controls = (
     <Box

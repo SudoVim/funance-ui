@@ -12,6 +12,7 @@ import {
   FilteredPageRequest,
   FundActivityRequest,
   IdRequest,
+  TickerRequest,
   replacementForm,
   UpdateAllocationRequest,
   UpdateCashRequest,
@@ -28,6 +29,26 @@ export function* loadFundActivity({
     method: "GET",
   });
   yield call(endpoints.fundActivity.handleResponse, { request, response });
+}
+
+export function* loadTickerActivity({
+  payload: request,
+}: EndpointAction<TickerRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolios/${encodeURIComponent(request.portfolioId)}/funds/${encodeURIComponent(request.fundId)}/tickers/${encodeURIComponent(request.symbol)}/activity/`,
+    method: "GET",
+  });
+  yield call(endpoints.tickerActivity.handleResponse, { request, response });
+}
+
+export function* loadTickerInterest({
+  payload: request,
+}: EndpointAction<TickerRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolios/${encodeURIComponent(request.portfolioId)}/funds/${encodeURIComponent(request.fundId)}/tickers/${encodeURIComponent(request.symbol)}/available_interest/`,
+    method: "GET",
+  });
+  yield call(endpoints.tickerInterest.handleResponse, { request, response });
 }
 
 export function* loadInterest({ payload: request }: EndpointAction<IdRequest>) {
@@ -325,6 +346,8 @@ export function* sagas() {
   yield takeEvery("week.fundVersions.list/fetchPage", listFundVersions);
   yield takeEvery("week.interest/request", loadInterest);
   yield takeEvery("week.fundActivity/request", loadFundActivity);
+  yield takeEvery("week.tickerActivity/request", loadTickerActivity);
+  yield takeEvery("week.tickerInterest/request", loadTickerInterest);
   yield takeEvery("week.actions.parsePositions/request", parsePositions);
   yield takeEvery(
     "week.actions.updateAccountTickers/request",

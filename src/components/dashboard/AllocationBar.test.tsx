@@ -163,6 +163,47 @@ describe("current mix", () => {
     expect(caption).toContain(percent(30 / 50));
     expect(caption).not.toContain("Cash");
     expect(caption).not.toContain("Growth");
+    const href = "/app/portfolios/p1/funds/g/tickers/AAPL";
+    const linked = shallow(
+      <AllocationBar
+        versions={[
+          {
+            ...versions[0],
+            fund_versions: [
+              {
+                ...versions[0].fund_versions[0],
+                position_value: "50",
+                allocations: [
+                  {
+                    ticker_symbol: "AAPL",
+                    position_value: "30",
+                    start_value: "20",
+                  },
+                  {
+                    ticker_symbol: "MSFT",
+                    position_value: "20",
+                    start_value: "10",
+                  },
+                ],
+              },
+            ],
+          },
+        ]}
+        today="2026-06-01"
+        fundId="g"
+        fundLinks={[{ id: "ticker:AAPL", name: "AAPL", href }]}
+      />,
+    );
+    const slices = linked.find("Box");
+    let apple: Record<string, unknown> | undefined;
+    for (let index = 0; index < slices.length; index += 1) {
+      const props = slices.at(index).props();
+      if (props["data-mix"] === "ticker:AAPL") {
+        apple = props;
+      }
+    }
+    expect(apple?.component).toBe(RouterLink);
+    expect(apple?.to).toEqual(href);
   });
 
   it("highlights the label for the slice under the pointer", () => {

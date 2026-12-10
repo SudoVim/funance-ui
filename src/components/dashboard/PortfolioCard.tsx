@@ -12,6 +12,7 @@ import { PerformanceChart } from "components/week/PerformanceChart";
 import { money, pageResults, percent } from "components/week/format";
 import { performanceResult, weekHighlights } from "./summary";
 import { AllocationBar } from "./AllocationBar";
+import { BasisFigures } from "./BasisFigures";
 import { Figure } from "./Figure";
 import { ValueChart } from "./ValueChart";
 import { fundChoices, portfolioValuePoints } from "./valueHistory";
@@ -110,6 +111,10 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
         <Figure label="Cash" value={money(portfolio.available_cash)} />
         <Figure label="Positions" value={money(portfolio.position_value)} />
         <Figure label="Total" value={money(portfolio.total_value)} tone="up" />
+        <BasisFigures
+          value={portfolio.position_value}
+          basis={portfolio.cost_basis}
+        />
         {interestEndpoint.isFilled && interestEndpoint.success && (
           <Figure
             marker="interest"

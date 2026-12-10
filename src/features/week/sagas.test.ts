@@ -12,6 +12,8 @@ import {
   listPortfolios,
   loadFundActivity,
   loadInterest,
+  loadTickerActivity,
+  loadTickerInterest,
   listPositions,
   listVersions,
   listWeeks,
@@ -39,6 +41,30 @@ describe("week sagas", () => {
       })
       .next(response)
       .call(endpoints.fundActivity.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("loads one ticker's activity and open-lot yield", () => {
+    const request = { portfolioId: "p1", fundId: "g", symbol: "AAPL" };
+    testSaga(loadTickerActivity, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolios/p1/funds/g/tickers/AAPL/activity/",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.tickerActivity.handleResponse, { request, response })
+      .next()
+      .isDone();
+    testSaga(loadTickerInterest, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolios/p1/funds/g/tickers/AAPL/available_interest/",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.tickerInterest.handleResponse, { request, response })
       .next()
       .isDone();
   });

@@ -27,6 +27,22 @@ export const selectors = {
       portfolioId,
       fundId,
     }),
+  tickerInterest:
+    (portfolioId: string, fundId: string, symbol: string) =>
+    (state: WeekRoot) =>
+      endpoints.tickerInterest.getEndpoint(state.week.tickerInterest, {
+        portfolioId,
+        fundId,
+        symbol,
+      }),
+  tickerActivity:
+    (portfolioId: string, fundId: string, symbol: string) =>
+    (state: WeekRoot) =>
+      endpoints.tickerActivity.getEndpoint(state.week.tickerActivity, {
+        portfolioId,
+        fundId,
+        symbol,
+      }),
   parsePositions: (id: string) => (state: WeekRoot) =>
     endpoints.actions.parsePositions.getEndpoint(
       state.week.actions.parsePositions,

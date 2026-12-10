@@ -11,6 +11,7 @@ import {
   CashRow,
   FundActivity,
   FundVersion,
+  TickerInterest,
   Portfolio,
   PortfolioVersion,
   Position,
@@ -41,6 +42,16 @@ export type FundActivityRequest = EndpointRequest & {
 
 export function fundActivityKey({ portfolioId, fundId }: FundActivityRequest) {
   return `${portfolioId}:${fundId}`;
+}
+
+export type TickerRequest = EndpointRequest & {
+  portfolioId: string;
+  fundId: string;
+  symbol: string;
+};
+
+export function tickerKey({ portfolioId, fundId, symbol }: TickerRequest) {
+  return `${portfolioId}:${fundId}:${symbol}`;
 }
 
 export type UploadDocumentRequest = EndpointRequest & {
@@ -138,6 +149,14 @@ export const endpoints = {
   fundActivity: createIndirectEndpointSlice<FundActivityRequest, FundActivity>({
     name: "week.fundActivity",
     getKeyFromRequest: fundActivityKey,
+  }),
+  tickerInterest: createIndirectEndpointSlice<TickerRequest, TickerInterest>({
+    name: "week.tickerInterest",
+    getKeyFromRequest: tickerKey,
+  }),
+  tickerActivity: createIndirectEndpointSlice<TickerRequest, FundActivity>({
+    name: "week.tickerActivity",
+    getKeyFromRequest: tickerKey,
   }),
   actions: {
     parsePositions: createIndirectEndpointSlice<IdRequest, QueuedJob>({

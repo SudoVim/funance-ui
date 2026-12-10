@@ -9,6 +9,7 @@ export type Portfolio = {
   funds: string[];
   available_cash: string;
   position_value: string;
+  cost_basis?: string;
   total_value: string;
   cash_percent: string | null;
   cash_shares: number;
@@ -53,6 +54,10 @@ export type AvailableInterest = {
   funds: FundInterest[];
 };
 
+export type TickerInterest = {
+  available_interest: string | null;
+};
+
 export type FundActivity = {
   purchased: string;
   sale_amount: string;
@@ -69,6 +74,7 @@ export type VersionAllocation = {
   start_value?: string | null;
   end_value?: string | null;
   position_value: string;
+  cost_basis?: string;
 };
 
 export type VersionFund = {
@@ -79,6 +85,7 @@ export type VersionFund = {
   version_action: string | null;
   modify_shares: number;
   position_value: string;
+  cost_basis?: string;
   start_value?: string | null;
   end_value?: string | null;
   budget: string;
@@ -165,6 +172,8 @@ export type WeekState = {
   fundVersions: PaginatedEndpoint<FundVersion>;
   interest: IndirectEndpoint<AvailableInterest>;
   fundActivity: IndirectEndpoint<FundActivity>;
+  tickerInterest: IndirectEndpoint<TickerInterest>;
+  tickerActivity: IndirectEndpoint<FundActivity>;
   actions: {
     parsePositions: IndirectEndpoint<QueuedJob>;
     updateAccountTickers: IndirectEndpoint<QueuedJob>;

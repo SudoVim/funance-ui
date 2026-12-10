@@ -185,6 +185,114 @@ export function fundSeries(points: ValuePoint[], fundId: string): ValuePoint[] {
   });
 }
 
+export function tickerSeries(
+  points: ValuePoint[],
+  fundId: string,
+  symbol: string,
+): ValuePoint[] {
+  const id = `ticker:${symbol}`;
+  return fundSeries(points, fundId).map((point) => {
+    const ticker = point.funds.find((item) => item.id === id);
+    return {
+      date: point.date,
+      total: ticker ? ticker.value : 0,
+      funds: ticker ? [{ ...ticker, holdings: undefined }] : [],
+      cash: 0,
+    };
+  });
+}
+
+export function tickerChoices(
+  points: ValuePoint[],
+  fundId: string,
+): Array<{ id: string; name: string }> {
+  const names = new Map<string, string>();
+  for (const point of fundSeries(points, fundId)) {
+    for (const ticker of point.funds) {
+      if (!ticker.id.startsWith("ticker:")) {
+        continue;
+      }
+      names.set(ticker.id, ticker.name);
+    }
+  }
+  return [...names.entries()]
+    .map(([id, name]) => ({ id, name }))
+    .sort((left, right) => left.name.localeCompare(right.name));
+}
+
+export function tickerPositionValue(
+  versions: PortfolioVersion[],
+  fundId: string,
+  symbol: string,
+): string | null {
+  const active = versions.find((version) => version.active);
+  const fund = active?.fund_versions.find((item) => item.fund === fundId);
+  const allocation = fund?.allocations?.find(
+    (item) => item.ticker_symbol === symbol,
+  );
+  if (!allocation || allocation.position_value === "") {
+    return null;
+  }
+  return allocation.position_value;
+}
+
+export type ValueGap = {
+  basis: number;
+  delta: number;
+  share: number | null;
+};
+
+export function valueGap(
+  value: string | null | undefined,
+  basis: string | null | undefined,
+): ValueGap | null {
+  if (value == null || value === "" || basis == null || basis === "") {
+    return null;
+  }
+  const current = Number(value);
+  const cost = Number(basis);
+  if (Number.isNaN(current) || Number.isNaN(cost)) {
+    return null;
+  }
+  return {
+    basis: cost,
+    delta: current - cost,
+    share: cost === 0 ? null : (current - cost) / cost,
+  };
+}
+
+export function fundCostBasis(
+  versions: PortfolioVersion[],
+  fundId: string,
+): string | null {
+  const active = versions.find((version) => version.active);
+  const fund = active?.fund_versions.find((item) => item.fund === fundId);
+  if (!fund || fund.cost_basis == null || fund.cost_basis === "") {
+    return null;
+  }
+  return fund.cost_basis;
+}
+
+export function tickerCostBasis(
+  versions: PortfolioVersion[],
+  fundId: string,
+  symbol: string,
+): string | null {
+  const active = versions.find((version) => version.active);
+  const fund = active?.fund_versions.find((item) => item.fund === fundId);
+  const allocation = fund?.allocations?.find(
+    (item) => item.ticker_symbol === symbol,
+  );
+  if (
+    !allocation ||
+    allocation.cost_basis == null ||
+    allocation.cost_basis === ""
+  ) {
+    return null;
+  }
+  return allocation.cost_basis;
+}
+
 export function fundPositionValue(
   versions: PortfolioVersion[],
   fundId: string,
