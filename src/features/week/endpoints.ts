@@ -9,6 +9,7 @@ import {
   Allocation,
   AvailableInterest,
   CashRow,
+  FundActivity,
   FundVersion,
   Portfolio,
   PortfolioVersion,
@@ -31,6 +32,15 @@ export type IdRequest = EndpointRequest & {
 
 export function idFromRequest({ id }: IdRequest) {
   return id;
+}
+
+export type FundActivityRequest = EndpointRequest & {
+  portfolioId: string;
+  fundId: string;
+};
+
+export function fundActivityKey({ portfolioId, fundId }: FundActivityRequest) {
+  return `${portfolioId}:${fundId}`;
 }
 
 export type UploadDocumentRequest = EndpointRequest & {
@@ -124,6 +134,10 @@ export const endpoints = {
   interest: createIndirectEndpointSlice<IdRequest, AvailableInterest>({
     name: "week.interest",
     getKeyFromRequest: idFromRequest,
+  }),
+  fundActivity: createIndirectEndpointSlice<FundActivityRequest, FundActivity>({
+    name: "week.fundActivity",
+    getKeyFromRequest: fundActivityKey,
   }),
   actions: {
     parsePositions: createIndirectEndpointSlice<IdRequest, QueuedJob>({

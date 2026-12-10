@@ -10,6 +10,7 @@ import {
   listDocuments,
   listFundVersions,
   listPortfolios,
+  loadFundActivity,
   loadInterest,
   listPositions,
   listVersions,
@@ -28,6 +29,20 @@ import {
 const response = { status: 200, success: true, data: {} };
 
 describe("week sagas", () => {
+  it("loads one fund's activity", () => {
+    const request = { portfolioId: "p1", fundId: "g" };
+    testSaga(loadFundActivity, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolios/p1/funds/g/activity/",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.fundActivity.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
   it("loads available interest for one portfolio", () => {
     const request = { id: "p1" };
     testSaga(loadInterest, { payload: request })

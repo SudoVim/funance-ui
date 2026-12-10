@@ -10,6 +10,7 @@ import {
   documentForm,
   endpoints,
   FilteredPageRequest,
+  FundActivityRequest,
   IdRequest,
   replacementForm,
   UpdateAllocationRequest,
@@ -18,6 +19,16 @@ import {
   UpdateFundVersionRequest,
   UploadDocumentRequest,
 } from "./endpoints";
+
+export function* loadFundActivity({
+  payload: request,
+}: EndpointAction<FundActivityRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolios/${encodeURIComponent(request.portfolioId)}/funds/${encodeURIComponent(request.fundId)}/activity/`,
+    method: "GET",
+  });
+  yield call(endpoints.fundActivity.handleResponse, { request, response });
+}
 
 export function* loadInterest({ payload: request }: EndpointAction<IdRequest>) {
   const response: APIResponse = yield call(authRequest, {
@@ -313,6 +324,7 @@ export function* sagas() {
   yield takeEvery("week.weeks.list/fetchPage", listWeeks);
   yield takeEvery("week.fundVersions.list/fetchPage", listFundVersions);
   yield takeEvery("week.interest/request", loadInterest);
+  yield takeEvery("week.fundActivity/request", loadFundActivity);
   yield takeEvery("week.actions.parsePositions/request", parsePositions);
   yield takeEvery(
     "week.actions.updateAccountTickers/request",

@@ -10,6 +10,7 @@ export const state = combineReducers({
   weeks: endpoints.weeks.list.reducer,
   fundVersions: endpoints.fundVersions.list.reducer,
   interest: endpoints.interest.reducer,
+  fundActivity: endpoints.fundActivity.reducer,
   actions: combineReducers({
     parsePositions: endpoints.actions.parsePositions.reducer,
     updateAccountTickers: endpoints.actions.updateAccountTickers.reducer,
