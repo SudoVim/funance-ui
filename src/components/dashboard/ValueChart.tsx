@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link as RouterLink } from "react-router";
 import { Box, Button, Typography, useTheme } from "@mui/material";
 import dayjs from "dayjs";
 import { PortfolioVersion } from "features/week/types";
@@ -18,6 +19,7 @@ import {
 } from "./valueHistory";
 import { Figure } from "./Figure";
 import { layerColor } from "./palette";
+import { FundLink } from "./paths";
 
 const WIDTH = 760;
 const HEIGHT = 280;
@@ -33,6 +35,7 @@ export type Props = {
   today?: string;
   fundId?: string | null;
   fundName?: string | null;
+  fundLinks?: FundLink[];
 };
 
 function dateLabel(date: string, showYear: boolean) {
@@ -61,6 +64,7 @@ export const ValueChart: React.FC<Props> = ({
   today = dayjs().format("YYYY-MM-DD"),
   fundId = null,
   fundName = null,
+  fundLinks = [],
 }) => {
   const theme = useTheme();
   const [range, setRange] = useState<ValueRange>("1y");
@@ -178,6 +182,24 @@ export const ValueChart: React.FC<Props> = ({
       : change?.direction === "down"
         ? "Down"
         : "Flat";
+  const onPlotMove = (event: React.MouseEvent<Element>) => {
+    const svg = (event.currentTarget as SVGElement).ownerSVGElement;
+    if (!svg) {
+      return;
+    }
+    const bounds = svg.getBoundingClientRect();
+    if (bounds.width === 0 || bounds.height === 0) {
+      return;
+    }
+    const x = ((event.clientX - bounds.left) / bounds.width) * WIDTH;
+    const y = ((event.clientY - bounds.top) / bounds.height) * HEIGHT;
+    setHovered(
+      bandAt(
+        bands.map((item) => ({ id: item.id, points: item.points })),
+        { x, y },
+      ),
+    );
+  };
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1.25 }}>
@@ -217,35 +239,47 @@ export const ValueChart: React.FC<Props> = ({
           data-contributors=""
           sx={{ display: "flex", flexDirection: "column", rowGap: 0.5 }}
         >
-          {moves.map((row) => (
-            <Box
-              key={row.id}
-              data-contribution={row.id}
-              sx={{ display: "flex", alignItems: "center", columnGap: 1 }}
-            >
+          {moves.map((row) => {
+            const href = fundLinks.find((fund) => fund.id === row.id)?.href;
+            return (
               <Box
-                sx={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: "50%",
-                  bgcolor: layerColor(row.id, row.index),
-                }}
-              />
-              <Typography variant="body2" sx={{ flexGrow: 1 }}>
-                {row.name}
-              </Typography>
-              <Typography
-                variant="body2"
-                data-change={row.id}
-                sx={{
-                  fontWeight: 700,
-                  color: row.change < 0 ? "secondary.dark" : "primary.dark",
-                }}
+                key={row.id}
+                data-contribution={row.id}
+                sx={{ display: "flex", alignItems: "center", columnGap: 1 }}
               >
-                {`${row.change > 0 ? "+" : ""}${money(row.change)}`}
-              </Typography>
-            </Box>
-          ))}
+                <Box
+                  sx={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: "50%",
+                    bgcolor: layerColor(row.id, row.index),
+                  }}
+                />
+                <Typography variant="body2" sx={{ flexGrow: 1 }}>
+                  {href ? (
+                    <RouterLink
+                      to={href}
+                      style={{ color: "inherit", textDecoration: "none" }}
+                    >
+                      {row.name}
+                    </RouterLink>
+                  ) : (
+                    row.name
+                  )}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  data-change={row.id}
+                  sx={{
+                    fontWeight: 700,
+                    color: row.change < 0 ? "secondary.dark" : "primary.dark",
+                  }}
+                >
+                  {`${row.change > 0 ? "+" : ""}${money(row.change)}`}
+                </Typography>
+              </Box>
+            );
+          })}
         </Box>
       )}
       <Box
@@ -272,8 +306,8 @@ export const ValueChart: React.FC<Props> = ({
         <Box
           component="svg"
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          role="img"
           data-count={points.length}
+          onMouseLeave={() => setHovered(null)}
           aria-label={`${title} from ${dateLabel(points[0].date, true)} to ${dateLabel(points[points.length - 1].date, true)}. Latest total ${money(points[points.length - 1].total)}.`}
           sx={{ width: "100%", height: "auto", display: "block" }}
         >
@@ -290,28 +324,6 @@ export const ValueChart: React.FC<Props> = ({
               {money(tick)}
             </text>
           ))}
-          {drawn.map((item) => (
-            <path
-              key={item.id}
-              data-series={item.id}
-              d={areaPath(item.points)}
-              fill={item.color}
-              fillOpacity={
-                hovered == null || hovered.id === item.id ? 0.92 : 0.35
-              }
-              stroke={hovered?.id === item.id ? item.color : "none"}
-              strokeWidth={hovered?.id === item.id ? 1.5 : 0}
-              pointerEvents="none"
-            />
-          ))}
-          <line
-            data-axis="zero"
-            x1={PAD_LEFT}
-            x2={WIDTH - PAD_RIGHT}
-            y1={yFor(0)}
-            y2={yFor(0)}
-            stroke={theme.palette.divider}
-          />
           <rect
             data-plot="value"
             x={PAD_LEFT}
@@ -319,25 +331,49 @@ export const ValueChart: React.FC<Props> = ({
             width={plotWidth}
             height={plotHeight}
             fill="transparent"
-            onMouseMove={(event) => {
-              const svg = event.currentTarget.ownerSVGElement;
-              if (!svg) {
-                return;
-              }
-              const bounds = svg.getBoundingClientRect();
-              if (bounds.width === 0 || bounds.height === 0) {
-                return;
-              }
-              const x = ((event.clientX - bounds.left) / bounds.width) * WIDTH;
-              const y = ((event.clientY - bounds.top) / bounds.height) * HEIGHT;
-              setHovered(
-                bandAt(
-                  bands.map((item) => ({ id: item.id, points: item.points })),
-                  { x, y },
-                ),
+            onMouseMove={onPlotMove}
+          />
+          {drawn.map((item) => {
+            const href = fundLinks.find((fund) => fund.id === item.id)?.href;
+            const path = (
+              <path
+                data-series={item.id}
+                d={areaPath(item.points)}
+                fill={item.color}
+                fillOpacity={
+                  hovered == null || hovered.id === item.id ? 0.92 : 0.35
+                }
+                stroke={hovered?.id === item.id ? item.color : "none"}
+                strokeWidth={hovered?.id === item.id ? 1.5 : 0}
+              />
+            );
+            if (!href) {
+              return (
+                <g key={item.id} onMouseMove={onPlotMove}>
+                  {path}
+                </g>
               );
-            }}
-            onMouseLeave={() => setHovered(null)}
+            }
+            return (
+              <a
+                key={item.id}
+                href={href}
+                data-fund-link={item.id}
+                aria-label={item.name}
+                onMouseMove={onPlotMove}
+              >
+                {path}
+              </a>
+            );
+          })}
+          <line
+            data-axis="zero"
+            x1={PAD_LEFT}
+            x2={WIDTH - PAD_RIGHT}
+            y1={yFor(0)}
+            y2={yFor(0)}
+            stroke={theme.palette.divider}
+            pointerEvents="none"
           />
           {spacedLabelIndexes(
             points.map((point) => xFor(point.date)),
@@ -366,6 +402,7 @@ export const ValueChart: React.FC<Props> = ({
                 textAnchor={anchor}
                 fill={theme.palette.text.secondary}
                 fontSize="12"
+                pointerEvents="none"
               >
                 {dateLabel(point.date, showYear)}
               </text>

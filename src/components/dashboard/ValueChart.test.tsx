@@ -237,4 +237,27 @@ describe("portfolio value chart", () => {
       `${percent(30 / 150)} in this range`,
     );
   });
+
+  it("links each fund from the rows above the chart and from its band", () => {
+    const href = "/app/portfolios/p1/funds/g";
+    const component = shallow(
+      <ValueChart
+        versions={versions}
+        today="2026-12-07"
+        fundLinks={[{ id: "g", name: "Growth", href }]}
+      />,
+    );
+    const links = component.find("Link");
+    expect(links).toHaveLength(1);
+    expect(links.at(0).props().to).toEqual(href);
+    expect(links.at(0).props().children).toEqual("Growth");
+    expect(links.at(0).props().style).toEqual({
+      color: "inherit",
+      textDecoration: "none",
+    });
+    const band = component.find("a");
+    expect(band).toHaveLength(1);
+    expect(band.at(0).props().href).toEqual(href);
+    expect(band.at(0).props()["data-fund-link"]).toEqual("g");
+  });
 });

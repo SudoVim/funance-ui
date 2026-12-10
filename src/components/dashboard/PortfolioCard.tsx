@@ -15,6 +15,7 @@ import { AllocationBar } from "./AllocationBar";
 import { Figure } from "./Figure";
 import { ValueChart } from "./ValueChart";
 import { fundChoices, portfolioValuePoints } from "./valueHistory";
+import { fundDashboardPath } from "./paths";
 
 const PAGE = { page: 1 };
 
@@ -57,45 +58,6 @@ function openInterest(
   );
 }
 
-function FundResults({
-  name,
-  rate,
-  versions,
-  loading,
-  fundId,
-  showInterest,
-}: {
-  name: string;
-  rate: string | null;
-  versions: PortfolioVersion[];
-  loading: boolean;
-  fundId: string;
-  showInterest: boolean;
-}) {
-  return (
-    <Box
-      data-fund={fundId}
-      sx={{ display: "flex", flexDirection: "column", rowGap: 1.5 }}
-    >
-      <Typography variant="subtitle1">{name}</Typography>
-      {showInterest && (
-        <Figure
-          marker="interest"
-          label="Available interest"
-          value={rate == null ? "—" : percent(rate)}
-          detail={rate == null ? "No open lots" : "Open lots in this fund"}
-        />
-      )}
-      <ValueChart
-        versions={versions}
-        loading={loading}
-        fundId={fundId}
-        fundName={name}
-      />
-    </Box>
-  );
-}
-
 export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
   const dispatch = useDispatch();
   const weeksPage = useSelector(
@@ -134,6 +96,11 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
   const funds = listedFunds(versions, interest);
   const rate = openInterest(interest, null);
   const versionsLoading = !versionsPage.isFilled;
+  const fundLinks = funds.map((fund) => ({
+    id: fund.id,
+    name: fund.name,
+    href: fundDashboardPath(portfolio.id, fund.id),
+  }));
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1.5 }}>
@@ -168,8 +135,12 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
           />
         )}
       </Box>
-      <AllocationBar versions={versions} />
-      <ValueChart versions={versions} loading={versionsLoading} />
+      <AllocationBar versions={versions} fundLinks={fundLinks} />
+      <ValueChart
+        versions={versions}
+        loading={versionsLoading}
+        fundLinks={fundLinks}
+      />
       {highlights && (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
           {highlights.best && (
@@ -200,17 +171,6 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
         </Box>
       )}
       <PerformanceChart weeks={weeks} loading={!weeksPage.isFilled} />
-      {funds.map((fund) => (
-        <FundResults
-          key={fund.id}
-          name={fund.name}
-          fundId={fund.id}
-          rate={openInterest(interest, fund.id)}
-          versions={versions}
-          loading={versionsLoading}
-          showInterest={interestEndpoint.isFilled && interestEndpoint.success}
-        />
-      ))}
     </Box>
   );
 };

@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import { Link as RouterLink } from "react-router";
 import { Box, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import dayjs from "dayjs";
@@ -6,20 +7,28 @@ import { PortfolioVersion } from "features/week/types";
 import { percent } from "components/week/format";
 import { currentMix, portfolioValuePoints } from "./valueHistory";
 import { layerColor } from "./palette";
+import { FundLink } from "./paths";
 
 export type Props = {
   versions: PortfolioVersion[];
   today?: string;
+  fundLinks?: FundLink[];
 };
 
 export const AllocationBar: React.FC<Props> = ({
   versions,
   today = dayjs().format("YYYY-MM-DD"),
+  fundLinks = [],
 }) => {
+  const [hovered, setHovered] = useState<string | null>(null);
   const slices = currentMix(portfolioValuePoints(versions, "all", today));
   if (slices.length === 0) {
     return null;
   }
+  const pointed = (id: string) => ({
+    onMouseEnter: () => setHovered(id),
+    onMouseLeave: () => setHovered(null),
+  });
   return (
     <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1 }}>
       <Typography variant="body2" sx={{ fontWeight: 700 }}>
@@ -32,17 +41,40 @@ export const AllocationBar: React.FC<Props> = ({
           gap: 0.5,
         }}
       >
-        {slices.map((slice) => (
-          <Box
-            key={slice.id}
-            data-mix={slice.id}
-            sx={{
-              width: `${slice.share * 100}%`,
-              bgcolor: layerColor(slice.id, slice.index),
-              borderRadius: 1,
-            }}
-          />
-        ))}
+        {slices.map((slice) => {
+          const href = fundLinks.find((fund) => fund.id === slice.id)?.href;
+          const sx = {
+            width: `${slice.share * 100}%`,
+            height: "100%",
+            bgcolor: layerColor(slice.id, slice.index),
+            borderRadius: 1,
+            display: "block",
+            textDecoration: "none",
+            color: "inherit",
+            opacity: hovered == null || hovered === slice.id ? 1 : 0.35,
+          };
+          if (!href) {
+            return (
+              <Box
+                key={slice.id}
+                data-mix={slice.id}
+                sx={sx}
+                {...pointed(slice.id)}
+              />
+            );
+          }
+          return (
+            <Box
+              key={slice.id}
+              component={RouterLink}
+              to={href}
+              aria-label={slice.name}
+              data-mix={slice.id}
+              sx={sx}
+              {...pointed(slice.id)}
+            />
+          );
+        })}
       </Box>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         {slices.map((slice) => {
@@ -51,6 +83,7 @@ export const AllocationBar: React.FC<Props> = ({
             <Box
               key={slice.id}
               data-mix-label={slice.id}
+              data-selected={hovered === slice.id}
               sx={{
                 display: "flex",
                 alignItems: "center",
@@ -58,8 +91,14 @@ export const AllocationBar: React.FC<Props> = ({
                 px: 1,
                 py: 0.25,
                 borderRadius: 10,
-                bgcolor: alpha(color, 0.12),
+                bgcolor: alpha(color, hovered === slice.id ? 0.32 : 0.12),
+                outline:
+                  hovered === slice.id
+                    ? `2px solid ${color}`
+                    : "2px solid transparent",
+                opacity: hovered == null || hovered === slice.id ? 1 : 0.35,
               }}
+              {...pointed(slice.id)}
             >
               <Box
                 sx={{
