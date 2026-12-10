@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Box, Divider, Typography } from "@mui/material";
+import { Divider } from "@mui/material";
 import dayjs from "dayjs";
 import { actions, selectors } from "features";
 import {
@@ -12,12 +12,16 @@ import { PerformanceChart } from "components/week/PerformanceChart";
 import { terms } from "components/terms";
 import { money, pageResults, percent } from "components/week/format";
 import { performanceResult, weekHighlights } from "./summary";
-import { AllocationBar } from "./AllocationBar";
-import { BasisFigures } from "./BasisFigures";
 import { Figure } from "./Figure";
-import { ValueChart } from "./ValueChart";
 import { fundChoices, portfolioValuePoints } from "./valueHistory";
 import { fundDashboardPath } from "./paths";
+import {
+  FigureRow,
+  HoldingSummary,
+  PortfolioName,
+  ScopeCharts,
+  ScopeLayout,
+} from "./scope";
 
 const PAGE = { page: 1 };
 
@@ -104,56 +108,53 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
     href: fundDashboardPath(portfolio.id, fund.id),
   }));
 
+  const profitWord =
+    result?.direction === "up"
+      ? "Up"
+      : result?.direction === "down"
+        ? "Down"
+        : "Flat";
+
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1.5 }}>
+    <ScopeLayout>
       <Divider />
-      <Typography variant="h6">{portfolio.name}</Typography>
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-        <Figure {...terms.cash} value={money(portfolio.available_cash)} />
-        <Figure
-          {...terms.marketValue}
-          value={money(portfolio.position_value)}
-        />
-        <Figure
-          {...terms.totalValue}
-          value={money(portfolio.total_value)}
-          tone="up"
-        />
-        <BasisFigures
-          value={portfolio.position_value}
-          basis={portfolio.cost_basis}
-        />
-        {interestEndpoint.isFilled && interestEndpoint.success && (
+      <PortfolioName>{portfolio.name}</PortfolioName>
+      <HoldingSummary
+        before={
+          <Figure {...terms.cash} value={money(portfolio.available_cash)} />
+        }
+        value={portfolio.position_value}
+        afterValue={
           <Figure
-            {...terms.annualizedReturn}
-            marker="interest"
-            value={rate == null ? "—" : percent(rate)}
-            detail={rate == null ? "No shares held" : "Shares you still hold"}
+            {...terms.totalValue}
+            value={money(portfolio.total_value)}
+            tone="up"
           />
-        )}
-        {interestEndpoint.isFilled && !interestEndpoint.success && (
-          <Typography variant="caption">
-            {terms.annualizedReturn.label} is unavailable.
-          </Typography>
-        )}
-        {result && (
-          <Figure
-            marker="weeks"
-            tone={result.direction}
-            {...terms.realizedProfit}
-            value={`${result.direction === "up" ? "Up" : result.direction === "down" ? "Down" : "Flat"} ${money(result.amount)}`}
-            detail={`across ${result.count === 1 ? "1 week" : `${result.count} weeks`}`}
-          />
-        )}
-      </Box>
-      <AllocationBar versions={versions} fundLinks={fundLinks} />
-      <ValueChart
+        }
+        basis={portfolio.cost_basis}
+        filled={interestEndpoint.isFilled}
+        success={interestEndpoint.isFilled && interestEndpoint.success}
+        rate={rate}
+        held="Shares you still hold"
+        after={
+          result && (
+            <Figure
+              marker="weeks"
+              tone={result.direction}
+              {...terms.realizedProfit}
+              value={`${profitWord} ${money(result.amount)}`}
+              detail={`across ${result.count === 1 ? "1 week" : `${result.count} weeks`}`}
+            />
+          )
+        }
+      />
+      <ScopeCharts
         versions={versions}
         loading={versionsLoading}
-        fundLinks={fundLinks}
+        links={fundLinks}
       />
       {highlights && (
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+        <FigureRow>
           {highlights.best && (
             <Figure
               marker="best"
@@ -179,9 +180,9 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
               value={percent(highlights.yieldRate)}
             />
           )}
-        </Box>
+        </FigureRow>
       )}
       <PerformanceChart weeks={weeks} loading={!weeksPage.isFilled} />
-    </Box>
+    </ScopeLayout>
   );
 };

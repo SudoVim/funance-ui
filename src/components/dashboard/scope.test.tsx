@@ -1,0 +1,137 @@
+import React from "react";
+import { describe, expect, it } from "vitest";
+import { shallow } from "test/shallow";
+import { terms } from "components/terms";
+import { Figure } from "./Figure";
+import {
+  AnnualizedReturn,
+  HoldingPage,
+  HoldingSummary,
+  MarketValueFigure,
+  ScopeCharts,
+} from "./scope";
+
+const activity = {
+  purchased: "10",
+  sale_amount: "4",
+  net_cost_basis: "6",
+  sale_profit: "1",
+  sale_interest: "0.02",
+  dividend_revenue: "0.5",
+  dividend_cost_share: "0.08",
+  total_profit: "1.5",
+};
+
+function childNames(component: ReturnType<typeof shallow>) {
+  const names: string[] = [];
+  const children = component.children();
+  for (let index = 0; index < children.length; index += 1) {
+    names.push(children.at(index).name());
+  }
+  return names;
+}
+
+describe("shared holding layout", () => {
+  it("puts market value, basis, and annualized return in one row", () => {
+    const component = shallow(
+      <HoldingSummary
+        before={<Figure {...terms.cash} value="$1" />}
+        value="20"
+        afterValue={<Figure {...terms.totalValue} value="$25" />}
+        basis="15"
+        filled
+        success
+        rate="0.04"
+        held="Shares you still hold"
+        activity={activity}
+        after={<Figure {...terms.realizedProfit} value="Up $1" />}
+        activityError="Fund activity is unavailable."
+      />,
+    );
+    expect(childNames(component.find("FigureRow"))).toEqual([
+      "Figure",
+      "MarketValueFigure",
+      "Figure",
+      "BasisFigures",
+      "AnnualizedReturn",
+      "ActivityFigures",
+      "Figure",
+    ]);
+    const interest = component.find("AnnualizedReturn").at(0).props();
+    expect(interest.held).toEqual("Shares you still hold");
+    expect(interest.rate).toEqual("0.04");
+    expect(component.find("UnavailableNote").at(0).props().children).toEqual(
+      "Fund activity is unavailable.",
+    );
+  });
+
+  it("names annualized return and market value with the shared figures", () => {
+    const interest = shallow(
+      <AnnualizedReturn
+        filled
+        success
+        rate="0.04"
+        held="Shares in this fund"
+      />,
+    );
+    expect(interest.find("Figure").at(0).props().label).toEqual(
+      terms.annualizedReturn.label,
+    );
+    expect(interest.find("Figure").at(0).props().detail).toEqual(
+      "Shares in this fund",
+    );
+    const market = shallow(<MarketValueFigure value="20" />);
+    expect(market.find("Figure").at(0).props().marker).toEqual("positions");
+    expect(
+      shallow(<MarketValueFigure value={null} />).find("Figure").length,
+    ).toEqual(0);
+  });
+
+  it("draws the allocation bar with the value chart", () => {
+    const component = shallow(
+      <ScopeCharts
+        versions={[]}
+        fundId="g"
+        fundName="Growth"
+        links={[{ id: "g", name: "Growth", href: "/g" }]}
+      />,
+    );
+    expect(component.find("AllocationBar").at(0).props().fundId).toEqual("g");
+    expect(component.find("ValueChart").at(0).props().fundName).toEqual(
+      "Growth",
+    );
+  });
+
+  it("leaves the allocation bar off a single ticker", () => {
+    const component = shallow(
+      <ScopeCharts
+        versions={[]}
+        fundId="g"
+        fundName="AAPL"
+        tickerSymbol="AAPL"
+        allocation={false}
+      />,
+    );
+    expect(component.find("AllocationBar").length).toEqual(0);
+    expect(component.find("ValueChart").at(0).props().tickerSymbol).toEqual(
+      "AAPL",
+    );
+  });
+
+  it("shows a status in place of the holding", () => {
+    const component = shallow(
+      <HoldingPage
+        crumbs={[{ to: "/app", label: "Portfolios" }]}
+        portfolioName="Main"
+        status="Loading fund…"
+        title="Growth"
+        summary={<Figure {...terms.marketValue} value="$1" />}
+        charts={<span>chart</span>}
+      />,
+    );
+    expect(component.find("ScopeTitle").length).toEqual(0);
+    expect(component.find("Typography").at(0).props().children).toEqual(
+      "Loading fund…",
+    );
+  });
+});

@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { shallow } from "test/shallow";
 import { terms } from "components/terms";
 import { BasisFigures } from "./BasisFigures";
-import { ActivityFigures } from "./FundPage";
 import { PortfolioCard } from "./PortfolioCard";
+import { ActivityFigures, AnnualizedReturn } from "./scope";
 
 vi.mock("react-redux", () => ({
   useDispatch: () => () => undefined,
@@ -52,18 +52,30 @@ describe("displayed figure terms", () => {
         }}
       />,
     );
-    expect(figureTerms(component)).toEqual([
-      terms.cash,
-      terms.marketValue,
-      terms.totalValue,
+    const summary = component.find("HoldingSummary").at(0).props();
+    expect(summary.value).toEqual("20");
+    expect(summary.basis).toEqual("15");
+    expect(summary.held).toEqual("Shares you still hold");
+    expect(summary.success).toEqual(false);
+    expect(summary.before.props.label).toEqual(terms.cash.label);
+    expect(summary.before.props.hint).toEqual(terms.cash.hint);
+    expect(summary.afterValue.props.label).toEqual(terms.totalValue.label);
+    expect(summary.afterValue.props.hint).toEqual(terms.totalValue.hint);
+  });
+
+  it("says when annualized return did not load", () => {
+    const component = shallow(
+      <AnnualizedReturn
+        filled
+        success={false}
+        rate={null}
+        held="Shares you still hold"
+      />,
+    );
+    expect(component.find("UnavailableNote").at(0).props().children).toEqual([
+      terms.annualizedReturn.label,
+      " is unavailable.",
     ]);
-    const captions = component.find("Typography");
-    const text = [];
-    for (let index = 0; index < captions.length; index += 1) {
-      const children = captions.at(index).props().children;
-      text.push(Array.isArray(children) ? children.join("") : String(children));
-    }
-    expect(text.join(" ")).toContain("Annualized return is unavailable.");
   });
 
   it("names the gap from cost basis as unrealized gain and return", () => {
