@@ -5,6 +5,7 @@ import { Box, Typography } from "@mui/material";
 import dayjs from "dayjs";
 import { actions, selectors } from "features";
 import { Portfolio, PortfolioVersion } from "features/week/types";
+import { terms } from "components/terms";
 import { money, pageResults, percent } from "components/week/format";
 import { BasisFigures } from "./BasisFigures";
 import { Figure } from "./Figure";
@@ -97,8 +98,8 @@ export const TickerPage: React.FC = () => {
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
             {positions != null && (
               <Figure
+                {...terms.marketValue}
                 marker="positions"
-                label="Positions"
                 value={money(positions)}
               />
             )}
@@ -108,11 +109,11 @@ export const TickerPage: React.FC = () => {
             />
             {interestEndpoint.isFilled && interestEndpoint.success && (
               <Figure
+                {...terms.annualizedReturn}
                 marker="interest"
-                label="Available interest"
                 value={rate == null ? "—" : percent(rate)}
                 detail={
-                  rate == null ? "No open lots" : "Open lots in this ticker"
+                  rate == null ? "No shares held" : "Shares of this ticker"
                 }
               />
             )}
@@ -120,7 +121,7 @@ export const TickerPage: React.FC = () => {
           </Box>
           {interestEndpoint.isFilled && !interestEndpoint.success && (
             <Typography variant="caption">
-              Available interest is unavailable.
+              {terms.annualizedReturn.label} is unavailable.
             </Typography>
           )}
           {activityEndpoint.isFilled && !activityEndpoint.success && (

@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { useSelector } from "react-redux";
 import { selectors } from "features";
+import { terms } from "components/terms";
 import { Table } from "components/utils";
 import { AccountPosition } from "features/holdings/types";
 
@@ -9,23 +10,28 @@ export type Props = {};
 const HEADERS = [
   {
     key: "symbol",
-    name: "Symbol",
+    name: terms.symbol.label,
+    hint: terms.symbol.hint,
   },
   {
     key: "shares",
-    name: "Shares",
+    name: terms.shares.label,
+    hint: terms.shares.hint,
   },
   {
     key: "costBasisPerShare",
-    name: "Cost Basis / share",
+    name: terms.costBasisPerShare.label,
+    hint: terms.costBasisPerShare.hint,
   },
   {
     key: "costBasis",
-    name: "Cost Basis",
+    name: terms.costBasis.label,
+    hint: terms.costBasis.hint,
   },
   {
     key: "profit",
-    name: "Profit",
+    name: terms.realizedGain.label,
+    hint: terms.realizedGain.hint,
   },
 ];
 

@@ -5,6 +5,7 @@ import { Box, Typography } from "@mui/material";
 import dayjs from "dayjs";
 import { actions, selectors } from "features";
 import { FundActivity, Portfolio, PortfolioVersion } from "features/week/types";
+import { terms } from "components/terms";
 import { money, pageResults, percent } from "components/week/format";
 import { BasisFigures } from "./BasisFigures";
 import { Figure, Tone } from "./Figure";
@@ -36,42 +37,42 @@ export function ActivityFigures({ activity }: { activity: FundActivity }) {
   return (
     <>
       <Figure
+        {...terms.purchases}
         marker="purchased"
-        label="Purchased"
         value={money(activity.purchased)}
       />
       <Figure
+        {...terms.proceeds}
         marker="sales"
-        label="Sales"
         value={money(activity.sale_amount)}
       />
       <Figure
+        {...terms.netInvested}
         marker="basis"
-        label="Net cost basis"
         value={money(activity.net_cost_basis)}
       />
       <Figure
+        {...terms.realizedGain}
         marker="sale-profit"
         tone={toneOf(activity.sale_profit)}
-        label="Sale profit"
         value={money(activity.sale_profit)}
       />
       <Figure
+        {...terms.saleYield}
         marker="sale-interest"
-        label="Sale interest"
         value={
           activity.sale_interest == null ? "—" : percent(activity.sale_interest)
         }
         detail={activity.sale_interest == null ? "No sales" : "Closed sales"}
       />
       <Figure
+        {...terms.dividends}
         marker="dividends"
-        label="Dividends"
         value={money(activity.dividend_revenue)}
       />
       <Figure
+        {...terms.dividendReturn}
         marker="dividend-share"
-        label="Of cost basis"
         value={
           activity.dividend_cost_share == null
             ? "—"
@@ -79,16 +80,16 @@ export function ActivityFigures({ activity }: { activity: FundActivity }) {
         }
         detail={
           activity.dividend_cost_share == null
-            ? "No cost basis"
-            : "Dividend revenue"
+            ? "No net invested"
+            : "Lifetime dividends"
         }
       />
       <Figure
+        {...terms.totalProfit}
         marker="total-profit"
         tone={toneOf(activity.total_profit)}
-        label="Total profit"
         value={money(activity.total_profit)}
-        detail="Sale profit and dividends"
+        detail="Realized gain and dividends"
       />
     </>
   );
@@ -159,8 +160,8 @@ export const FundPage: React.FC = () => {
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
             {positions != null && (
               <Figure
+                {...terms.marketValue}
                 marker="positions"
-                label="Positions"
                 value={money(positions)}
               />
             )}
@@ -170,19 +171,17 @@ export const FundPage: React.FC = () => {
             />
             {interestEndpoint.isFilled && interestEndpoint.success && (
               <Figure
+                {...terms.annualizedReturn}
                 marker="interest"
-                label="Available interest"
                 value={rate == null ? "—" : percent(rate)}
-                detail={
-                  rate == null ? "No open lots" : "Open lots in this fund"
-                }
+                detail={rate == null ? "No shares held" : "Shares in this fund"}
               />
             )}
             {activity && <ActivityFigures activity={activity} />}
           </Box>
           {interestEndpoint.isFilled && !interestEndpoint.success && (
             <Typography variant="caption">
-              Available interest is unavailable.
+              {terms.annualizedReturn.label} is unavailable.
             </Typography>
           )}
           {activityEndpoint.isFilled && !activityEndpoint.success && (

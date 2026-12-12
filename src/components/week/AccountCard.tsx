@@ -6,10 +6,13 @@ import {
   Button,
   MenuItem,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { actions, selectors } from "features";
 import { APIResponse, getError } from "features/api/request";
+import { TermLabel } from "components/TermLabel";
+import { terms } from "components/terms";
 import { EndpointAlert } from "components/utils/alerts";
 import { HoldingAccount } from "features/holdings/types";
 import { CashRow, UploadedDocument } from "features/week/types";
@@ -221,7 +224,8 @@ export const AccountCard: React.FC<Props> = ({
     >
       <Typography variant="h6">{account.name}</Typography>
       <Typography variant="body2">
-        Cash on the account: {money(account.available_cash)}
+        <TermLabel hint={terms.cash.hint}>{terms.cash.label}</TermLabel> on the
+        account: {money(account.available_cash)}
       </Typography>
       {cashRows.map((row) => (
         <TextField
@@ -295,14 +299,22 @@ export const AccountCard: React.FC<Props> = ({
         </Button>
         <Typography variant="body2">{newName || "No file chosen"}</Typography>
       </Box>
-      <Button
-        variant="contained"
-        disabled={saving || readingFile}
-        onClick={saveAndParse}
-        sx={{ alignSelf: "flex-start" }}
+      <Tooltip
+        title="Save the cash balances, then read the activity file and update the shares this account holds."
+        arrow
+        enterTouchDelay={0}
+        leaveTouchDelay={5000}
       >
-        Save and parse positions
-      </Button>
+        <Box component="span" sx={{ alignSelf: "flex-start" }}>
+          <Button
+            variant="contained"
+            disabled={saving || readingFile}
+            onClick={saveAndParse}
+          >
+            Save and parse positions
+          </Button>
+        </Box>
+      </Tooltip>
       {saveError ? <Alert severity="error">{saveError}</Alert> : null}
       <EndpointAlert
         endpoint={upload}

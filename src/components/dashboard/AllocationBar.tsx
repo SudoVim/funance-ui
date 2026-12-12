@@ -4,6 +4,8 @@ import { Box, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import dayjs from "dayjs";
 import { PortfolioVersion } from "features/week/types";
+import { TermLabel } from "components/TermLabel";
+import { terms } from "components/terms";
 import { percent } from "components/week/format";
 import { currentMix, fundSeries, portfolioValuePoints } from "./valueHistory";
 import { layerColor } from "./palette";
@@ -35,7 +37,9 @@ export const AllocationBar: React.FC<Props> = ({
   return (
     <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1 }}>
       <Typography variant="body2" sx={{ fontWeight: 700 }}>
-        Current mix
+        <TermLabel hint={terms.allocation.hint}>
+          {terms.allocation.label}
+        </TermLabel>
       </Typography>
       <Box
         sx={{

@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 import { WeeklyResult } from "features/week/types";
+import { terms } from "components/terms";
 import { money, percent } from "components/week/format";
 
 export type PerformanceResult = {
@@ -114,7 +115,7 @@ export function weekSpan(weeks: WeeklyResult[]): string | null {
     );
   }
   if (highlights.yieldRate != null) {
-    parts.push(`Latest yield ${percent(highlights.yieldRate)}`);
+    parts.push(`${terms.weekYield.label} ${percent(highlights.yieldRate)}`);
   }
   return `${parts.join(". ")}.`;
 }

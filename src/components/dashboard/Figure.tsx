@@ -1,11 +1,13 @@
 import React from "react";
 import { Box, Typography } from "@mui/material";
 import { alpha, useTheme } from "@mui/material/styles";
+import { TermLabel } from "components/TermLabel";
 
 export type Tone = "up" | "down" | "flat";
 
 export type Props = {
   label: string;
+  hint?: string;
   value: string;
   detail?: string;
   tone?: Tone;
@@ -14,6 +16,7 @@ export type Props = {
 
 export const Figure: React.FC<Props> = ({
   label,
+  hint,
   value,
   detail,
   tone = "flat",
@@ -49,7 +52,7 @@ export const Figure: React.FC<Props> = ({
           textTransform: "uppercase",
         }}
       >
-        {label}
+        {hint ? <TermLabel hint={hint}>{label}</TermLabel> : label}
       </Typography>
       <Typography
         variant="subtitle1"

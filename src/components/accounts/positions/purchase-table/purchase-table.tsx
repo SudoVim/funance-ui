@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { useSelector } from "react-redux";
 import { selectors } from "features";
+import { terms } from "components/terms";
 import { Table } from "components/utils";
 import dayjs from "dayjs";
 import { HoldingAccountPurchase } from "features/holdings/types";
@@ -15,23 +16,28 @@ export type Props = {};
 const HEADERS = [
   {
     key: "purchasedAt",
-    name: "Purchased At",
+    name: terms.tradeDate.label,
+    hint: terms.tradeDate.hint,
   },
   {
     key: "type",
-    name: "Type",
+    name: terms.tradeType.label,
+    hint: terms.tradeType.hint,
   },
   {
     key: "quantity",
-    name: "Quantity",
+    name: terms.quantity.label,
+    hint: terms.quantity.hint,
   },
   {
     key: "price",
-    name: "Price",
+    name: terms.price.label,
+    hint: terms.price.hint,
   },
   {
     key: "total",
-    name: "Total",
+    name: terms.amount.label,
+    hint: terms.amount.hint,
   },
   {
     key: "delete",

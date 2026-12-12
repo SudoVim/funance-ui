@@ -9,6 +9,7 @@ import {
   PortfolioVersion,
 } from "features/week/types";
 import { PerformanceChart } from "components/week/PerformanceChart";
+import { terms } from "components/terms";
 import { money, pageResults, percent } from "components/week/format";
 import { performanceResult, weekHighlights } from "./summary";
 import { AllocationBar } from "./AllocationBar";
@@ -108,33 +109,38 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
       <Divider />
       <Typography variant="h6">{portfolio.name}</Typography>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-        <Figure label="Cash" value={money(portfolio.available_cash)} />
-        <Figure label="Positions" value={money(portfolio.position_value)} />
-        <Figure label="Total" value={money(portfolio.total_value)} tone="up" />
+        <Figure {...terms.cash} value={money(portfolio.available_cash)} />
+        <Figure
+          {...terms.marketValue}
+          value={money(portfolio.position_value)}
+        />
+        <Figure
+          {...terms.totalValue}
+          value={money(portfolio.total_value)}
+          tone="up"
+        />
         <BasisFigures
           value={portfolio.position_value}
           basis={portfolio.cost_basis}
         />
         {interestEndpoint.isFilled && interestEndpoint.success && (
           <Figure
+            {...terms.annualizedReturn}
             marker="interest"
-            label="Available interest"
             value={rate == null ? "—" : percent(rate)}
-            detail={
-              rate == null ? "No open lots" : "Open lots across the portfolio"
-            }
+            detail={rate == null ? "No shares held" : "Shares you still hold"}
           />
         )}
         {interestEndpoint.isFilled && !interestEndpoint.success && (
           <Typography variant="caption">
-            Available interest is unavailable.
+            {terms.annualizedReturn.label} is unavailable.
           </Typography>
         )}
         {result && (
           <Figure
             marker="weeks"
             tone={result.direction}
-            label="Weekly profit"
+            {...terms.realizedProfit}
             value={`${result.direction === "up" ? "Up" : result.direction === "down" ? "Down" : "Flat"} ${money(result.amount)}`}
             detail={`across ${result.count === 1 ? "1 week" : `${result.count} weeks`}`}
           />
@@ -152,7 +158,7 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
             <Figure
               marker="best"
               tone="up"
-              label="Best week"
+              {...terms.bestWeek}
               value={money(highlights.best.profit)}
               detail={dayjs(highlights.best.date).format("MMM D, YY")}
             />
@@ -161,7 +167,7 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
             <Figure
               marker="worst"
               tone={highlights.worst.profit < 0 ? "down" : "flat"}
-              label="Worst week"
+              {...terms.worstWeek}
               value={money(highlights.worst.profit)}
               detail={dayjs(highlights.worst.date).format("MMM D, YY")}
             />
@@ -169,7 +175,7 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
           {highlights.yieldRate != null && (
             <Figure
               marker="yield"
-              label="Latest yield"
+              {...terms.weekYield}
               value={percent(highlights.yieldRate)}
             />
           )}
