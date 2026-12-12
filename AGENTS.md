@@ -4,6 +4,8 @@ Funance UI (`SudoVim/funance-ui`) is the React app for a personal portfolio trac
 
 Read this file before a multi-step change. Update **Progress** when work lands on `master` or a direction changes. Keep that section short; git history holds the detail.
 
+For non-obvious behavior, read `docs/patterns/` and only rely on notes with `status: verified`. Ask a human to verify a `proposed` note before a change depends on it.
+
 ## Refactors
 
 Minor and medium refactors are okay when they clean the project up. Do them. A cleanup can stand on its own; it does not need a feature request.
@@ -41,12 +43,25 @@ Vite's default port is 5173. On this machine 5173 is a different app, and this p
 
 UI changes are verified in the browser when a server is available, not only by a screenshot of the first paint. Tests belong in this repo. Do not add tests in the Django repo.
 
+## Patterns
+
+Non-obvious rules live in `docs/patterns/`, one file per pattern, same schema as `SudoVim/funance`. Agents may read `proposed` notes; they only rely on `verified`. When a pull request changes behavior a pattern describes, update that note in the same pull request and ask a human to verify it.
+
+| id | title |
+| --- | --- |
+| `portfolio-value-from-versions` | Chart value from portfolio-version snapshots |
+| `endpoint-slice-lifecycle` | Endpoint empty → loading → filled |
+| `date-slice-before-dayjs` | Slice timestamps to `YYYY-MM-DD` before formatting |
+| `bond-equivalent-vs-annualized` | Bond equivalent yield vs annualized return |
+| `weekly-profit-bar-order` | Weekly profit bars are chronological |
+
 ## Easy to get wrong
 
-- Portfolio value is not a daily mark. `portfolioValuePoints` builds it from portfolio-version snapshots. Use `start_value` / `start_cash` at `started_at`, `end_value` / `end_cash` at `ended_at`, and for the active version a today point of `current_value` + `current_cash` with each fund's live `position_value`. Do not use live `position_value` for a past date. Same calendar day collapses; a later priority wins. The chart stacks each fund and cash from zero so the bands add up to the total. A leftover gap is an Other band. The chart ranges are 1M, 3M, YTD, 1Y, 2Y, 5Y, and All. The default is 1Y, stored as the `range` query on the portfolio, fund, and ticker pages. Each window carries the previous snapshot forward to the window start. Links between those pages keep the selected range. Weekly realized profit, the best and worst weeks, the weekly yield, and the weekly chart use weeks inside that window. Cash, market value, total value, cost basis, unrealized gain, annualized return, and the allocation are the latest snapshot. Fund and ticker purchases, proceeds, and the other activity figures stay all-history totals.
-- Slice timestamps to `YYYY-MM-DD` before formatting. Parsing a full ISO string with dayjs shifts the calendar day in US Central.
-- `sale_interest` is a semiannual bond-equivalent yield fraction, not dollars. The cards and the weekly chart call it bond equivalent yield. `percent()` expects that fraction (`0.01` renders as `1.00%`). Annualized return is a different number: the value-weighted annualized gain of lots still held, marked to today's price, from `GET /portfolios/{id}/available_interest/`. The API field is still `available_interest`. Realized profit, the best and worst weeks, and the bond equivalent yield stay on the portfolio. Realized profit is sale gains plus dividends, interest, and other income. It is not a change in market value. A fund page links from the rows above the value chart, from that fund's chart band, from its allocation slice, and from the label under that slice. The page shows that fund's market value, annualized return, and lifetime purchases, proceeds, net invested, realized gain, bond equivalent yield, and dividends. Net invested is purchase dollars minus the dollars recorded on sales, not the cost basis of shares still held. Dividend return is dividend revenue divided by net invested. Total profit is realized gain plus dividend revenue. A ticker page uses `GET /portfolios/{id}/funds/{fund_id}/tickers/{symbol}/activity/` and `.../available_interest/` for that same row of figures, and its chart is that ticker's value. Cost basis is what was paid for the shares behind Market value. Unrealized gain is market value minus that cost. Unrealized return is that gain divided by cost basis, and it is blank when the cost basis is zero. Ticker bands use each allocation's `start_value`, `end_value`, and live `position_value` from the portfolio-version payload. A fund with no allocation values stays one band. The portfolio chart does not expand those allocations.
-- Weekly realized-profit bars are chronological even though the API returns newest first. Hovering a bar outlines it and dims the others. Hovering a value band names that piece, its share of the total, and the total value.
+- Chart / scope value history → `portfolio-value-from-versions`
+- API `Endpoint` state and feature modules → `endpoint-slice-lifecycle`
+- Calendar days from ISO timestamps → `date-slice-before-dayjs`
+- Yield, annualized return, realized vs unrealized figures → `bond-equivalent-vs-annualized`
+- Weekly profit bar order and chart hover → `weekly-profit-bar-order`
 - `FundAdjustments.tsx` is unused. Fund adjustments and the shopping list were removed from the week page on purpose and still need a later page.
 
 ## Git
