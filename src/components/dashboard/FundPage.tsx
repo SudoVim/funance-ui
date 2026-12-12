@@ -5,7 +5,8 @@ import dayjs from "dayjs";
 import { actions, selectors } from "features";
 import { Portfolio, PortfolioVersion } from "features/week/types";
 import { pageResults } from "components/week/format";
-import { tickerDashboardPath } from "./paths";
+import { tickerDashboardPath, withRange } from "./paths";
+import { useHoldingRange } from "./range";
 import { HoldingPage, HoldingSummary, ScopeCharts } from "./scope";
 import {
   fundChoices,
@@ -53,10 +54,14 @@ export const FundPage: React.FC = () => {
   const today = dayjs().format("YYYY-MM-DD");
   const history = portfolioValuePoints(versions, "all", today);
   const known = fundChoices(history);
+  const { range, rangeHref } = useHoldingRange();
   const tickerLinks = tickerChoices(history, fundId).map((ticker) => ({
     id: ticker.id,
     name: ticker.name,
-    href: tickerDashboardPath(portfolioId, fundId, ticker.name),
+    href: withRange(
+      tickerDashboardPath(portfolioId, fundId, ticker.name),
+      range,
+    ),
   }));
   const fromInterest = interest?.funds.find((fund) => fund.id === fundId);
   const fundName =
@@ -75,7 +80,7 @@ export const FundPage: React.FC = () => {
 
   return (
     <HoldingPage
-      crumbs={[{ to: "/app", label: "Portfolios" }]}
+      crumbs={[{ to: withRange("/app", range), label: "Portfolios" }]}
       portfolioName={portfolio?.name}
       status={status}
       title={fundName ?? ""}
@@ -102,6 +107,9 @@ export const FundPage: React.FC = () => {
           fundId={fundId}
           fundName={fundName ?? null}
           links={tickerLinks}
+          today={today}
+          range={range}
+          rangeHref={rangeHref}
         />
       }
     />

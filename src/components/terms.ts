@@ -38,27 +38,27 @@ export const terms = {
   },
   realizedProfit: {
     label: "Realized profit",
-    hint: "Sale gains plus dividends, interest, and other income, summed across recorded weeks. Price changes on shares you still hold are not included.",
+    hint: "Sale gains plus dividends, interest, and other income in the selected range. Price changes on shares you still hold are not included.",
   },
   weeklyRealizedProfit: {
     label: "Weekly realized profit",
-    hint: "Each bar is one week's sale gains plus dividends, interest, and other income. Price changes on shares you still hold are not included.",
+    hint: "Each bar is one week in the selected range: sale gains plus dividends, interest, and other income. Price changes on shares you still hold are not included.",
   },
   bestWeek: {
     label: "Best week",
-    hint: "The week with the largest realized profit.",
+    hint: "The week in the selected range with the largest realized profit.",
   },
   worstWeek: {
     label: "Worst week",
-    hint: "The week with the smallest realized profit.",
+    hint: "The week in the selected range with the smallest realized profit.",
   },
   weekYield: {
     label: "Bond equivalent yield",
-    hint: "The semiannual bond-equivalent yield of sales that closed in the newest week. Treasury yields are quoted this way: the rate as if it compounded twice a year.",
+    hint: "The semiannual bond-equivalent yield of sales that closed in the newest week of the selected range. Treasury yields are quoted this way: the rate as if it compounded twice a year.",
   },
   saleYield: {
     label: "Bond equivalent yield",
-    hint: "The semiannual bond-equivalent yield of every closed sale of these shares. Blank when nothing has been sold.",
+    hint: "The semiannual bond-equivalent yield of every closed sale of these shares, across all history. Blank when nothing has been sold.",
   },
   yieldToggle: {
     label: "Yield",
@@ -76,9 +76,29 @@ export const terms = {
     label: "Drawdown",
     hint: "How far the latest value sits below the highest value in this range.",
   },
+  oneMonth: {
+    label: "1M",
+    hint: "Saved versions from the last month. The first point carries forward the version already in effect.",
+  },
+  threeMonths: {
+    label: "3M",
+    hint: "Saved versions from the last three months. The first point carries forward the version already in effect.",
+  },
+  yearToDate: {
+    label: "YTD",
+    hint: "Saved versions since January 1. The first point carries forward the version already in effect.",
+  },
   oneYear: {
     label: "1Y",
     hint: "Saved versions from the last year. The first point carries forward the version already in effect.",
+  },
+  twoYears: {
+    label: "2Y",
+    hint: "Saved versions from the last two years. The first point carries forward the version already in effect.",
+  },
+  fiveYears: {
+    label: "5Y",
+    hint: "Saved versions from the last five years. The first point carries forward the version already in effect.",
   },
   allHistory: {
     label: "All",
@@ -94,23 +114,23 @@ export const terms = {
   },
   purchases: {
     label: "Purchases",
-    hint: "Dollars spent buying shares.",
+    hint: "Dollars spent buying shares, across all history.",
   },
   proceeds: {
     label: "Proceeds",
-    hint: "Dollars received from selling shares.",
+    hint: "Dollars received from selling shares, across all history.",
   },
   netInvested: {
     label: "Net invested",
-    hint: "Dollars spent buying shares minus the dollars recorded on sales. This is not the cost basis of shares you still hold.",
+    hint: "Dollars spent buying shares minus the dollars recorded on sales, across all history. This is not the cost basis of shares you still hold.",
   },
   realizedGain: {
     label: "Realized gain",
-    hint: "Sale price minus purchase price, for shares you have already sold.",
+    hint: "Sale price minus purchase price for shares already sold, across all history.",
   },
   dividends: {
     label: "Dividends",
-    hint: "Cash dividends received on these shares. Interest and capital-gain distributions are not included.",
+    hint: "Cash dividends received on these shares, across all history. Interest and capital-gain distributions are not included.",
   },
   dividendReturn: {
     label: "Dividend return",
@@ -118,7 +138,7 @@ export const terms = {
   },
   totalProfit: {
     label: "Total profit",
-    hint: "Realized gain plus dividends.",
+    hint: "Realized gain plus dividends, across all history.",
   },
   shares: {
     label: "Shares",

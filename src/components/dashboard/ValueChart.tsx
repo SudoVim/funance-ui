@@ -9,6 +9,7 @@ import { money, percent } from "components/week/format";
 import {
   BandPoint,
   HoveredBand,
+  VALUE_RANGES,
   ValueRange,
   bandAt,
   contributions,
@@ -24,6 +25,16 @@ import { Figure } from "./Figure";
 import { FigureRow } from "./FigureRow";
 import { layerColor } from "./palette";
 import { FundLink } from "./paths";
+
+const rangeTerms: Record<ValueRange, { label: string; hint: string }> = {
+  "1m": terms.oneMonth,
+  "3m": terms.threeMonths,
+  ytd: terms.yearToDate,
+  "1y": terms.oneYear,
+  "2y": terms.twoYears,
+  "5y": terms.fiveYears,
+  all: terms.allHistory,
+};
 
 const WIDTH = 760;
 const HEIGHT = 280;
@@ -41,6 +52,8 @@ export type Props = {
   fundName?: string | null;
   fundLinks?: FundLink[];
   tickerSymbol?: string | null;
+  range?: ValueRange;
+  rangeHref?: (range: ValueRange) => string;
 };
 
 function dateLabel(date: string, showYear: boolean) {
@@ -71,9 +84,12 @@ export const ValueChart: React.FC<Props> = ({
   fundName = null,
   fundLinks = [],
   tickerSymbol = null,
+  range: rangeProp,
+  rangeHref,
 }) => {
   const theme = useTheme();
-  const [range, setRange] = useState<ValueRange>("1y");
+  const [chosen, setChosen] = useState<ValueRange>("1y");
+  const range = rangeProp ?? chosen;
   const [hovered, setHovered] = useState<HoveredBand | null>(null);
   const history = portfolioValuePoints(versions, range, today);
   const points =
@@ -97,8 +113,8 @@ export const ValueChart: React.FC<Props> = ({
       <Typography variant="body2" sx={{ flexGrow: 1 }}>
         {title}
       </Typography>
-      {(["1y", "all"] as const).map((choice) => {
-        const term = choice === "1y" ? terms.oneYear : terms.allHistory;
+      {VALUE_RANGES.map((choice) => {
+        const term = rangeTerms[choice];
         return (
           <Tooltip
             key={choice}
@@ -107,13 +123,25 @@ export const ValueChart: React.FC<Props> = ({
             enterTouchDelay={0}
             leaveTouchDelay={5000}
           >
-            <Button
-              size="small"
-              variant={range === choice ? "contained" : "outlined"}
-              onClick={() => setRange(choice)}
-            >
-              {term.label}
-            </Button>
+            {rangeHref ? (
+              <Button
+                component={RouterLink}
+                to={rangeHref(choice)}
+                replace
+                size="small"
+                variant={range === choice ? "contained" : "outlined"}
+              >
+                {term.label}
+              </Button>
+            ) : (
+              <Button
+                size="small"
+                variant={range === choice ? "contained" : "outlined"}
+                onClick={() => setChosen(choice)}
+              >
+                {term.label}
+              </Button>
+            )}
           </Tooltip>
         );
       })}
@@ -127,9 +155,9 @@ export const ValueChart: React.FC<Props> = ({
         <Typography variant="body2">
           {loading
             ? "Loading portfolio value…"
-            : range === "1y"
-              ? "No portfolio value in the last year."
-              : "No portfolio value recorded yet."}
+            : range === "all"
+              ? "No portfolio value recorded yet."
+              : "No portfolio value in this range."}
         </Typography>
       </Box>
     );

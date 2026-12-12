@@ -5,7 +5,8 @@ import dayjs from "dayjs";
 import { actions, selectors } from "features";
 import { Portfolio, PortfolioVersion } from "features/week/types";
 import { pageResults } from "components/week/format";
-import { fundDashboardPath } from "./paths";
+import { fundDashboardPath, withRange } from "./paths";
+import { useHoldingRange } from "./range";
 import { Crumb, HoldingPage, HoldingSummary, ScopeCharts } from "./scope";
 import {
   fundChoices,
@@ -69,10 +70,13 @@ export const TickerPage: React.FC = () => {
       ? activityEndpoint.data
       : null;
   const positions = tickerPositionValue(versions, fundId, symbol);
-  const crumbs: Crumb[] = [{ to: "/app", label: "Portfolios" }];
+  const { range, rangeHref } = useHoldingRange();
+  const crumbs: Crumb[] = [
+    { to: withRange("/app", range), label: "Portfolios" },
+  ];
   if (fundName) {
     crumbs.push({
-      to: fundDashboardPath(portfolioId, fundId),
+      to: withRange(fundDashboardPath(portfolioId, fundId), range),
       label: fundName,
     });
   }
@@ -114,6 +118,9 @@ export const TickerPage: React.FC = () => {
           fundName={symbol}
           tickerSymbol={symbol}
           allocation={false}
+          today={today}
+          range={range}
+          rangeHref={rangeHref}
         />
       }
     />

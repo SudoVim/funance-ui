@@ -6,7 +6,17 @@ import {
 } from "features/week/types";
 import { money, percent } from "components/week/format";
 
-export type ValueRange = "1y" | "all";
+export const VALUE_RANGES = [
+  "1m",
+  "3m",
+  "ytd",
+  "1y",
+  "2y",
+  "5y",
+  "all",
+] as const;
+
+export type ValueRange = (typeof VALUE_RANGES)[number];
 
 export type FundValue = {
   id: string;
@@ -153,10 +163,10 @@ export function portfolioValuePoints(
   const points = collapse(
     versions.flatMap((version) => snapshots(version, today)),
   );
-  if (range === "all") {
+  const start = windowStart(range, today);
+  if (!start) {
     return points;
   }
-  const start = dayjs(today).subtract(1, "year").format("YYYY-MM-DD");
   const inside = points.filter((point) => point.date >= start);
   const previous = points.filter((point) => point.date < start).at(-1);
   if (inside.length === 0) {
@@ -166,6 +176,41 @@ export function portfolioValuePoints(
     return inside;
   }
   return [{ ...previous, date: start }, ...inside];
+}
+
+function windowStart(range: ValueRange, today: string): string | null {
+  if (range === "all") {
+    return null;
+  }
+  const date = dayjs(today);
+  if (range === "1m") {
+    return date.subtract(1, "month").format("YYYY-MM-DD");
+  }
+  if (range === "3m") {
+    return date.subtract(3, "month").format("YYYY-MM-DD");
+  }
+  if (range === "ytd") {
+    return date.startOf("year").format("YYYY-MM-DD");
+  }
+  if (range === "1y") {
+    return date.subtract(1, "year").format("YYYY-MM-DD");
+  }
+  if (range === "2y") {
+    return date.subtract(2, "year").format("YYYY-MM-DD");
+  }
+  return date.subtract(5, "year").format("YYYY-MM-DD");
+}
+
+export function weeksInRange<T extends { date: string }>(
+  weeks: T[],
+  range: ValueRange,
+  today: string,
+): T[] {
+  const start = windowStart(range, today);
+  if (!start) {
+    return weeks;
+  }
+  return weeks.filter((week) => week.date.slice(0, 10) >= start);
 }
 
 export function fundSeries(points: ValuePoint[], fundId: string): ValuePoint[] {

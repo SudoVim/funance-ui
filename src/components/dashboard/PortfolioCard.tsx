@@ -14,7 +14,9 @@ import { money, pageResults, percent } from "components/week/format";
 import { performanceResult, weekHighlights } from "./summary";
 import { Figure } from "./Figure";
 import { fundChoices, portfolioValuePoints } from "./valueHistory";
-import { fundDashboardPath } from "./paths";
+import { fundDashboardPath, withRange } from "./paths";
+import { useHoldingRange } from "./range";
+import { weeksInRange } from "./valueHistory";
 import {
   FigureRow,
   HoldingSummary,
@@ -90,8 +92,12 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
     dispatch(actions.week.interest.request({ id: portfolio.id }));
   }, [dispatch, portfolio.id]);
 
-  const weeks = pageResults(weeksPage).filter(
-    (week) => week.portfolio === portfolio.id,
+  const today = dayjs().format("YYYY-MM-DD");
+  const { range, rangeHref } = useHoldingRange();
+  const weeks = weeksInRange(
+    pageResults(weeksPage).filter((week) => week.portfolio === portfolio.id),
+    range,
+    today,
   );
   const result = performanceResult(weeks);
   const highlights = weekHighlights(weeks);
@@ -105,7 +111,7 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
   const fundLinks = funds.map((fund) => ({
     id: fund.id,
     name: fund.name,
-    href: fundDashboardPath(portfolio.id, fund.id),
+    href: withRange(fundDashboardPath(portfolio.id, fund.id), range),
   }));
 
   const profitWord =
@@ -151,7 +157,10 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
       <ScopeCharts
         versions={versions}
         loading={versionsLoading}
+        today={today}
         links={fundLinks}
+        range={range}
+        rangeHref={rangeHref}
       />
       {highlights && (
         <FigureRow>

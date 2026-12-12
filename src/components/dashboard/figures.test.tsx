@@ -11,6 +11,12 @@ vi.mock("react-redux", () => ({
   useSelector: () => ({ isFilled: true, success: false }),
 }));
 
+vi.mock("react-router", () => ({
+  useSearchParams: () => [new URLSearchParams(), () => undefined],
+  useLocation: () => ({ pathname: "/app", search: "" }),
+  Link: ({ children }: { children?: React.ReactNode }) => children,
+}));
+
 function figureTerms(component: ReturnType<typeof shallow>) {
   const figures = component.find("Figure");
   const found: Array<{ label: string; hint: string }> = [];
