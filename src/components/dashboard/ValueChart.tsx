@@ -21,6 +21,7 @@ import {
   valueLayers,
 } from "./valueHistory";
 import { Figure } from "./Figure";
+import { FigureRow } from "./FigureRow";
 import { layerColor } from "./palette";
 import { FundLink } from "./paths";
 
@@ -225,7 +226,7 @@ export const ValueChart: React.FC<Props> = ({
     <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1.25 }}>
       {controls}
       {(change || high) && (
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+        <FigureRow>
           {change && (
             <Figure
               {...terms.valueChange}
@@ -252,7 +253,7 @@ export const ValueChart: React.FC<Props> = ({
               }
             />
           )}
-        </Box>
+        </FigureRow>
       )}
       {moves.length > 0 && (
         <Box

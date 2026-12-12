@@ -1,17 +1,12 @@
 import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link as RouterLink, useParams } from "react-router";
-import { Box, Typography } from "@mui/material";
+import { useParams } from "react-router";
 import dayjs from "dayjs";
 import { actions, selectors } from "features";
 import { Portfolio, PortfolioVersion } from "features/week/types";
-import { terms } from "components/terms";
-import { money, pageResults, percent } from "components/week/format";
-import { BasisFigures } from "./BasisFigures";
-import { Figure } from "./Figure";
-import { ActivityFigures } from "./FundPage";
+import { pageResults } from "components/week/format";
 import { fundDashboardPath } from "./paths";
-import { ValueChart } from "./ValueChart";
+import { Crumb, HoldingPage, HoldingSummary, ScopeCharts } from "./scope";
 import {
   fundChoices,
   portfolioValuePoints,
@@ -74,70 +69,53 @@ export const TickerPage: React.FC = () => {
       ? activityEndpoint.data
       : null;
   const positions = tickerPositionValue(versions, fundId, symbol);
+  const crumbs: Crumb[] = [{ to: "/app", label: "Portfolios" }];
+  if (fundName) {
+    crumbs.push({
+      to: fundDashboardPath(portfolioId, fundId),
+      label: fundName,
+    });
+  }
+  const status = !versionsPage.isFilled
+    ? "Loading ticker…"
+    : !fundName
+      ? "This fund is not in the portfolio."
+      : !known
+        ? "This ticker is not in the fund."
+        : null;
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1.5 }}>
-      <Box sx={{ display: "flex", columnGap: 2 }}>
-        <RouterLink to="/app">Portfolios</RouterLink>
-        {fundName && (
-          <RouterLink to={fundDashboardPath(portfolioId, fundId)}>
-            {fundName}
-          </RouterLink>
-        )}
-      </Box>
-      {portfolio && <Typography variant="h6">{portfolio.name}</Typography>}
-      {!versionsPage.isFilled ? (
-        <Typography>Loading ticker…</Typography>
-      ) : !fundName ? (
-        <Typography>This fund is not in the portfolio.</Typography>
-      ) : !known ? (
-        <Typography>This ticker is not in the fund.</Typography>
-      ) : (
-        <>
-          <Typography variant="h5">{symbol}</Typography>
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-            {positions != null && (
-              <Figure
-                {...terms.marketValue}
-                marker="positions"
-                value={money(positions)}
-              />
-            )}
-            <BasisFigures
-              value={positions}
-              basis={tickerCostBasis(versions, fundId, symbol)}
-            />
-            {interestEndpoint.isFilled && interestEndpoint.success && (
-              <Figure
-                {...terms.annualizedReturn}
-                marker="interest"
-                value={rate == null ? "—" : percent(rate)}
-                detail={
-                  rate == null ? "No shares held" : "Shares of this ticker"
-                }
-              />
-            )}
-            {activity && <ActivityFigures activity={activity} />}
-          </Box>
-          {interestEndpoint.isFilled && !interestEndpoint.success && (
-            <Typography variant="caption">
-              {terms.annualizedReturn.label} is unavailable.
-            </Typography>
-          )}
-          {activityEndpoint.isFilled && !activityEndpoint.success && (
-            <Typography variant="caption">
-              Ticker activity is unavailable.
-            </Typography>
-          )}
-          <ValueChart
-            versions={versions}
-            loading={!versionsPage.isFilled}
-            fundId={fundId}
-            fundName={symbol}
-            tickerSymbol={symbol}
-          />
-        </>
-      )}
-    </Box>
+    <HoldingPage
+      crumbs={crumbs}
+      portfolioName={portfolio?.name}
+      status={status}
+      title={symbol}
+      summary={
+        <HoldingSummary
+          value={positions}
+          basis={tickerCostBasis(versions, fundId, symbol)}
+          filled={interestEndpoint.isFilled}
+          success={interestEndpoint.isFilled && interestEndpoint.success}
+          rate={rate}
+          held="Shares of this ticker"
+          activity={activity}
+          activityError={
+            activityEndpoint.isFilled && !activityEndpoint.success
+              ? "Ticker activity is unavailable."
+              : null
+          }
+        />
+      }
+      charts={
+        <ScopeCharts
+          versions={versions}
+          loading={!versionsPage.isFilled}
+          fundId={fundId}
+          fundName={symbol}
+          tickerSymbol={symbol}
+          allocation={false}
+        />
+      }
+    />
   );
 };
