@@ -116,6 +116,21 @@ describe("current mix", () => {
     expect(growth?.to).toEqual(href);
     expect(growth?.["aria-label"]).toEqual("Growth");
     expect(cash?.component).toBeUndefined();
+    let growthLabel: Record<string, unknown> | undefined;
+    let cashLabel: Record<string, unknown> | undefined;
+    for (let index = 0; index < bars.length; index += 1) {
+      const props = bars.at(index).props();
+      if (props["data-mix-label"] === "g") {
+        growthLabel = props;
+      }
+      if (props["data-mix-label"] === "cash") {
+        cashLabel = props;
+      }
+    }
+    expect(growthLabel?.component).toBe(RouterLink);
+    expect(growthLabel?.to).toEqual(href);
+    expect(growthLabel?.sx.textDecoration).toEqual("none");
+    expect(cashLabel?.component).toBeUndefined();
   });
 
   it("shows the fund's tickers as shares of that fund", () => {
@@ -211,6 +226,20 @@ describe("current mix", () => {
     }
     expect(apple?.component).toBe(RouterLink);
     expect(apple?.to).toEqual(href);
+    let appleLabel: Record<string, unknown> | undefined;
+    let microsoftLabel: Record<string, unknown> | undefined;
+    for (let index = 0; index < slices.length; index += 1) {
+      const props = slices.at(index).props();
+      if (props["data-mix-label"] === "ticker:AAPL") {
+        appleLabel = props;
+      }
+      if (props["data-mix-label"] === "ticker:MSFT") {
+        microsoftLabel = props;
+      }
+    }
+    expect(appleLabel?.component).toBe(RouterLink);
+    expect(appleLabel?.to).toEqual(href);
+    expect(microsoftLabel?.component).toBeUndefined();
   });
 
   it("highlights the label for the slice under the pointer", () => {

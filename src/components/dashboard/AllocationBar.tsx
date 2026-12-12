@@ -85,28 +85,26 @@ export const AllocationBar: React.FC<Props> = ({
       </Box>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         {slices.map((slice) => {
+          const href = fundLinks.find((fund) => fund.id === slice.id)?.href;
           const color = layerColor(slice.id, slice.index);
-          return (
-            <Box
-              key={slice.id}
-              data-mix-label={slice.id}
-              data-selected={hovered === slice.id}
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                columnGap: 0.75,
-                px: 1,
-                py: 0.25,
-                borderRadius: 10,
-                bgcolor: alpha(color, hovered === slice.id ? 0.32 : 0.12),
-                outline:
-                  hovered === slice.id
-                    ? `2px solid ${color}`
-                    : "2px solid transparent",
-                opacity: hovered == null || hovered === slice.id ? 1 : 0.35,
-              }}
-              {...pointed(slice.id)}
-            >
+          const sx = {
+            display: "flex",
+            alignItems: "center",
+            columnGap: 0.75,
+            px: 1,
+            py: 0.25,
+            borderRadius: 10,
+            bgcolor: alpha(color, hovered === slice.id ? 0.32 : 0.12),
+            outline:
+              hovered === slice.id
+                ? `2px solid ${color}`
+                : "2px solid transparent",
+            opacity: hovered == null || hovered === slice.id ? 1 : 0.35,
+            textDecoration: "none",
+            color: "inherit",
+          };
+          const label = (
+            <>
               <Box
                 sx={{
                   width: 8,
@@ -119,6 +117,32 @@ export const AllocationBar: React.FC<Props> = ({
                 {slice.name}
               </Typography>
               <Typography variant="caption">{percent(slice.share)}</Typography>
+            </>
+          );
+          if (!href) {
+            return (
+              <Box
+                key={slice.id}
+                data-mix-label={slice.id}
+                data-selected={hovered === slice.id}
+                sx={sx}
+                {...pointed(slice.id)}
+              >
+                {label}
+              </Box>
+            );
+          }
+          return (
+            <Box
+              key={slice.id}
+              component={RouterLink}
+              to={href}
+              data-mix-label={slice.id}
+              data-selected={hovered === slice.id}
+              sx={sx}
+              {...pointed(slice.id)}
+            >
+              {label}
             </Box>
           );
         })}
