@@ -6,6 +6,10 @@ Read this file before a multi-step change. Update **Progress** when work lands o
 
 For non-obvious behavior, read `docs/patterns/` and only rely on notes with `status: verified`. Ask a human to verify a `proposed` note before a change depends on it.
 
+## Open issues
+
+At the start or the end of a session, check the open GitHub issues (`gh issue list`, or the GitHub API) and remind Michael of them. Briefly list each issue's number and title. Only remind him. Do not start work on an issue unless he asks.
+
 ## Refactors
 
 Minor and medium refactors are okay when they clean the project up. Do them. A cleanup can stand on its own; it does not need a feature request.
