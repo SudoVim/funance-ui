@@ -28,7 +28,9 @@ npm run check-format
 npm run build      # tsc --noEmit is not separate; build is tsc && vite build
 ```
 
-CI (`.github/workflows/validate-react.yml`) runs `npm ci`, `npm run check-format`, `npx vitest run`, and `npm run build` on Node 22.
+CI (`.github/workflows/validate-react.yml`) runs `npm ci`, `npm run check-format`, `npx vitest run`, and `npm run build` on Node 22. That build does not receive a deploy URL. The committed `.env` stays `http://localhost:8005/api/v1/`.
+
+`Dockerfile` is the static image. `docker build --build-arg VITE_API_URL=http://localhost:8005/api/v1/ .` requires that arg, and it has to end in `/`, because `pathToURL` concatenates onto it. Vite inlines it. The runtime image is unprivileged nginx on port 8080 and does not read the URL again.
 
 Vite's default port is 5173. On this machine 5173 is a different app, and this project is served at http://127.0.0.1:5174. Confirm which process owns the port before starting another server.
 
