@@ -141,6 +141,15 @@ describe("account activity files", () => {
         onRefresh={refresh}
       />,
     );
+    const cashFields = component.find("TextField");
+    expect(cashFields.at(0).props().label).toEqual("Core");
+    expect(cashFields.at(0).props().slotProps).toEqual({
+      htmlInput: { inputMode: "decimal" },
+    });
+    expect(cashFields.at(1).props().label).toEqual("Sweep");
+    expect(cashFields.at(1).props().slotProps).toEqual({
+      htmlInput: { inputMode: "decimal" },
+    });
     const labels = buttonLabels(component);
     expect(labels).toContain("Save and parse positions");
     expect(labels).not.toContain("Save cash");

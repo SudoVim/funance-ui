@@ -41,6 +41,10 @@ describe("Account tests", () => {
     mockSelector({ account });
     const component = shallow(<Account />);
     expect(component.text()).not.toEqual("");
+    expect(component.find("PageCrumbs").props().links).toEqual([
+      { to: "/app", label: "Portfolios" },
+      { to: "/app/accounts", label: "Accounts" },
+    ]);
     expect(component.find(RouterLink)).toHaveLength(1);
     expect(component.find(RouterLink).props().to).toEqual(
       "/app/accounts/account%25id/create_purchase",

@@ -68,6 +68,13 @@ describe("List tests", () => {
       payload: { page: undefined },
     });
   });
+  it("links back to the portfolios dashboard", () => {
+    mockSelector({});
+    const component = shallow(<List />);
+    expect(component.find("PageCrumbs").props().links).toEqual([
+      { to: "/app", label: "Portfolios" },
+    ]);
+  });
   it("renders the table and ensures proper functionality", () => {
     mockSelector({});
     const component = shallow(<List />);

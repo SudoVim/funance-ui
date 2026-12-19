@@ -157,6 +157,12 @@ describe("CreatePurchase tests", () => {
     const component = shallow(<CreatePurchase {...props} />);
 
     expect(component.find(Submit).props().disabled).toEqual(true);
+    expect(component.find(OutlinedInput).at(0).props().inputProps).toEqual({
+      inputMode: "decimal",
+    });
+    expect(component.find(OutlinedInput).at(1).props().inputProps).toEqual({
+      inputMode: "decimal",
+    });
 
     component
       .find(TextField)

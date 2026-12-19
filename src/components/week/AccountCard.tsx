@@ -238,6 +238,7 @@ export const AccountCard: React.FC<Props> = ({
           onChange={(event) =>
             setTotals({ ...totals, [row.id]: event.target.value })
           }
+          slotProps={{ htmlInput: { inputMode: "decimal" } }}
           sx={{ maxWidth: 280 }}
         />
       ))}
