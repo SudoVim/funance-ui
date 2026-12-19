@@ -31,6 +31,16 @@ export type Props<T> = {
   getRow: (result: T) => Row;
 };
 
+export const cellPaddingSx = {
+  px: { xs: 1, sm: 2 },
+  py: { xs: 0.75, sm: 2 },
+};
+
+const linkedCellSx = {
+  p: 0,
+  height: "1px",
+};
+
 export function Table<T>({ results, headers, getRow }: Props<T>) {
   const theme = useTheme();
 
@@ -44,19 +54,27 @@ export function Table<T>({ results, headers, getRow }: Props<T>) {
       const tableCells = headers.map(({ key: headerKey }) => {
         const cell = cells[headerKey] ?? undefined;
         if (!link) {
-          return <TableCell key={headerKey}>{cell}</TableCell>;
+          return (
+            <TableCell key={headerKey} sx={cellPaddingSx}>
+              {cell}
+            </TableCell>
+          );
         }
 
         return (
-          <TableCell key={headerKey}>
+          <TableCell key={headerKey} sx={linkedCellSx}>
             <RouterLink
               to={link}
               style={{
+                display: "block",
+                width: "100%",
+                height: "100%",
+                boxSizing: "border-box",
                 textDecoration: "none",
                 color: theme.palette.text.primary,
               }}
             >
-              {cell}
+              <Box sx={cellPaddingSx}>{cell}</Box>
             </RouterLink>
           </TableCell>
         );
@@ -64,7 +82,7 @@ export function Table<T>({ results, headers, getRow }: Props<T>) {
 
       return <TableRow key={key}>{tableCells}</TableRow>;
     },
-    [getRow, headers],
+    [getRow, headers, theme],
   );
 
   if (results.length === 0) {
@@ -77,7 +95,7 @@ export function Table<T>({ results, headers, getRow }: Props<T>) {
         <TableHead>
           <TableRow>
             {headers.map(({ key, name, hint }) => (
-              <TableCell key={key}>
+              <TableCell key={key} sx={cellPaddingSx}>
                 <Box sx={{ typography: "body2", fontWeight: "bold" }}>
                   {hint ? <TermLabel hint={hint}>{name}</TermLabel> : name}
                 </Box>
