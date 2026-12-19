@@ -15,13 +15,15 @@ vi.mock("react-redux", async (importOriginal) => {
   };
 });
 
-function mockSelector({ position }) {
+function mockSelector({ position, account }) {
   let iteration = -1;
   useSelector.mockImplementation(() => {
-    iteration = (iteration + 1) % 1;
+    iteration = (iteration + 1) % 2;
     switch (iteration) {
       case 0:
         return position;
+      case 1:
+        return account;
     }
   });
 }
@@ -40,9 +42,15 @@ describe("Position tests", () => {
     const position = {
       ticker: { symbol: "MSFT" },
     };
-    mockSelector({ position });
+    const account = { id: "account%id", name: "Account Name" };
+    mockSelector({ position, account });
     const component = shallow(<Position />);
     expect(component.text()).not.toEqual("");
+    expect(component.find("PageCrumbs").props().links).toEqual([
+      { to: "/app", label: "Portfolios" },
+      { to: "/app/accounts", label: "Accounts" },
+      { to: "/app/accounts/account%25id", label: "Account Name" },
+    ]);
     expect(component.find(Box)).toHaveLength(2);
     expect(component.find(Box).at(1).text()).toEqual("MSFT");
     expect(component.find("PurchaseTable")).toHaveLength(1);

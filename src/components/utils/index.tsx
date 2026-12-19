@@ -8,3 +8,4 @@ export {
 } from "./forms";
 export { Table, PaginatedTable } from "./tables";
 export { SimpleMenu } from "./menu";
+export { PageCrumbs } from "./links";

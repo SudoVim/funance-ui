@@ -32,6 +32,7 @@ export const AdornedField: React.FC<Props> = ({
         }
         label={label}
         value={value}
+        inputProps={{ inputMode: "decimal" }}
         onChange={(e) => onChange(e.target.value)}
       />
     </FormControl>

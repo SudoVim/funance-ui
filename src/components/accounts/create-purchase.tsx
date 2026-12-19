@@ -118,6 +118,7 @@ export const CreatePurchase: React.FC<Props> = ({}) => {
                 <InputAdornment position="start">#</InputAdornment>
               }
               label="Quantity"
+              inputProps={{ inputMode: "decimal" }}
               onChange={(e) => setQuantity(parseFloat(e.target.value))}
             />
           </FormControl>
@@ -129,6 +130,7 @@ export const CreatePurchase: React.FC<Props> = ({}) => {
                 <InputAdornment position="start">$</InputAdornment>
               }
               label="Price"
+              inputProps={{ inputMode: "decimal" }}
               onChange={(e) => setPrice(parseFloat(e.target.value))}
             />
           </FormControl>

@@ -1,7 +1,7 @@
 import React, { useEffect, useCallback, useMemo } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { actions, selectors } from "features";
-import { PaginatedTable, SimpleMenu } from "components/utils";
+import { PaginatedTable, PageCrumbs, SimpleMenu } from "components/utils";
 import { PaginatedEndpointRequest } from "features/api/endpoint";
 import { HoldingAccount } from "features/holdings/types";
 import { endpoints } from "features";
@@ -63,6 +63,7 @@ export const List: React.FC<Props> = ({ page }: Props) => {
         rowGap: 2,
       }}
     >
+      <PageCrumbs links={[{ to: "/app", label: "Portfolios" }]} />
       <SimpleMenu items={MENU_ITEMS} />
       <PaginatedTable<PaginatedEndpointRequest, HoldingAccount>
         page={page}
