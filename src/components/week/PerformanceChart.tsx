@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { Box, Button, Tooltip, Typography, useTheme } from "@mui/material";
 import dayjs from "dayjs";
 import { WeeklyResult } from "features/week/types";
@@ -9,14 +9,29 @@ import { money, percent } from "./format";
 export type Props = {
   weeks: WeeklyResult[];
   loading?: boolean;
+  width?: number;
 };
 
-const WIDTH = 760;
-const HEIGHT = 300;
+const DESKTOP_WIDTH = 760;
+const DESKTOP_HEIGHT = 300;
+const NARROW_HEIGHT = 280;
 const PAD_TOP = 16;
 const PAD_BOTTOM = 44;
-const PAD_LEFT = 88;
+const DESKTOP_PAD_LEFT = 88;
+const NARROW_PAD_LEFT = 56;
 const AVERAGE_WEEKS = 4;
+const FALLBACK_WIDTH = DESKTOP_WIDTH;
+
+export type ChartFrame = {
+  width: number;
+  height: number;
+  padLeft: number;
+  padRight: number;
+  fontSize: number;
+  compact: boolean;
+  maxLabels: number;
+  pixelHeight: boolean;
+};
 
 function amount(value: string | null): number | null {
   if (value == null || value === "") {
@@ -119,11 +134,11 @@ function overlayLines(
   return lines.join("\n");
 }
 
-function labelIndexes(count: number) {
-  if (count <= 6) {
+function labelIndexes(count: number, maxLabels: number) {
+  if (count <= maxLabels) {
     return Array.from({ length: count }, (_, index) => index);
   }
-  const step = Math.ceil(count / 6);
+  const step = Math.ceil(count / maxLabels);
   const indexes: number[] = [];
   for (let index = 0; index < count; index += step) {
     indexes.push(index);
@@ -134,7 +149,96 @@ function labelIndexes(count: number) {
   return indexes;
 }
 
-export const PerformanceChart: React.FC<Props> = ({ weeks, loading }) => {
+export function compactMoney(value: number) {
+  const abs = Math.abs(value);
+  const sign = value < 0 ? "-" : "";
+  if (abs >= 1_000_000) {
+    const scaled = abs / 1_000_000;
+    return `${sign}$${scaled >= 10 ? scaled.toFixed(0) : scaled.toFixed(1)}M`;
+  }
+  if (abs >= 1000) {
+    const scaled = abs / 1000;
+    return `${sign}$${scaled >= 10 ? scaled.toFixed(0) : scaled.toFixed(1)}k`;
+  }
+  if (abs >= 10 || Number.isInteger(value)) {
+    return `${sign}$${Math.round(abs)}`;
+  }
+  return money(value);
+}
+
+export function chartFrame(
+  containerWidth: number,
+  showInterest: boolean,
+): ChartFrame {
+  const measured = containerWidth > 0 ? containerWidth : FALLBACK_WIDTH;
+  if (measured >= DESKTOP_WIDTH) {
+    return {
+      width: DESKTOP_WIDTH,
+      height: DESKTOP_HEIGHT,
+      padLeft: DESKTOP_PAD_LEFT,
+      padRight: showInterest ? 84 : 16,
+      fontSize: 12,
+      compact: false,
+      maxLabels: 6,
+      pixelHeight: false,
+    };
+  }
+  const plotGuess = measured - NARROW_PAD_LEFT - (showInterest ? 60 : 12);
+  return {
+    width: measured,
+    height: NARROW_HEIGHT,
+    padLeft: NARROW_PAD_LEFT,
+    padRight: showInterest ? 60 : 12,
+    fontSize: 12,
+    compact: true,
+    maxLabels: plotGuess < 280 ? 3 : plotGuess < 420 ? 4 : 6,
+    pixelHeight: true,
+  };
+}
+
+function readContainerWidth(node: HTMLElement | null) {
+  if (!node) {
+    return 0;
+  }
+  return node.getBoundingClientRect().width;
+}
+
+function useContainerWidth(
+  ref: React.RefObject<HTMLDivElement | null>,
+  override: number | undefined,
+  active: boolean,
+) {
+  const [measured, setMeasured] = useState(FALLBACK_WIDTH);
+  useLayoutEffect(() => {
+    if (override != null || !active) {
+      return;
+    }
+    const node = ref.current;
+    const update = () => {
+      const next = readContainerWidth(ref.current);
+      if (next > 0) {
+        setMeasured(next);
+      }
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", update);
+      return () => window.removeEventListener("resize", update);
+    }
+    const observer = new ResizeObserver(update);
+    if (node) {
+      observer.observe(node);
+    }
+    return () => observer.disconnect();
+  }, [active, override, ref]);
+  return override != null && override > 0 ? override : measured;
+}
+
+export const PerformanceChart: React.FC<Props> = ({
+  weeks,
+  loading,
+  width,
+}) => {
   const theme = useTheme();
   const retained = useRef(weeks);
   if (weeks.length > 0) {
@@ -144,6 +248,9 @@ export const PerformanceChart: React.FC<Props> = ({ weeks, loading }) => {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [showAverage, setShowAverage] = useState(true);
   const [showInterest, setShowInterest] = useState(false);
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const hasSeries = shown.some((week) => amount(week.total_profit) != null);
+  const containerWidth = useContainerWidth(frameRef, width, hasSeries);
 
   const series = shown
     .map((week) => ({
@@ -171,6 +278,10 @@ export const PerformanceChart: React.FC<Props> = ({ weeks, loading }) => {
     return <Typography variant="body2">{message}</Typography>;
   }
 
+  const frame = chartFrame(containerWidth, showInterest);
+  const WIDTH = frame.width;
+  const HEIGHT = frame.height;
+  const PAD_LEFT = frame.padLeft;
   const profits = series.map((point) => point.profit);
   const interests = series.map((point) => point.interest);
   const profitAverage = rollingAverage(profits, AVERAGE_WEEKS);
@@ -189,7 +300,7 @@ export const PerformanceChart: React.FC<Props> = ({ weeks, loading }) => {
       : []),
     0,
   ];
-  const padRight = showInterest ? 84 : 16;
+  const padRight = frame.padRight;
   const plotWidth = WIDTH - PAD_LEFT - padRight;
   const plotHeight = HEIGHT - PAD_TOP - PAD_BOTTOM;
   const dollar = axisScale(profitSpread, plotHeight);
@@ -210,16 +321,23 @@ export const PerformanceChart: React.FC<Props> = ({ weeks, loading }) => {
       : [];
   const hoveredIndex = series.findIndex((point) => point.week.id === hoveredId);
   const hovered = hoveredIndex >= 0 ? series[hoveredIndex] : undefined;
-  const labeled = labelIndexes(series.length);
+  const labeled = labelIndexes(series.length, frame.maxLabels);
   const first = series[0].week.date;
   const last = series[series.length - 1].week.date;
   const hoveredCenter = hovered ? PAD_LEFT + slot * hoveredIndex + slot / 2 : 0;
   const hoveredTop = hovered ? dollar.yFor(Math.max(hovered.profit, 0)) : 0;
   const hoveredBottom = hovered ? dollar.yFor(Math.min(hovered.profit, 0)) : 0;
   const placeBelow = hoveredTop < HEIGHT * 0.28;
+  const edge = Math.min(150, WIDTH * 0.32);
   const translateX =
-    hoveredCenter < 150 ? "0" : hoveredCenter > WIDTH - 150 ? "-100%" : "-50%";
+    hoveredCenter < edge
+      ? "0"
+      : hoveredCenter > WIDTH - edge
+        ? "-100%"
+        : "-50%";
   const translateY = placeBelow ? "8px" : "calc(-100% - 8px)";
+  const axisMoney = (value: number) =>
+    frame.compact ? compactMoney(value) : money(value);
 
   return (
     <Box>
@@ -266,13 +384,17 @@ export const PerformanceChart: React.FC<Props> = ({ weeks, loading }) => {
           </Button>
         </Tooltip>
       </Box>
-      <Box sx={{ position: "relative" }}>
+      <Box ref={frameRef} sx={{ position: "relative" }}>
         <Box
           component="svg"
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           role="img"
           aria-label={`${terms.weeklyRealizedProfit.label} from ${weekLabel(first, true)} to ${weekLabel(last, true)}. Latest realized profit ${money(series[series.length - 1].profit)}.`}
-          sx={{ width: "100%", height: "auto", display: "block" }}
+          sx={{
+            width: "100%",
+            height: frame.pixelHeight ? `${HEIGHT}px` : "auto",
+            display: "block",
+          }}
         >
           {dollar.ticks.map((tick) => (
             <text
@@ -282,9 +404,9 @@ export const PerformanceChart: React.FC<Props> = ({ weeks, loading }) => {
               textAnchor="end"
               dominantBaseline="middle"
               fill={theme.palette.text.secondary}
-              fontSize="12"
+              fontSize={frame.fontSize}
             >
-              {money(tick)}
+              {axisMoney(tick)}
             </text>
           ))}
           {showInterest &&
@@ -296,7 +418,7 @@ export const PerformanceChart: React.FC<Props> = ({ weeks, loading }) => {
                 textAnchor="start"
                 dominantBaseline="middle"
                 fill={theme.palette.info.main}
-                fontSize="12"
+                fontSize={frame.fontSize}
               >
                 {percent(tick)}
               </text>
@@ -399,8 +521,10 @@ export const PerformanceChart: React.FC<Props> = ({ weeks, loading }) => {
           {labeled.map((index) => {
             const date = series[index].week.date;
             const showYear =
-              index === 0 ||
-              dayjs(date).year() !== dayjs(series[index - 1].week.date).year();
+              !frame.compact &&
+              (index === 0 ||
+                dayjs(date).year() !==
+                  dayjs(series[index - 1].week.date).year());
             return (
               <text
                 key={date}
@@ -408,7 +532,7 @@ export const PerformanceChart: React.FC<Props> = ({ weeks, loading }) => {
                 y={HEIGHT - 14}
                 textAnchor="middle"
                 fill={theme.palette.text.secondary}
-                fontSize="12"
+                fontSize={frame.fontSize}
               >
                 {weekLabel(date, showYear)}
               </text>
