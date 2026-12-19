@@ -1,6 +1,7 @@
 import React from "react";
 import { describe, it, expect } from "vitest";
 import { shallow } from "test/shallow";
+import { tapTargetSx } from "components/utils/tapTarget";
 import { StepLinks, WizardNav, WizardStep } from "./WizardNav";
 
 const steps: WizardStep[] = [
@@ -36,6 +37,8 @@ describe("week wizard navigation", () => {
     const links = shallow(<StepLinks steps={steps} activeId="performance" />);
     expect(linkLabel(links, "Prev")?.props().to).toEqual("/app/week/accounts");
     expect(linkLabel(links, "Next")?.props().to).toEqual("/app/week/version");
+    expect(linkLabel(links, "Prev")?.props().sx).toEqual(tapTargetSx);
+    expect(linkLabel(links, "Next")?.props().sx).toEqual(tapTargetSx);
   });
 
   it("hides Prev on the first step and Next on the last", () => {

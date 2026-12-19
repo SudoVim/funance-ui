@@ -67,6 +67,9 @@ describe("Create tests", () => {
     expect(component.find(Submit).props()).toHaveProperty("disabled", true);
 
     expect(component.find(TextField)).toHaveLength(1);
+    expect(component.find(TextField).props().sx).toEqual({
+      width: { xs: "100%", sm: "auto" },
+    });
     component
       .find(TextField)
       .props()

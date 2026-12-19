@@ -42,6 +42,10 @@ describe("Fund tests", () => {
     mockSelector({ fund });
     const component = shallow(<Fund {...props} />);
     expect(component.text()).not.toEqual("");
+    expect(component.find("PageCrumbs").props().links).toEqual([
+      { to: "/app", label: "Portfolios" },
+      { to: "/app/funds", label: "Funds" },
+    ]);
     expect(component.find(Box)).toHaveLength(2);
     expect(component.find(Box).at(1).text()).toEqual("fund-name");
   });

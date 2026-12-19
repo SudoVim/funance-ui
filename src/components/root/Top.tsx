@@ -29,7 +29,7 @@ export const Top: React.FC<Props> = () => {
           boxSizing: "border-box",
           display: "flex",
           justifyContent: "center",
-          px: { xs: 2, md: 4 },
+          px: { xs: 1, sm: 2, md: 4 },
           py: { xs: 2, md: 4 },
         }}
       >
@@ -40,7 +40,8 @@ export const Top: React.FC<Props> = () => {
             maxWidth: PAGE_MAX_WIDTH,
             alignSelf: "flex-start",
             boxSizing: "border-box",
-            p: { xs: 2, md: 3 },
+            px: { xs: 1, sm: 2, md: 3 },
+            py: { xs: 2, md: 3 },
             borderRadius: 2,
             border: `1px solid ${theme.palette.divider}`,
             background: theme.palette.background.paper,

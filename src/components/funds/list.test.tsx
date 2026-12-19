@@ -86,6 +86,13 @@ describe("List tests", () => {
       },
     });
   });
+  it("links back to the portfolios dashboard", () => {
+    mockSelector({});
+    const component = shallow(<List {...props} />);
+    expect(component.find("PageCrumbs").props().links).toEqual([
+      { to: "/app", label: "Portfolios" },
+    ]);
+  });
   it("renders the paginated table", () => {
     const endpoint = {};
     mockSelector({ endpoint });

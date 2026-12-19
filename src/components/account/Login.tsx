@@ -44,42 +44,46 @@ export const Login: React.FC<Props> = () => {
         justifyContent: "center",
         alignItems: "center",
         background: theme.palette.background.paper,
-        border: "1px solid grey",
-        borderRadius: "10px",
+        border: { xs: "none", sm: "1px solid grey" },
+        borderRadius: { xs: 0, sm: "10px" },
       }}
     >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          dispatch(
-            actions.account.login.request({
-              username,
-              password,
-            }),
-          );
-        }}
-      >
-        <FormGrid>
-          <Typography variant="h3" color={theme.palette.text.primary}>
-            Login!
-          </Typography>
-          <TextField
-            id="outlined-basic"
-            label="Username"
-            variant="outlined"
-            onChange={(e) => setUsername(e.target.value)}
-            autoFocus
-          />
-          <TextField
-            id="outlined-basic"
-            label="Password"
-            type="password"
-            variant="outlined"
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <Submit disabled={loginDisabled} text="Login" />
-        </FormGrid>
-      </form>
+      <Box sx={{ width: { xs: "100%", sm: "auto" } }}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            dispatch(
+              actions.account.login.request({
+                username,
+                password,
+              }),
+            );
+          }}
+        >
+          <FormGrid>
+            <Typography variant="h3" color={theme.palette.text.primary}>
+              Login!
+            </Typography>
+            <TextField
+              id="outlined-basic"
+              label="Username"
+              variant="outlined"
+              onChange={(e) => setUsername(e.target.value)}
+              autoFocus
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            />
+            <TextField
+              id="outlined-basic"
+              label="Password"
+              type="password"
+              variant="outlined"
+              onChange={(e) => setPassword(e.target.value)}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            />
+            <Submit disabled={loginDisabled} text="Login" />
+          </FormGrid>
+        </form>
+      </Box>
       <EndpointAlert
         endpoint={loginState}
         successMessage="Successfully logged in!"

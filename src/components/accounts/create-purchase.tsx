@@ -118,6 +118,7 @@ export const CreatePurchase: React.FC<Props> = ({}) => {
                 <InputAdornment position="start">#</InputAdornment>
               }
               label="Quantity"
+              inputProps={{ inputMode: "decimal" }}
               onChange={(e) => setQuantity(parseFloat(e.target.value))}
             />
           </FormControl>
@@ -129,6 +130,7 @@ export const CreatePurchase: React.FC<Props> = ({}) => {
                 <InputAdornment position="start">$</InputAdornment>
               }
               label="Price"
+              inputProps={{ inputMode: "decimal" }}
               onChange={(e) => setPrice(parseFloat(e.target.value))}
             />
           </FormControl>
@@ -141,7 +143,7 @@ export const CreatePurchase: React.FC<Props> = ({}) => {
           <Submit text="Create" disabled={createDisabled} />
         </FormGrid>
       </form>
-      <EndpointAlert endpoint={endpoint} successMessage="Account created!" />
+      <EndpointAlert endpoint={endpoint} successMessage="Purchase created!" />
     </Box>
   );
 };

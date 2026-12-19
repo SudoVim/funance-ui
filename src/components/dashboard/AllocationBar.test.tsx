@@ -266,4 +266,69 @@ describe("current mix", () => {
     }
     expect(selected).toEqual({ g: true, i: false, cash: false });
   });
+
+  it("uses a taller mix bar on a narrow screen", () => {
+    const component = shallow(
+      <AllocationBar versions={versions} today="2026-06-01" />,
+    );
+    const bars = component.find("Box");
+    let mixBar: Record<string, unknown> | undefined;
+    let growthLabel: { sx?: { minHeight?: unknown; py?: unknown } } | undefined;
+    for (let index = 0; index < bars.length; index += 1) {
+      const props = bars.at(index).props();
+      if (props["data-mix-bar"] === "") {
+        mixBar = props;
+      }
+      if (props["data-mix-label"] === "g") {
+        growthLabel = props;
+      }
+    }
+    expect(mixBar?.sx).toEqual({
+      display: "flex",
+      height: { xs: 44, sm: 18 },
+      gap: 0.5,
+    });
+    expect(growthLabel?.sx?.minHeight).toEqual({ xs: 44, sm: 0 });
+    expect(growthLabel?.sx?.py).toEqual({ xs: 1, sm: 0.25 });
+  });
+
+  it("highlights the slice under a tap", () => {
+    const component = shallow(
+      <AllocationBar versions={versions} today="2026-06-01" />,
+    );
+    const bars = component.find("Box");
+    for (let index = 0; index < bars.length; index += 1) {
+      const props = bars.at(index).props();
+      if (props["data-mix"] === "g") {
+        props.onPointerDown({ pointerType: "touch" });
+      }
+    }
+    const labels = component.find("Box");
+    const selected: Record<string, boolean> = {};
+    for (let index = 0; index < labels.length; index += 1) {
+      const props = labels.at(index).props();
+      const id = props["data-mix-label"];
+      if (typeof id === "string") {
+        selected[id] = props["data-selected"];
+      }
+    }
+    expect(selected).toEqual({ g: true, i: false, cash: false });
+    const growth = component.find("Box");
+    for (let index = 0; index < growth.length; index += 1) {
+      const props = growth.at(index).props();
+      if (props["data-mix"] === "g") {
+        props.onMouseLeave();
+      }
+    }
+    const afterLeave = component.find("Box");
+    const stillSelected: Record<string, boolean> = {};
+    for (let index = 0; index < afterLeave.length; index += 1) {
+      const props = afterLeave.at(index).props();
+      const id = props["data-mix-label"];
+      if (typeof id === "string") {
+        stillSelected[id] = props["data-selected"];
+      }
+    }
+    expect(stillSelected).toEqual({ g: true, i: false, cash: false });
+  });
 });

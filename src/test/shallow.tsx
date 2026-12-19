@@ -376,7 +376,17 @@ function eventProps<T extends object>(props: T): T {
 }
 
 class ShallowWrapper {
-  constructor(private readonly getNodes: () => ReactNode[]) {}
+  constructor(
+    private readonly getNodes: () => ReactNode[],
+    private readonly updateElement?: (element: ReactElement) => void,
+  ) {}
+
+  update(element: ReactElement) {
+    if (!this.updateElement) {
+      throw new Error("Only the root shallow wrapper can be updated");
+    }
+    this.updateElement(element);
+  }
 
   get length(): number {
     return this.getNodes().length;
@@ -452,9 +462,14 @@ export function shallow(element: ReactElement): ShallowWrapper {
   };
   renderer.rerender = () => commit(renderer);
   commit(renderer);
-  return new ShallowWrapper(() =>
-    renderer.output == null || renderer.output === false
-      ? []
-      : [renderer.output],
+  return new ShallowWrapper(
+    () =>
+      renderer.output == null || renderer.output === false
+        ? []
+        : [renderer.output],
+    (next) => {
+      renderer.element = next;
+      commit(renderer);
+    },
   );
 }

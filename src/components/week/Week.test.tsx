@@ -94,6 +94,11 @@ describe("This week wizard", () => {
     expect(panelActive(component, 1)).toEqual(false);
     expect(panelActive(component, 2)).toEqual(false);
     expect(component.find("AccountCard").length).toEqual(1);
+    expect(component.find("TextField").at(0).props().sx).toEqual({
+      minWidth: 0,
+      width: { xs: "100%", sm: 240 },
+      maxWidth: { xs: "100%", sm: 360 },
+    });
     expect(component.find("PerformanceChart").length).toEqual(1);
     expect(component.find("FundAdjustments").length).toEqual(0);
     expect(navigate).not.toHaveBeenCalled();
@@ -108,6 +113,13 @@ describe("This week wizard", () => {
     expect(panelActive(component, 2)).toEqual(true);
     expect(panelActive(component, 0)).toEqual(false);
     expect(component.find("AccountCard").length).toEqual(1);
+    const versionField = component.find("TextField").at(1).props();
+    expect(versionField.label).toEqual("Version");
+    expect(versionField.sx).toEqual({
+      minWidth: 0,
+      width: { xs: "100%", sm: 280 },
+      maxWidth: "100%",
+    });
   });
 
   it("returns to the accounts url when the portfolio changes", () => {

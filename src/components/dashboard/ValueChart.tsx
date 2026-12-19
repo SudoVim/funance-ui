@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router";
 import { Box, Button, Tooltip, Typography, useTheme } from "@mui/material";
 import dayjs from "dayjs";
@@ -43,6 +43,22 @@ const PAD_BOTTOM = 36;
 const PAD_LEFT = 108;
 const PAD_RIGHT = 16;
 const BAND_HALF = 18;
+const NARROW_PAD_BOTTOM = 32;
+const NARROW_PAD_LEFT = 48;
+const NARROW_PAD_RIGHT = 8;
+const MIN_CHART_WIDTH = 240;
+
+export type ChartFrame = {
+  width: number;
+  height: number;
+  padTop: number;
+  padBottom: number;
+  padLeft: number;
+  padRight: number;
+  compact: boolean;
+  fontSize: number;
+  labelGap: number;
+};
 
 export type Props = {
   versions: PortfolioVersion[];
@@ -54,6 +70,7 @@ export type Props = {
   tickerSymbol?: string | null;
   range?: ValueRange;
   rangeHref?: (range: ValueRange) => string;
+  width?: number;
 };
 
 function dateLabel(date: string, showYear: boolean) {
@@ -76,6 +93,67 @@ function areaPath(points: BandPoint[]) {
   return `${top} ${bottom} Z`;
 }
 
+function shortAmount(amount: number): string {
+  if (amount >= 100) {
+    return String(Math.round(amount));
+  }
+  const fixed = amount.toFixed(1);
+  return fixed.endsWith(".0") ? fixed.slice(0, -2) : fixed;
+}
+
+export function axisMoney(value: number, compact: boolean): string {
+  if (!compact) {
+    return money(value);
+  }
+  const abs = Math.abs(value);
+  const sign = value < 0 ? "-" : "";
+  if (abs >= 1_000_000) {
+    return `${sign}$${shortAmount(abs / 1_000_000)}M`;
+  }
+  if (abs >= 1_000) {
+    return `${sign}$${shortAmount(abs / 1_000)}k`;
+  }
+  if (abs === 0) {
+    return "$0";
+  }
+  return `${sign}$${Math.round(abs)}`;
+}
+
+export function chartFrame(containerWidth: number): ChartFrame {
+  const measured = containerWidth > 0 ? containerWidth : WIDTH;
+  if (measured >= WIDTH) {
+    return {
+      width: WIDTH,
+      height: HEIGHT,
+      padTop: PAD_TOP,
+      padBottom: PAD_BOTTOM,
+      padLeft: PAD_LEFT,
+      padRight: PAD_RIGHT,
+      compact: false,
+      fontSize: 12,
+      labelGap: 88,
+    };
+  }
+  return {
+    width: Math.max(measured, MIN_CHART_WIDTH),
+    height: HEIGHT,
+    padTop: PAD_TOP,
+    padBottom: NARROW_PAD_BOTTOM,
+    padLeft: NARROW_PAD_LEFT,
+    padRight: NARROW_PAD_RIGHT,
+    compact: true,
+    fontSize: 12,
+    labelGap: 72,
+  };
+}
+
+function readWidth(node: HTMLElement | null): number {
+  if (!node) {
+    return 0;
+  }
+  return node.getBoundingClientRect().width || node.clientWidth || 0;
+}
+
 export const ValueChart: React.FC<Props> = ({
   versions,
   loading,
@@ -86,11 +164,17 @@ export const ValueChart: React.FC<Props> = ({
   tickerSymbol = null,
   range: rangeProp,
   rangeHref,
+  width: widthProp,
 }) => {
   const theme = useTheme();
   const [chosen, setChosen] = useState<ValueRange>("1y");
   const range = rangeProp ?? chosen;
   const [hovered, setHovered] = useState<HoveredBand | null>(null);
+  const [measuredWidth, setMeasuredWidth] = useState(WIDTH);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const pinned = useRef(false);
+  const linkArm = useRef<string | null>(null);
+  const blockLinkClick = useRef(false);
   const history = portfolioValuePoints(versions, range, today);
   const points =
     fundId && tickerSymbol
@@ -99,6 +183,48 @@ export const ValueChart: React.FC<Props> = ({
         ? fundSeries(history, fundId)
         : history;
   const title = tickerSymbol || fundName || "Portfolio value";
+  const hasPoints = points.length > 0;
+
+  useLayoutEffect(() => {
+    if (widthProp != null || !hasPoints) {
+      return;
+    }
+    const node = containerRef.current;
+    if (!node) {
+      return;
+    }
+    const update = () => {
+      const next = readWidth(node);
+      if (next > 0) {
+        setMeasuredWidth(next);
+      }
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", update);
+      return () => window.removeEventListener("resize", update);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasPoints, widthProp]);
+
+  useEffect(() => {
+    if (!hovered) {
+      return;
+    }
+    const dismiss = (event: PointerEvent) => {
+      const node = containerRef.current;
+      if (node && event.target instanceof Node && node.contains(event.target)) {
+        return;
+      }
+      pinned.current = false;
+      linkArm.current = null;
+      setHovered(null);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [hovered]);
 
   const controls = (
     <Box
@@ -148,7 +274,7 @@ export const ValueChart: React.FC<Props> = ({
     </Box>
   );
 
-  if (points.length === 0) {
+  if (!hasPoints) {
     return (
       <Box>
         {controls}
@@ -163,6 +289,7 @@ export const ValueChart: React.FC<Props> = ({
     );
   }
 
+  const frame = chartFrame(widthProp ?? measuredWidth);
   const series = valueLayers(points).map((layer, index) => ({
     ...layer,
     color: layerColor(layer.id, index),
@@ -170,19 +297,21 @@ export const ValueChart: React.FC<Props> = ({
   const peak = Math.max(...points.map((point) => point.total), 0);
   const yMax = peak === 0 ? 1 : peak * 1.08;
   const yMin = 0;
-  const plotWidth = WIDTH - PAD_LEFT - PAD_RIGHT;
-  const plotHeight = HEIGHT - PAD_TOP - PAD_BOTTOM;
+  const plotWidth = frame.width - frame.padLeft - frame.padRight;
+  const plotHeight = frame.height - frame.padTop - frame.padBottom;
   const firstTime = dayjs(points[0].date).valueOf();
   const lastTime = dayjs(points[points.length - 1].date).valueOf();
   const xFor = (date: string) => {
     if (points.length === 1 || firstTime === lastTime) {
-      return PAD_LEFT + plotWidth / 2;
+      return frame.padLeft + plotWidth / 2;
     }
     const time = dayjs(date).valueOf();
-    return PAD_LEFT + ((time - firstTime) / (lastTime - firstTime)) * plotWidth;
+    return (
+      frame.padLeft + ((time - firstTime) / (lastTime - firstTime)) * plotWidth
+    );
   };
   const yFor = (value: number) =>
-    PAD_TOP + ((yMax - value) / (yMax - yMin)) * plotHeight;
+    frame.padTop + ((yMax - value) / (yMax - yMin)) * plotHeight;
   const bands = series.map((item) => {
     let baseline = points.map(() => 0);
     for (const layer of series) {
@@ -231,8 +360,15 @@ export const ValueChart: React.FC<Props> = ({
       : change?.direction === "down"
         ? "Down"
         : "Flat";
-  const onPlotMove = (event: React.MouseEvent<Element>) => {
-    const svg = (event.currentTarget as SVGElement).ownerSVGElement;
+  const inspectAt = (event: {
+    clientX: number;
+    clientY: number;
+    currentTarget: EventTarget | null;
+  }) => {
+    const target = event.currentTarget as SVGElement | null;
+    const svg =
+      target?.ownerSVGElement ??
+      (target instanceof SVGSVGElement ? target : null);
     if (!svg) {
       return;
     }
@@ -240,8 +376,8 @@ export const ValueChart: React.FC<Props> = ({
     if (bounds.width === 0 || bounds.height === 0) {
       return;
     }
-    const x = ((event.clientX - bounds.left) / bounds.width) * WIDTH;
-    const y = ((event.clientY - bounds.top) / bounds.height) * HEIGHT;
+    const x = ((event.clientX - bounds.left) / bounds.width) * frame.width;
+    const y = ((event.clientY - bounds.top) / bounds.height) * frame.height;
     setHovered(
       bandAt(
         bands.map((item) => ({ id: item.id, points: item.points })),
@@ -249,6 +385,53 @@ export const ValueChart: React.FC<Props> = ({
       ),
     );
   };
+  const onPlotMove = (event: React.MouseEvent<Element>) => {
+    inspectAt(event);
+  };
+  const onPlotPointerDown = (event: React.PointerEvent<Element>) => {
+    if (event.pointerType !== "mouse") {
+      pinned.current = true;
+    }
+    inspectAt(event);
+  };
+  const onPlotPointerMove = (event: React.PointerEvent<Element>) => {
+    if (event.pointerType === "mouse") {
+      return;
+    }
+    pinned.current = true;
+    inspectAt(event);
+  };
+  const onChartLeave = () => {
+    if (pinned.current) {
+      return;
+    }
+    setHovered(null);
+  };
+  const onLinkedPointerDown = (
+    event: React.PointerEvent<Element>,
+    id: string,
+  ) => {
+    onPlotPointerDown(event);
+    if (event.pointerType === "mouse") {
+      return;
+    }
+    if (linkArm.current === id) {
+      blockLinkClick.current = false;
+      linkArm.current = null;
+      return;
+    }
+    blockLinkClick.current = true;
+    linkArm.current = id;
+  };
+  const onLinkedClick = (event: React.MouseEvent<Element>) => {
+    if (!blockLinkClick.current) {
+      return;
+    }
+    event.preventDefault();
+    blockLinkClick.current = false;
+  };
+  const overlayBelow = hovered != null && hovered.y < frame.height * 0.32;
+  const overlayEdge = Math.min(120, frame.width * 0.34);
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1.25 }}>
@@ -366,36 +549,45 @@ export const ValueChart: React.FC<Props> = ({
           </Box>
         ))}
       </Box>
-      <Box sx={{ position: "relative" }}>
+      <Box ref={containerRef} sx={{ position: "relative" }}>
         <Box
           component="svg"
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          viewBox={`0 0 ${frame.width} ${frame.height}`}
           data-count={points.length}
-          onMouseLeave={() => setHovered(null)}
+          data-compact={frame.compact ? "true" : "false"}
+          onMouseLeave={onChartLeave}
+          onPointerLeave={onChartLeave}
           aria-label={`${title} from ${dateLabel(points[0].date, true)} to ${dateLabel(points[points.length - 1].date, true)}. Latest total value ${money(points[points.length - 1].total)}.`}
-          sx={{ width: "100%", height: "auto", display: "block" }}
+          sx={{
+            width: "100%",
+            height: frame.compact ? frame.height : "auto",
+            display: "block",
+            touchAction: "pan-y",
+          }}
         >
           {[...new Set([0, peak])].map((tick) => (
             <text
               key={tick}
-              x={PAD_LEFT - 8}
+              x={frame.padLeft - 8}
               y={yFor(tick)}
               textAnchor="end"
               dominantBaseline="middle"
               fill={theme.palette.text.secondary}
-              fontSize="12"
+              fontSize={frame.fontSize}
             >
-              {money(tick)}
+              {axisMoney(tick, frame.compact)}
             </text>
           ))}
           <rect
             data-plot="value"
-            x={PAD_LEFT}
-            y={PAD_TOP}
+            x={frame.padLeft}
+            y={frame.padTop}
             width={plotWidth}
             height={plotHeight}
             fill="transparent"
             onMouseMove={onPlotMove}
+            onPointerDown={onPlotPointerDown}
+            onPointerMove={onPlotPointerMove}
           />
           {drawn.map((item) => {
             const href = fundLinks.find((fund) => fund.id === item.id)?.href;
@@ -413,7 +605,12 @@ export const ValueChart: React.FC<Props> = ({
             );
             if (!href) {
               return (
-                <g key={item.id} onMouseMove={onPlotMove}>
+                <g
+                  key={item.id}
+                  onMouseMove={onPlotMove}
+                  onPointerDown={onPlotPointerDown}
+                  onPointerMove={onPlotPointerMove}
+                >
                   {path}
                 </g>
               );
@@ -425,6 +622,9 @@ export const ValueChart: React.FC<Props> = ({
                 data-fund-link={item.id}
                 aria-label={item.name}
                 onMouseMove={onPlotMove}
+                onPointerDown={(event) => onLinkedPointerDown(event, item.id)}
+                onPointerMove={onPlotPointerMove}
+                onClick={onLinkedClick}
               >
                 {path}
               </a>
@@ -432,8 +632,8 @@ export const ValueChart: React.FC<Props> = ({
           })}
           <line
             data-axis="zero"
-            x1={PAD_LEFT}
-            x2={WIDTH - PAD_RIGHT}
+            x1={frame.padLeft}
+            x2={frame.width - frame.padRight}
             y1={yFor(0)}
             y2={yFor(0)}
             stroke={theme.palette.divider}
@@ -441,7 +641,7 @@ export const ValueChart: React.FC<Props> = ({
           />
           {spacedLabelIndexes(
             points.map((point) => xFor(point.date)),
-            88,
+            frame.labelGap,
           ).map((index, labelIndex, labeled) => {
             const point = points[index];
             const previous =
@@ -462,10 +662,10 @@ export const ValueChart: React.FC<Props> = ({
                 key={point.date}
                 data-label={point.date}
                 x={xFor(point.date)}
-                y={HEIGHT - 12}
+                y={frame.height - 12}
                 textAnchor={anchor}
                 fill={theme.palette.text.secondary}
-                fontSize="12"
+                fontSize={frame.fontSize}
                 pointerEvents="none"
               >
                 {dateLabel(point.date, showYear)}
@@ -478,15 +678,15 @@ export const ValueChart: React.FC<Props> = ({
             data-overlay={hovered.id}
             sx={{
               position: "absolute",
-              left: `${(hovered.x / WIDTH) * 100}%`,
-              top: `${(hovered.y / HEIGHT) * 100}%`,
+              left: `${(hovered.x / frame.width) * 100}%`,
+              top: `${(hovered.y / frame.height) * 100}%`,
               transform: `translate(${
-                hovered.x < PAD_LEFT + 120
+                hovered.x < frame.padLeft + overlayEdge
                   ? "8px"
-                  : hovered.x > WIDTH - PAD_RIGHT - 120
+                  : hovered.x > frame.width - frame.padRight - overlayEdge
                     ? "calc(-100% - 8px)"
                     : "-50%"
-              }, calc(-100% - 8px))`,
+              }, ${overlayBelow ? "8px" : "calc(-100% - 8px)"})`,
               pointerEvents: "none",
               bgcolor: "background.paper",
               border: 1,
@@ -496,7 +696,10 @@ export const ValueChart: React.FC<Props> = ({
               px: 1,
               py: 0.5,
               typography: "body2",
-              whiteSpace: "pre",
+              whiteSpace: "pre-line",
+              maxWidth: "min(16rem, calc(100% - 8px))",
+              overflowWrap: "anywhere",
+              boxSizing: "border-box",
               zIndex: 1,
             }}
           >

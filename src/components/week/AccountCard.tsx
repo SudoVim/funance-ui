@@ -216,7 +216,9 @@ export const AccountCard: React.FC<Props> = ({
       sx={{
         border: "1px solid grey",
         borderRadius: "8px",
-        padding: 2,
+        px: { xs: 1, sm: 2 },
+        py: 2,
+        minWidth: 0,
         display: "flex",
         flexDirection: "column",
         rowGap: 1,
@@ -236,6 +238,7 @@ export const AccountCard: React.FC<Props> = ({
           onChange={(event) =>
             setTotals({ ...totals, [row.id]: event.target.value })
           }
+          slotProps={{ htmlInput: { inputMode: "decimal" } }}
           sx={{ maxWidth: 280 }}
         />
       ))}
@@ -250,7 +253,11 @@ export const AccountCard: React.FC<Props> = ({
           size="small"
           value={selected?.id ?? ""}
           onChange={(event) => setChosenId(event.target.value)}
-          sx={{ minWidth: 280, maxWidth: 480 }}
+          sx={{
+            minWidth: 0,
+            width: { xs: "100%", sm: 280 },
+            maxWidth: { xs: "100%", sm: 480 },
+          }}
         >
           {activityFiles.map((file) => (
             <MenuItem key={file.id} value={file.id}>
