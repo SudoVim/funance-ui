@@ -1,10 +1,10 @@
 import React from "react";
 import { vi, describe, beforeEach, it, expect } from "vitest";
 import { shallow } from "test/shallow";
-import { TableHead, TableCell, TableBody, TableRow } from "@mui/material";
+import { Box, TableHead, TableCell, TableBody, TableRow } from "@mui/material";
 import { Link as RouterLink } from "react-router";
 
-import { Table } from "./table";
+import { Table, cellPaddingSx } from "./table";
 
 describe("Table tests", () => {
   let props = null;
@@ -42,6 +42,7 @@ describe("Table tests", () => {
     expect(headerCells).toHaveLength(1);
     expect(headerCells.at(0).key()).toEqual("a");
     expect(headerCells.at(0).text()).toEqual("Column A");
+    expect(headerCells.at(0).props().sx).toEqual(cellPaddingSx);
 
     const body = component.find(TableBody);
     expect(body).toHaveLength(1);
@@ -52,6 +53,7 @@ describe("Table tests", () => {
     expect(rowCells).toHaveLength(1);
     expect(rowCells.at(0).key()).toEqual("a");
     expect(rowCells.at(0).text()).toEqual("");
+    expect(rowCells.at(0).props().sx).toEqual(cellPaddingSx);
   });
   it("renders a row with cells", () => {
     props.headers = [{ key: "a", name: "Column A" }];
@@ -72,6 +74,7 @@ describe("Table tests", () => {
     expect(headerCells).toHaveLength(1);
     expect(headerCells.at(0).key()).toEqual("a");
     expect(headerCells.at(0).text()).toEqual("Column A");
+    expect(headerCells.at(0).props().sx).toEqual(cellPaddingSx);
 
     const body = component.find(TableBody);
     expect(body).toHaveLength(1);
@@ -82,6 +85,7 @@ describe("Table tests", () => {
     expect(rowCells).toHaveLength(1);
     expect(rowCells.at(0).key()).toEqual("a");
     expect(rowCells.at(0).text()).toEqual("Result A");
+    expect(rowCells.at(0).props().sx).toEqual(cellPaddingSx);
 
     const linkCells = component.find(RouterLink);
     expect(linkCells).toHaveLength(0);
@@ -106,6 +110,7 @@ describe("Table tests", () => {
     expect(headerCells).toHaveLength(1);
     expect(headerCells.at(0).key()).toEqual("a");
     expect(headerCells.at(0).text()).toEqual("Column A");
+    expect(headerCells.at(0).props().sx).toEqual(cellPaddingSx);
 
     const body = component.find(TableBody);
     expect(body).toHaveLength(1);
@@ -116,8 +121,26 @@ describe("Table tests", () => {
     expect(rowCells).toHaveLength(1);
     expect(rowCells.at(0).key()).toEqual("a");
     expect(rowCells.at(0).text()).toEqual("Result A");
+    expect(rowCells.at(0).props().sx).toEqual({ p: 0, height: "1px" });
     const linkCells = component.find(RouterLink);
     expect(linkCells).toHaveLength(1);
     expect(linkCells.props().to).toEqual("/path");
+    expect(linkCells.props().style).toEqual({
+      display: "block",
+      width: "100%",
+      height: "100%",
+      boxSizing: "border-box",
+      textDecoration: "none",
+      color: expect.any(String),
+    });
+    const paddedLink = linkCells.find(Box);
+    expect(paddedLink).toHaveLength(1);
+    expect(paddedLink.props().sx).toEqual(cellPaddingSx);
+  });
+  it("uses tighter cell padding on extra-small screens", () => {
+    expect(cellPaddingSx).toEqual({
+      px: { xs: 1, sm: 2 },
+      py: { xs: 0.75, sm: 2 },
+    });
   });
 });
