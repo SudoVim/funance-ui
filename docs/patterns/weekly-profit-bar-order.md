@@ -14,7 +14,7 @@ areas:
 
 Weekly realized-profit bars are drawn in chronological order even though the API returns weeks newest first. Reverse (or otherwise order by date ascending) before rendering.
 
-Hovering a bar outlines it and dims the others. Hovering a value band names that piece, its share of the total, and the total value.
+Hovering or tapping a bar outlines it and dims the others. Hovering or tapping a value band names that piece, its share of the total, and the total value. A tap stays until another point is chosen or the user taps outside the chart.
 
 ## Seen in
 

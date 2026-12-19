@@ -224,6 +224,7 @@ describe("performance chart", () => {
       width: "100%",
       height: "auto",
       display: "block",
+      touchAction: "pan-y",
     });
     expect(component.find("text").at(0).props().fontSize).toEqual(12);
     expect(component.find("text").at(0).props().x).toEqual(80);
@@ -258,6 +259,7 @@ describe("performance chart", () => {
       width: "100%",
       height: "280px",
       display: "block",
+      touchAction: "pan-y",
     });
     const frame = chartFrame(375, false);
     expect(frame.padLeft).toEqual(56);
@@ -299,6 +301,25 @@ describe("performance chart", () => {
       (center / 375) * 100,
     );
     expect(tip.sx.transform).toContain("0");
+    expect(tip.sx.whiteSpace).toEqual("pre-line");
+    expect(tip.sx.maxWidth).toEqual("min(16rem, calc(100% - 8px))");
+    expect(overlay(component)).toContain("Jan 5, 26");
+  });
+
+  it("shows the week details from a tap and keeps them until dismissed", () => {
+    const component = shallow(<PerformanceChart weeks={[newer, older]} />);
+    const hits = component.find("rect");
+    for (let index = 0; index < hits.length; index += 1) {
+      const props = hits.at(index).props();
+      if (props["data-hit"] === "2026-01-05") {
+        props.onPointerDown({ pointerType: "touch" });
+      }
+    }
+    expect(overlay(component)).toContain("Jan 5, 26");
+    const svg = chartSvg(component);
+    svg.onPointerLeave();
+    expect(overlay(component)).toContain("Jan 5, 26");
+    svg.onMouseLeave();
     expect(overlay(component)).toContain("Jan 5, 26");
   });
 });
@@ -373,5 +394,52 @@ describe("performance chart width", () => {
     expect(overlayNode).toBeTruthy();
     expect(overlayNode?.textContent).toContain("Jan 5, 26");
     expect(getComputedStyle(overlayNode as Element).left).toMatch(/%$/);
+  });
+
+  it("keeps a tapped week visible until an outside tap", async () => {
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      return {
+        width: 390,
+        height: 280,
+        top: 0,
+        left: 0,
+        bottom: 280,
+        right: 390,
+        x: 0,
+        y: 0,
+        toJSON() {
+          return {};
+        },
+      };
+    };
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root?.render(
+        <ThemeProvider theme={createTheme()}>
+          <PerformanceChart weeks={[newer, older]} />
+        </ThemeProvider>,
+      );
+    });
+    const hit = container.querySelector('[data-hit="2026-01-05"]');
+    await act(async () => {
+      hit?.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          pointerType: "touch",
+        }),
+      );
+    });
+    expect(container.querySelector("[data-overlay='2026-01-05']")).toBeTruthy();
+    await act(async () => {
+      document.body.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          pointerType: "touch",
+        }),
+      );
+    });
+    expect(container.querySelector("[data-overlay='2026-01-05']")).toBeNull();
   });
 });

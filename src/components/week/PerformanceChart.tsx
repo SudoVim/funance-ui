@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Box, Button, Tooltip, Typography, useTheme } from "@mui/material";
 import dayjs from "dayjs";
 import { WeeklyResult } from "features/week/types";
@@ -249,8 +249,25 @@ export const PerformanceChart: React.FC<Props> = ({
   const [showAverage, setShowAverage] = useState(true);
   const [showInterest, setShowInterest] = useState(false);
   const frameRef = useRef<HTMLDivElement | null>(null);
+  const pinned = useRef(false);
   const hasSeries = shown.some((week) => amount(week.total_profit) != null);
   const containerWidth = useContainerWidth(frameRef, width, hasSeries);
+
+  useEffect(() => {
+    if (hoveredId == null) {
+      return;
+    }
+    const dismiss = (event: PointerEvent) => {
+      const node = frameRef.current;
+      if (node && event.target instanceof Node && node.contains(event.target)) {
+        return;
+      }
+      pinned.current = false;
+      setHoveredId(null);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [hoveredId]);
 
   const series = shown
     .map((week) => ({
@@ -338,6 +355,18 @@ export const PerformanceChart: React.FC<Props> = ({
   const translateY = placeBelow ? "8px" : "calc(-100% - 8px)";
   const axisMoney = (value: number) =>
     frame.compact ? compactMoney(value) : money(value);
+  const selectWeek = (id: string, pointerType?: string) => {
+    if (pointerType != null && pointerType !== "mouse") {
+      pinned.current = true;
+    }
+    setHoveredId(id);
+  };
+  const clearWeek = () => {
+    if (pinned.current) {
+      return;
+    }
+    setHoveredId(null);
+  };
 
   return (
     <Box>
@@ -390,10 +419,13 @@ export const PerformanceChart: React.FC<Props> = ({
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           role="img"
           aria-label={`${terms.weeklyRealizedProfit.label} from ${weekLabel(first, true)} to ${weekLabel(last, true)}. Latest realized profit ${money(series[series.length - 1].profit)}.`}
+          onMouseLeave={clearWeek}
+          onPointerLeave={clearWeek}
           sx={{
             width: "100%",
             height: frame.pixelHeight ? `${HEIGHT}px` : "auto",
             display: "block",
+            touchAction: "pan-y",
           }}
         >
           {dollar.ticks.map((tick) => (
@@ -514,8 +546,16 @@ export const PerformanceChart: React.FC<Props> = ({
               width={slot}
               height={plotHeight}
               fill="transparent"
-              onMouseEnter={() => setHoveredId(point.week.id)}
-              onMouseLeave={() => setHoveredId(null)}
+              onMouseEnter={() => selectWeek(point.week.id)}
+              onMouseLeave={clearWeek}
+              onPointerDown={(event) =>
+                selectWeek(point.week.id, event.pointerType)
+              }
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") {
+                  selectWeek(point.week.id, event.pointerType);
+                }
+              }}
             />
           ))}
           {labeled.map((index) => {
@@ -556,7 +596,10 @@ export const PerformanceChart: React.FC<Props> = ({
               px: 1,
               py: 0.5,
               typography: "body2",
-              whiteSpace: "pre",
+              whiteSpace: "pre-line",
+              maxWidth: "min(16rem, calc(100% - 8px))",
+              overflowWrap: "anywhere",
+              boxSizing: "border-box",
               zIndex: 1,
             }}
           >
