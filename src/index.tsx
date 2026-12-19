@@ -8,21 +8,12 @@ import "./index.css";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { themeOptions } from "./theme";
 
 const container = document.getElementById("root")!;
 const root = createRoot(container);
 
-export const themeOptions = {
-  palette: {
-    mode: "light" as const,
-    primary: {
-      main: "#169231",
-    },
-    secondary: {
-      main: "#d42769",
-    },
-  },
-};
+export { themeOptions };
 
 root.render(
   <React.StrictMode>

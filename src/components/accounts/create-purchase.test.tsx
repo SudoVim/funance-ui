@@ -5,6 +5,7 @@ import { shallow } from "test/shallow";
 import { useNavigate } from "react-router";
 import { TextField, OutlinedInput } from "@mui/material";
 import { Submit } from "components/utils";
+import { EndpointAlert } from "components/utils/alerts";
 import { DatePicker } from "@mui/x-date-pickers";
 import dayjs from "dayjs";
 
@@ -226,5 +227,14 @@ describe("CreatePurchase tests", () => {
     component.find(DatePicker).props().onChange({ toISOString });
 
     expect(component.find(Submit).props().disabled).toEqual(true);
+  });
+  it("shows a purchase success message", () => {
+    const account = { id: "account-id" };
+    const endpoint = { isFilled: false, isLoading: false };
+    mockSelector({ account, endpoint });
+    const component = shallow(<CreatePurchase {...props} />);
+    expect(component.find(EndpointAlert).props().successMessage).toEqual(
+      "Purchase created!",
+    );
   });
 });

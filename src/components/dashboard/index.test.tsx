@@ -3,6 +3,7 @@ import { vi, describe, beforeEach, it, expect } from "vitest";
 import { useDispatch, useSelector } from "react-redux";
 import { shallow } from "test/shallow";
 import { useNavigate } from "react-router";
+import { tapTargetSx } from "components/utils/tapTarget";
 
 import { Dashboard } from "./index";
 
@@ -64,6 +65,29 @@ describe("Dashboard tests", () => {
     mockSelector({ accountEndpoint: { isFilled: true } });
     const component = shallow(<Dashboard />);
     expect(component.text()).not.toEqual("");
+  });
+  it("gives dashboard nav links a phone tap target", () => {
+    mockSelector({
+      hasAuth: true,
+      accountEndpoint: { isFilled: true },
+    });
+    const component = shallow(<Dashboard />);
+    const links = [];
+    const boxes = component.find("Box");
+    for (let index = 0; index < boxes.length; index += 1) {
+      const props = boxes.at(index).props();
+      if (props.to) {
+        links.push(props);
+      }
+    }
+    expect(links.map((link) => link.to)).toEqual([
+      "/app/accounts",
+      "/app/funds",
+      "/app/week/accounts",
+    ]);
+    links.forEach((link) => {
+      expect(link.sx).toEqual(tapTargetSx);
+    });
   });
   it("navigates to login if authentication is not configured", () => {
     const component = shallow(<Dashboard />);
