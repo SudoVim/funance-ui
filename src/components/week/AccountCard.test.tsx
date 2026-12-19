@@ -97,6 +97,11 @@ describe("account activity files", () => {
     const field = component.find("TextField").at(0).props();
     expect(field.label).toEqual("Activity file");
     expect(field.value).toEqual("latest");
+    expect(field.sx).toEqual({
+      minWidth: 0,
+      width: { xs: "100%", sm: 280 },
+      maxWidth: { xs: "100%", sm: 480 },
+    });
     const names = [];
     const items = component.find("MenuItem");
     for (let index = 0; index < items.length; index += 1) {

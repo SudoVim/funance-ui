@@ -184,9 +184,28 @@ export const Week: React.FC = () => {
     alignItems: "center",
   } as const;
 
+  const portfolioSelectSx = {
+    minWidth: 0,
+    width: { xs: "100%", sm: 240 },
+    maxWidth: { xs: "100%", sm: 360 },
+  } as const;
+
+  const versionSelectSx = {
+    minWidth: 0,
+    width: { xs: "100%", sm: 280 },
+    maxWidth: "100%",
+  } as const;
+
   return (
     <Box
-      sx={{ display: "flex", flexDirection: "column", rowGap: 3, padding: 2 }}
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        rowGap: 3,
+        px: { xs: 0, sm: 2 },
+        py: 2,
+        minWidth: 0,
+      }}
     >
       <Typography variant="h5">This week</Typography>
       {!portfoliosPage.isFilled ? (
@@ -210,7 +229,7 @@ export const Week: React.FC = () => {
                   navigate(weekStepPath(ACCOUNTS));
                 }
               }}
-              sx={{ minWidth: 240, maxWidth: 360 }}
+              sx={portfolioSelectSx}
             >
               {portfolios.map((item) => (
                 <MenuItem key={item.id} value={item.id}>
@@ -340,7 +359,7 @@ export const Week: React.FC = () => {
                 size="small"
                 value={versionId}
                 onChange={(event) => setVersionId(event.target.value)}
-                sx={{ minWidth: 280 }}
+                sx={versionSelectSx}
               >
                 {versions.map((version) => (
                   <MenuItem key={version.id} value={version.id}>
