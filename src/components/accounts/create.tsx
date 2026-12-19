@@ -45,30 +45,33 @@ export const Create: React.FC<Props> = () => {
         justifyContent: "center",
         alignItems: "center",
         background: theme.palette.background.paper,
-        border: "1px solid grey",
-        borderRadius: "10px",
+        border: { xs: "none", sm: "1px solid grey" },
+        borderRadius: { xs: 0, sm: "10px" },
       }}
     >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          dispatch(actions.holdings.accounts.create.request({ name }));
-        }}
-      >
-        <FormGrid>
-          <Typography variant="h3" color={theme.palette.text.primary}>
-            Create Holding Account
-          </Typography>
-          <TextField
-            id="outlined-basic"
-            label="Name"
-            variant="outlined"
-            onChange={(e) => setName(e.target.value)}
-            autoFocus
-          />
-          <Submit disabled={createDisabled} text="Create" />
-        </FormGrid>
-      </form>
+      <Box sx={{ width: { xs: "100%", sm: "auto" } }}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            dispatch(actions.holdings.accounts.create.request({ name }));
+          }}
+        >
+          <FormGrid>
+            <Typography variant="h3" color={theme.palette.text.primary}>
+              Create Holding Account
+            </Typography>
+            <TextField
+              id="outlined-basic"
+              label="Name"
+              variant="outlined"
+              onChange={(e) => setName(e.target.value)}
+              autoFocus
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            />
+            <Submit disabled={createDisabled} text="Create" />
+          </FormGrid>
+        </form>
+      </Box>
       <EndpointAlert endpoint={createState} successMessage="Account created!" />
     </Box>
   );

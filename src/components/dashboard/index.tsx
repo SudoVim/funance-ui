@@ -6,6 +6,7 @@ import { Box, Typography } from "@mui/material";
 import { Link as RouterLink } from "react-router";
 import { Portfolio } from "features/week/types";
 import { pageResults } from "components/week/format";
+import { tapTargetSx } from "components/utils/tapTarget";
 import { PortfolioCard } from "./PortfolioCard";
 
 const PAGE = { page: 1 };
@@ -64,10 +65,16 @@ export const Dashboard: React.FC<Props> = () => {
         }}
       >
         <Typography variant="h5">Portfolios</Typography>
-        <Box sx={{ display: "flex", columnGap: 2 }}>
-          <RouterLink to="/app/accounts">Accounts</RouterLink>
-          <RouterLink to="/app/funds">Funds</RouterLink>
-          <RouterLink to="/app/week/accounts">This week</RouterLink>
+        <Box sx={{ display: "flex", columnGap: 2, alignItems: "center" }}>
+          <Box component={RouterLink} to="/app/accounts" sx={tapTargetSx}>
+            Accounts
+          </Box>
+          <Box component={RouterLink} to="/app/funds" sx={tapTargetSx}>
+            Funds
+          </Box>
+          <Box component={RouterLink} to="/app/week/accounts" sx={tapTargetSx}>
+            This week
+          </Box>
         </Box>
       </Box>
       {!portfoliosPage.isFilled ? (

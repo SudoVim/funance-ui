@@ -143,7 +143,7 @@ export const CreatePurchase: React.FC<Props> = ({}) => {
           <Submit text="Create" disabled={createDisabled} />
         </FormGrid>
       </form>
-      <EndpointAlert endpoint={endpoint} successMessage="Account created!" />
+      <EndpointAlert endpoint={endpoint} successMessage="Purchase created!" />
     </Box>
   );
 };

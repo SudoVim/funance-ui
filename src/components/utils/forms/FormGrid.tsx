@@ -19,7 +19,14 @@ export const FormGrid: React.FC<Props> = ({ children, items }) => {
   const renderItems = useCallback((items: Item[]) => {
     return items.map(({ key, element }: Item) => (
       <Grid size={12} key={key}>
-        <Grid container sx={{ justifyContent: "center", alignItems: "center" }}>
+        <Grid
+          container
+          sx={{
+            justifyContent: "center",
+            alignItems: "center",
+            width: "100%",
+          }}
+        >
           {element}
         </Grid>
       </Grid>
@@ -59,7 +66,7 @@ export const FormGrid: React.FC<Props> = ({ children, items }) => {
   }, [items, childItems]);
 
   return (
-    <Grid container spacing={2} sx={{ p: 2 }}>
+    <Grid container spacing={2} sx={{ p: { xs: 1, sm: 2 }, width: "100%" }}>
       {renderInner()}
     </Grid>
   );

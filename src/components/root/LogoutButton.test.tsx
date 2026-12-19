@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { shallow } from "test/shallow";
 import { emptyEndpoint } from "features/api/endpoint";
 import { Box } from "@mui/material";
+import { tapTargetSx } from "components/utils/tapTarget";
 
 import { LogoutButton } from "./LogoutButton";
 
@@ -54,6 +55,7 @@ describe("LogoutButton tests", () => {
     mockSelector({ loginState: emptyEndpoint });
     const component = shallow(<LogoutButton />);
     expect(component.find(Box)).toHaveLength(2);
+    expect(component.find(Box).at(1).props().sx).toMatchObject(tapTargetSx);
     component.find(Box).at(1).props().onClick();
     expect(dispatch).toHaveBeenCalledTimes(1);
     expect(dispatch).toHaveBeenLastCalledWith({

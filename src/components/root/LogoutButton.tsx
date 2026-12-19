@@ -4,6 +4,7 @@ import { Box } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { actions, selectors } from "features";
 import { EndpointAlert } from "components/utils/alerts";
+import { tapTargetSx } from "components/utils/tapTarget";
 
 export function LogoutButton() {
   const theme = useTheme();
@@ -22,6 +23,7 @@ export function LogoutButton() {
     <Box>
       <Box
         sx={{
+          ...tapTargetSx,
           color: theme.palette.text.primary,
           "&:hover": { cursor: "pointer" },
         }}

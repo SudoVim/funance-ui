@@ -1,6 +1,7 @@
 import React from "react";
 import { Box, Link, Tab, Tabs } from "@mui/material";
 import { Link as RouterLink } from "react-router";
+import { tapTargetSx } from "components/utils/tapTarget";
 
 export type WizardStep = {
   id: string;
@@ -25,18 +26,28 @@ export function StepLinks({ steps, activeId }: Props) {
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
-        minHeight: 40,
+        minHeight: { xs: 44, sm: 40 },
       }}
     >
       {prev ? (
-        <Link component={RouterLink} to={prev.to} underline="hover">
+        <Link
+          component={RouterLink}
+          to={prev.to}
+          underline="hover"
+          sx={tapTargetSx}
+        >
           Prev
         </Link>
       ) : (
         <Box />
       )}
       {next ? (
-        <Link component={RouterLink} to={next.to} underline="hover">
+        <Link
+          component={RouterLink}
+          to={next.to}
+          underline="hover"
+          sx={tapTargetSx}
+        >
           Next
         </Link>
       ) : (
