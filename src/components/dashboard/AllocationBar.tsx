@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router";
 import { Box, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -25,26 +25,57 @@ export const AllocationBar: React.FC<Props> = ({
   fundId = null,
 }) => {
   const [hovered, setHovered] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const pinned = useRef(false);
   const history = portfolioValuePoints(versions, "all", today);
   const slices = currentMix(fundId ? fundSeries(history, fundId) : history);
+  useEffect(() => {
+    if (hovered == null) {
+      return;
+    }
+    const dismiss = (event: PointerEvent) => {
+      const node = rootRef.current;
+      if (node && event.target instanceof Node && node.contains(event.target)) {
+        return;
+      }
+      pinned.current = false;
+      setHovered(null);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [hovered]);
   if (slices.length === 0) {
     return null;
   }
   const pointed = (id: string) => ({
     onMouseEnter: () => setHovered(id),
-    onMouseLeave: () => setHovered(null),
+    onMouseLeave: () => {
+      if (!pinned.current) {
+        setHovered(null);
+      }
+    },
+    onPointerDown: (event: React.PointerEvent) => {
+      if (event.pointerType !== "mouse") {
+        pinned.current = true;
+      }
+      setHovered(id);
+    },
   });
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1 }}>
+    <Box
+      ref={rootRef}
+      sx={{ display: "flex", flexDirection: "column", rowGap: 1 }}
+    >
       <Typography variant="body2" sx={{ fontWeight: 700 }}>
         <TermLabel hint={terms.allocation.hint}>
           {terms.allocation.label}
         </TermLabel>
       </Typography>
       <Box
+        data-mix-bar=""
         sx={{
           display: "flex",
-          height: 18,
+          height: { xs: 44, sm: 18 },
           gap: 0.5,
         }}
       >
@@ -92,7 +123,8 @@ export const AllocationBar: React.FC<Props> = ({
             alignItems: "center",
             columnGap: 0.75,
             px: 1,
-            py: 0.25,
+            py: { xs: 1, sm: 0.25 },
+            minHeight: { xs: 44, sm: 0 },
             borderRadius: 10,
             bgcolor: alpha(color, hovered === slice.id ? 0.32 : 0.12),
             outline:

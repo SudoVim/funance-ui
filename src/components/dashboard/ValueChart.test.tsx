@@ -2,6 +2,7 @@ import React from "react";
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { shallow } from "test/shallow";
 import { PortfolioVersion } from "features/week/types";
@@ -307,6 +308,42 @@ describe("portfolio value chart", () => {
     expect(overlay).toContain(`Growth ${money(150)} (${percent(150 / 160)})`);
     expect(overlay).toContain(`Total value ${money(160)}`);
     expect(overlay).not.toContain("Cash");
+    const boxes = component.find("Box");
+    for (let index = 0; index < boxes.length; index += 1) {
+      const props = boxes.at(index).props();
+      if (props["data-overlay"]) {
+        expect(props.sx.whiteSpace).toEqual("pre-line");
+        expect(props.sx.maxWidth).toEqual("min(16rem, calc(100% - 8px))");
+      }
+    }
+  });
+
+  it("describes the band under a tap and keeps it after the pointer leaves", () => {
+    const component = shallow(
+      <ValueChart versions={versions} today="2026-12-07" />,
+    );
+    const corners = pathCorners(seriesPath(component, "g"));
+    const plot = plotRect(component);
+    plot?.onPointerDown({
+      pointerType: "touch",
+      clientX: corners[0].x,
+      clientY: (corners[0].y + corners[corners.length - 1].y) / 2,
+      currentTarget: {
+        ownerSVGElement: {
+          getBoundingClientRect: () => ({
+            left: 0,
+            top: 0,
+            width: 760,
+            height: 280,
+          }),
+        },
+      },
+    });
+    expect(overlayText(component)).toContain(
+      `Growth ${money(150)} (${percent(150 / 160)})`,
+    );
+    chartSvg(component)?.onPointerLeave();
+    expect(overlayText(component)).toContain(`Total value ${money(160)}`);
   });
 
   it("keeps the desktop chart at the original viewBox and money labels", () => {
@@ -557,5 +594,129 @@ describe("portfolio value chart measurement", () => {
       `Growth ${money(150)} (${percent(150 / 160)})`,
     );
     expect(container.textContent).toContain(`Total value ${money(160)}`);
+  });
+
+  it("keeps a tapped band visible until an outside tap", async () => {
+    Element.prototype.getBoundingClientRect = function () {
+      return {
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 390,
+        bottom: 280,
+        width: 390,
+        height: 280,
+        toJSON: () => ({}),
+      };
+    };
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root?.render(
+        <ThemeProvider theme={createTheme()}>
+          <ValueChart versions={versions} today="2026-12-07" />
+        </ThemeProvider>,
+      );
+    });
+    const path = container.querySelector('path[data-series="g"]');
+    const corners = pathCorners(path?.getAttribute("d") ?? "");
+    const plot = container.querySelector('rect[data-plot="value"]');
+    await act(async () => {
+      plot?.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          pointerType: "touch",
+          clientX: corners[0].x,
+          clientY: (corners[0].y + corners[corners.length - 1].y) / 2,
+        }),
+      );
+    });
+    expect(container.querySelector("[data-overlay]")).toBeTruthy();
+    await act(async () => {
+      plot?.dispatchEvent(
+        new PointerEvent("pointerleave", {
+          bubbles: true,
+          pointerType: "touch",
+        }),
+      );
+    });
+    expect(container.querySelector("[data-overlay]")).toBeTruthy();
+    await act(async () => {
+      document.body.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          pointerType: "touch",
+        }),
+      );
+    });
+    expect(container.querySelector("[data-overlay]")).toBeNull();
+  });
+
+  it("lets the first tap inspect a linked band before it navigates", async () => {
+    const href = "/app/portfolios/p1/funds/g";
+    Element.prototype.getBoundingClientRect = function () {
+      return {
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 760,
+        bottom: 280,
+        width: 760,
+        height: 280,
+        toJSON: () => ({}),
+      };
+    };
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root?.render(
+        <MemoryRouter>
+          <ThemeProvider theme={createTheme()}>
+            <ValueChart
+              versions={versions}
+              today="2026-12-07"
+              fundLinks={[{ id: "g", name: "Growth", href }]}
+            />
+          </ThemeProvider>
+        </MemoryRouter>,
+      );
+    });
+    const link = container.querySelector('a[data-fund-link="g"]');
+    const path = link?.querySelector("path");
+    const corners = pathCorners(path?.getAttribute("d") ?? "");
+    const point = {
+      bubbles: true,
+      cancelable: true,
+      pointerType: "touch",
+      clientX: corners[0].x,
+      clientY: (corners[0].y + corners[corners.length - 1].y) / 2,
+    };
+    await act(async () => {
+      link?.dispatchEvent(new PointerEvent("pointerdown", point));
+    });
+    const firstClick = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+    });
+    await act(async () => {
+      link?.dispatchEvent(firstClick);
+    });
+    expect(firstClick.defaultPrevented).toEqual(true);
+    expect(container.querySelector("[data-overlay='g']")).toBeTruthy();
+    await act(async () => {
+      link?.dispatchEvent(new PointerEvent("pointerdown", point));
+    });
+    const secondClick = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+    });
+    await act(async () => {
+      link?.dispatchEvent(secondClick);
+    });
+    expect(secondClick.defaultPrevented).toEqual(false);
   });
 });

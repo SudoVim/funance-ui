@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router";
 import { Box, Button, Tooltip, Typography, useTheme } from "@mui/material";
 import dayjs from "dayjs";
@@ -172,6 +172,9 @@ export const ValueChart: React.FC<Props> = ({
   const [hovered, setHovered] = useState<HoveredBand | null>(null);
   const [measuredWidth, setMeasuredWidth] = useState(WIDTH);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const pinned = useRef(false);
+  const linkArm = useRef<string | null>(null);
+  const blockLinkClick = useRef(false);
   const history = portfolioValuePoints(versions, range, today);
   const points =
     fundId && tickerSymbol
@@ -205,6 +208,23 @@ export const ValueChart: React.FC<Props> = ({
     observer.observe(node);
     return () => observer.disconnect();
   }, [hasPoints, widthProp]);
+
+  useEffect(() => {
+    if (!hovered) {
+      return;
+    }
+    const dismiss = (event: PointerEvent) => {
+      const node = containerRef.current;
+      if (node && event.target instanceof Node && node.contains(event.target)) {
+        return;
+      }
+      pinned.current = false;
+      linkArm.current = null;
+      setHovered(null);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [hovered]);
 
   const controls = (
     <Box
@@ -340,8 +360,15 @@ export const ValueChart: React.FC<Props> = ({
       : change?.direction === "down"
         ? "Down"
         : "Flat";
-  const onPlotMove = (event: React.MouseEvent<Element>) => {
-    const svg = (event.currentTarget as SVGElement).ownerSVGElement;
+  const inspectAt = (event: {
+    clientX: number;
+    clientY: number;
+    currentTarget: EventTarget | null;
+  }) => {
+    const target = event.currentTarget as SVGElement | null;
+    const svg =
+      target?.ownerSVGElement ??
+      (target instanceof SVGSVGElement ? target : null);
     if (!svg) {
       return;
     }
@@ -358,6 +385,53 @@ export const ValueChart: React.FC<Props> = ({
       ),
     );
   };
+  const onPlotMove = (event: React.MouseEvent<Element>) => {
+    inspectAt(event);
+  };
+  const onPlotPointerDown = (event: React.PointerEvent<Element>) => {
+    if (event.pointerType !== "mouse") {
+      pinned.current = true;
+    }
+    inspectAt(event);
+  };
+  const onPlotPointerMove = (event: React.PointerEvent<Element>) => {
+    if (event.pointerType === "mouse") {
+      return;
+    }
+    pinned.current = true;
+    inspectAt(event);
+  };
+  const onChartLeave = () => {
+    if (pinned.current) {
+      return;
+    }
+    setHovered(null);
+  };
+  const onLinkedPointerDown = (
+    event: React.PointerEvent<Element>,
+    id: string,
+  ) => {
+    onPlotPointerDown(event);
+    if (event.pointerType === "mouse") {
+      return;
+    }
+    if (linkArm.current === id) {
+      blockLinkClick.current = false;
+      linkArm.current = null;
+      return;
+    }
+    blockLinkClick.current = true;
+    linkArm.current = id;
+  };
+  const onLinkedClick = (event: React.MouseEvent<Element>) => {
+    if (!blockLinkClick.current) {
+      return;
+    }
+    event.preventDefault();
+    blockLinkClick.current = false;
+  };
+  const overlayBelow = hovered != null && hovered.y < frame.height * 0.32;
+  const overlayEdge = Math.min(120, frame.width * 0.34);
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1.25 }}>
@@ -481,12 +555,14 @@ export const ValueChart: React.FC<Props> = ({
           viewBox={`0 0 ${frame.width} ${frame.height}`}
           data-count={points.length}
           data-compact={frame.compact ? "true" : "false"}
-          onMouseLeave={() => setHovered(null)}
+          onMouseLeave={onChartLeave}
+          onPointerLeave={onChartLeave}
           aria-label={`${title} from ${dateLabel(points[0].date, true)} to ${dateLabel(points[points.length - 1].date, true)}. Latest total value ${money(points[points.length - 1].total)}.`}
           sx={{
             width: "100%",
             height: frame.compact ? frame.height : "auto",
             display: "block",
+            touchAction: "pan-y",
           }}
         >
           {[...new Set([0, peak])].map((tick) => (
@@ -510,6 +586,8 @@ export const ValueChart: React.FC<Props> = ({
             height={plotHeight}
             fill="transparent"
             onMouseMove={onPlotMove}
+            onPointerDown={onPlotPointerDown}
+            onPointerMove={onPlotPointerMove}
           />
           {drawn.map((item) => {
             const href = fundLinks.find((fund) => fund.id === item.id)?.href;
@@ -527,7 +605,12 @@ export const ValueChart: React.FC<Props> = ({
             );
             if (!href) {
               return (
-                <g key={item.id} onMouseMove={onPlotMove}>
+                <g
+                  key={item.id}
+                  onMouseMove={onPlotMove}
+                  onPointerDown={onPlotPointerDown}
+                  onPointerMove={onPlotPointerMove}
+                >
                   {path}
                 </g>
               );
@@ -539,6 +622,9 @@ export const ValueChart: React.FC<Props> = ({
                 data-fund-link={item.id}
                 aria-label={item.name}
                 onMouseMove={onPlotMove}
+                onPointerDown={(event) => onLinkedPointerDown(event, item.id)}
+                onPointerMove={onPlotPointerMove}
+                onClick={onLinkedClick}
               >
                 {path}
               </a>
@@ -595,12 +681,12 @@ export const ValueChart: React.FC<Props> = ({
               left: `${(hovered.x / frame.width) * 100}%`,
               top: `${(hovered.y / frame.height) * 100}%`,
               transform: `translate(${
-                hovered.x < frame.padLeft + 120
+                hovered.x < frame.padLeft + overlayEdge
                   ? "8px"
-                  : hovered.x > frame.width - frame.padRight - 120
+                  : hovered.x > frame.width - frame.padRight - overlayEdge
                     ? "calc(-100% - 8px)"
                     : "-50%"
-              }, calc(-100% - 8px))`,
+              }, ${overlayBelow ? "8px" : "calc(-100% - 8px)"})`,
               pointerEvents: "none",
               bgcolor: "background.paper",
               border: 1,
@@ -610,7 +696,10 @@ export const ValueChart: React.FC<Props> = ({
               px: 1,
               py: 0.5,
               typography: "body2",
-              whiteSpace: "pre",
+              whiteSpace: "pre-line",
+              maxWidth: "min(16rem, calc(100% - 8px))",
+              overflowWrap: "anywhere",
+              boxSizing: "border-box",
               zIndex: 1,
             }}
           >
