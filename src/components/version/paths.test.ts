@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  allocationConfidencePath,
   fundVersionPath,
   portfolioVersionPath,
   portfolioVersionsPath,
@@ -13,6 +14,9 @@ describe("portfolio version paths", () => {
     );
     expect(fundVersionPath("p1", "v1", "fv1")).toEqual(
       "/app/portfolios/p1/versions/v1/funds/fv1",
+    );
+    expect(allocationConfidencePath("p1", "v1", "fv1", "GLDM")).toEqual(
+      "/app/portfolios/p1/versions/v1/funds/fv1/tickers/GLDM",
     );
   });
 });

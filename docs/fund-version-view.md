@@ -40,7 +40,7 @@ A fund and a position do not share one action list. Mixing the names is the usua
 
 - Current market value is live `position_value` on the fund and on each allocation.
 - Each position can edit `version_action`, and `modify_shares` when the selected action uses it.
-- Weekly, monthly, and quarterly confidence integers are shown. This page does not edit them.
+- Weekly, monthly, and quarterly confidence integers are shown. Each position links to the confidence page, which edits those integers.
 - The last finished weekly, monthly, and quarterly range is shown beside those integers. The reading does not write confidence.
 - Apply fund shares and apply position actions are available after the plan is saved.
 
@@ -100,14 +100,14 @@ Allocation confidence integers are 0 to 100. Do not pass them through `percent()
 
 ## Out of scope for this first page
 
-- Editing weekly, monthly, and quarterly confidence. That stays GitHub issue #69.
-- Candlestick charts and the confidence trend.
+- Editing weekly, monthly, and quarterly confidence. That page is `docs/confidence-update.md`.
+- Candlestick charts and the confidence trend. Those live on the confidence page.
 - Shopping list.
 - Allocate from positions, and reset portfolio to value.
 
 ## Later
 
-- Confidence editing, cadence recommendations, and the past-version trend.
+- Confidence editing lives on `docs/confidence-update.md`.
 - Shopping list.
 - Optional API refusal of fund-version writes on a closed version.
 - Putting range readings on the fund-version retrieve would drop the per-ticker candle requests.

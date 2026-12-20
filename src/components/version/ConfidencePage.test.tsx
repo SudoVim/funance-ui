@@ -1,0 +1,251 @@
+import React from "react";
+import { describe, beforeEach, it, expect, vi } from "vitest";
+import { useDispatch, useSelector } from "react-redux";
+import { useParams } from "react-router";
+import { shallow } from "test/shallow";
+import { ConfidencePage } from "./ConfidencePage";
+
+vi.mock("react-redux", () => {
+  return {
+    useDispatch: vi.fn(),
+    useSelector: vi.fn(),
+  };
+});
+
+vi.mock("react-router", async (importOriginal) => {
+  const original = await importOriginal<typeof import("react-router")>();
+  return {
+    ...original,
+    useParams: vi.fn(),
+  };
+});
+
+function filled(results) {
+  return { isFilled: true, success: true, data: { results } };
+}
+
+function retrieved(data) {
+  return { isFilled: true, success: true, data };
+}
+
+const portfolio = { id: "p1", name: "Main" };
+
+const allocation = {
+  id: "a1",
+  version: "fv-1",
+  ticker: "GLDM",
+  current_price: "72",
+  weekly_confidence: 10,
+  monthly_confidence: 50,
+  quarterly_confidence: 100,
+  shares: 1000,
+  version_action: "HOLD",
+  modify_shares: 7,
+  position_shares: 484,
+  position_value: "80",
+  budget: "90",
+  budget_delta: "10",
+  budget_delta_shares: "1.77",
+  suggested_shares: 1000,
+  suggested_change: "0",
+};
+
+const fundVersion = {
+  id: "fv-1",
+  fund: "f1",
+  fund_name: "Gold",
+  portfolio_version: "v-now",
+  active: true,
+  portfolio_shares: 505,
+  version_action: "HOLD",
+  modify_shares: 15,
+  start_value: "70",
+  end_value: null,
+  position_value: "80",
+  budget: "90",
+  budget_delta: "10",
+  confidence_percentage: "0.10",
+  suggested_portfolio_change: -52,
+  suggested_portfolio_change_value: "-4",
+  allocations: [allocation],
+};
+
+const activeVersion = {
+  id: "v-now",
+  portfolio: "p1",
+  parent: "v-old",
+  active: true,
+  started_at: "2026-12-08T06:00:00Z",
+  ended_at: null,
+  start_cash: "10",
+  start_value: "70",
+  end_cash: null,
+  end_value: null,
+  current_cash: "12",
+  current_value: "80",
+  change: null,
+  change_percent: null,
+  fund_versions: [],
+};
+
+const closedVersion = {
+  ...activeVersion,
+  id: "v-old",
+  parent: null,
+  active: false,
+  started_at: "2026-12-01T06:00:00Z",
+  ended_at: "2026-12-08T06:00:00Z",
+};
+
+const history = [
+  {
+    id: "a-old",
+    version: "fv-old",
+    ticker: "GLDM",
+    weekly_confidence: 10,
+    monthly_confidence: 25,
+    quarterly_confidence: 50,
+    version_active: false,
+    portfolio_version: "v-old",
+    started_at: "2026-12-01T06:00:00Z",
+    ended_at: "2026-12-08T06:00:00Z",
+  },
+  {
+    id: "a1",
+    version: "fv-1",
+    ticker: "GLDM",
+    weekly_confidence: 10,
+    monthly_confidence: 50,
+    quarterly_confidence: 100,
+    version_active: true,
+    portfolio_version: "v-now",
+    started_at: "2026-12-08T06:00:00Z",
+    ended_at: null,
+  },
+];
+
+const candles = {
+  symbol: "GLDM",
+  period: "weekly",
+  limit: 26,
+  bars: [
+    {
+      date: "2026-12-14",
+      open: "70",
+      high: "74",
+      low: "69",
+      close: "73",
+      complete: false,
+    },
+  ],
+  break_levels: { high: "74", low: "69" },
+  break_probabilities: {
+    upside: "0.4",
+    downside: "0.2",
+    inside: "0.4",
+    sample_count: 12,
+    available: true,
+  },
+};
+
+function mockPage({
+  version,
+  fund,
+}: {
+  version: typeof activeVersion;
+  fund: typeof fundVersion;
+}) {
+  const values = [
+    filled([portfolio]),
+    retrieved(version),
+    retrieved(fund),
+    filled(history),
+    retrieved(candles),
+    retrieved({ ...candles, period: "monthly" }),
+    retrieved({ ...candles, period: "quarterly" }),
+    { isFilled: false },
+  ];
+  let call = 0;
+  useSelector.mockImplementation(() => {
+    const value = values[call % values.length];
+    call += 1;
+    return value;
+  });
+}
+
+describe("confidence page", () => {
+  const dispatch = vi.fn();
+
+  beforeEach(() => {
+    dispatch.mockReset();
+    useDispatch.mockReset();
+    useDispatch.mockReturnValue(dispatch);
+    useSelector.mockReset();
+    useParams.mockReset();
+    useParams.mockReturnValue({
+      portfolioId: "p1",
+      versionId: "v-now",
+      fundVersionId: "fv-1",
+      symbol: "GLDM",
+    });
+  });
+
+  it("lets an active version edit the three confidence integers", () => {
+    mockPage({ version: activeVersion, fund: fundVersion });
+    const component = shallow(<ConfidencePage />);
+    expect(
+      component.find("ScopeTitle").at(0).props().children.props.children,
+    ).toEqual("GLDM");
+    expect(component.find("CandleChart").length).toEqual(3);
+    expect(component.find("Figure").at(0).props().value).toEqual("40%");
+    expect(component.find("TextField").at(0).props().value).toEqual("10");
+    expect(component.find("ConfidenceTrendChart").at(0).props().points).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: "a1", weekly: 10, current: true }),
+      ]),
+    );
+    const presets = component.find("Button");
+    expect(presets.at(0).props().children).toEqual(100);
+    presets.at(1).props().onClick();
+    expect(component.find("TextField").at(0).props().value).toEqual("75");
+    component
+      .find("Button")
+      .at(component.find("Button").length - 1)
+      .props()
+      .onClick();
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: {
+          id: "a1",
+          weekly_confidence: 75,
+          monthly_confidence: 50,
+          quarterly_confidence: 100,
+        },
+      }),
+    );
+  });
+
+  it("shows a closed version as history", () => {
+    useParams.mockReturnValue({
+      portfolioId: "p1",
+      versionId: "v-old",
+      fundVersionId: "fv-1",
+      symbol: "GLDM",
+    });
+    mockPage({
+      version: closedVersion,
+      fund: {
+        ...fundVersion,
+        portfolio_version: "v-old",
+        active: false,
+      },
+    });
+    const component = shallow(<ConfidencePage />);
+    expect(component.find("CandleChart").length).toEqual(0);
+    expect(component.find("TextField").length).toEqual(0);
+    expect(component.find("Button").length).toEqual(0);
+    expect(component.find("Figure").at(0).props().value).toEqual("10");
+    expect(component.find("Figure").at(1).props().value).toEqual("50");
+    expect(component.find("Figure").at(2).props().value).toEqual("100");
+  });
+});

@@ -343,6 +343,8 @@ export const FundVersionPage: React.FC = () => {
             editable={version.active}
             portfolioId={portfolioId}
             fundId={fund.fund}
+            versionId={versionId}
+            fundVersionId={fundVersionId}
             onSaved={reload}
           />
         ))

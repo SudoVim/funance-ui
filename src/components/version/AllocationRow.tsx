@@ -11,6 +11,7 @@ import { FigureRow } from "components/dashboard/FigureRow";
 import { tickerDashboardPath } from "components/dashboard/paths";
 import { money } from "components/week/format";
 import { parseShareInput } from "./FundVersionRow";
+import { allocationConfidencePath } from "./paths";
 import {
   AllocationRowData,
   CANDLE_PERIODS,
@@ -35,6 +36,8 @@ export type Props = {
   editable: boolean;
   portfolioId: string;
   fundId: string;
+  versionId: string;
+  fundVersionId: string;
   ranges?: RangeReadings;
   onSaved: () => void;
 };
@@ -111,6 +114,8 @@ export const AllocationRow: React.FC<Props> = ({
   editable,
   portfolioId,
   fundId,
+  versionId,
+  fundVersionId,
   ranges: rangesProp,
   onSaved,
 }) => {
@@ -169,6 +174,12 @@ export const AllocationRow: React.FC<Props> = ({
     fundId,
     allocation.ticker,
   );
+  const confidencePath = allocationConfidencePath(
+    portfolioId,
+    versionId,
+    fundVersionId,
+    allocation.ticker,
+  );
   const ranges = rangesProp ?? {
     weekly: candleData(weekly),
     monthly: candleData(monthly),
@@ -221,6 +232,14 @@ export const AllocationRow: React.FC<Props> = ({
           }}
         >
           {allocation.ticker}
+        </Typography>
+        <Typography
+          component={RouterLink}
+          to={confidencePath}
+          variant="body2"
+          sx={{ color: "inherit", textDecoration: "none" }}
+        >
+          Confidence
         </Typography>
         {editable ? (
           <TextField

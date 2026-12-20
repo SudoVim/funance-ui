@@ -24,12 +24,18 @@ export const selectors = {
     endpoints.fundVersions.list.getPage(state.week.fundVersions, request),
   fundVersion: (id: string) => (state: WeekRoot) =>
     endpoints.fundVersions.retrieve.getEndpoint(state.week.fundVersion, { id }),
+  allocationHistory: (request: FilteredPageRequest) => (state: WeekRoot) =>
+    endpoints.allocationHistory.list.getPage(
+      state.week.allocationHistory,
+      request,
+    ),
   tickerCandles:
-    (symbol: string, period: "weekly" | "monthly" | "quarterly") =>
+    (symbol: string, period: "weekly" | "monthly" | "quarterly", limit = 1) =>
     (state: WeekRoot) =>
       endpoints.tickerCandles.getEndpoint(state.week.tickerCandles, {
         symbol,
         period,
+        limit,
       }),
   interest: (id: string) => (state: WeekRoot) =>
     endpoints.interest.getEndpoint(state.week.interest, { id }),

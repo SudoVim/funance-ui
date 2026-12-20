@@ -24,6 +24,9 @@ export const actions = {
     list: endpoints.fundVersions.list.actions,
     retrieve: endpoints.fundVersions.retrieve.actions,
   },
+  allocationHistory: {
+    list: endpoints.allocationHistory.list.actions,
+  },
   tickerCandles: endpoints.tickerCandles.actions,
   interest: endpoints.interest.actions,
   fundActivity: endpoints.fundActivity.actions,

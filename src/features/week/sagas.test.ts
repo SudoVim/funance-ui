@@ -8,6 +8,7 @@ import {
   createNewVersions,
   listCash,
   listDocuments,
+  listAllocationHistory,
   listFundVersions,
   loadTickerCandles,
   listPortfolios,
@@ -194,6 +195,41 @@ describe("week sagas", () => {
       })
       .next(response)
       .call(endpoints.tickerCandles.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("loads a longer candle series when asked", () => {
+    const request = {
+      symbol: "BRK.B",
+      period: "monthly" as const,
+      limit: 26,
+    };
+    testSaga(loadTickerCandles, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/tickers/BRK.B/candles/?period=monthly&limit=26",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.tickerCandles.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("lists confidence history for one fund and ticker", () => {
+    const request = { page: 1, fund: "f-gold", ticker: "GLDM" };
+    testSaga(listAllocationHistory, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_version_allocations/?page=1&fund=f-gold&ticker=GLDM",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.allocationHistory.list.handleResponse, {
+        request,
+        response,
+      })
       .next()
       .isDone();
   });
@@ -399,6 +435,31 @@ describe("week sagas", () => {
       .next(response)
       .call(endpoints.actions.updateAllocation.handleResponse, {
         request: allocation,
+        response,
+      })
+      .next()
+      .isDone();
+
+    const confidence = {
+      id: "alloc-1",
+      weekly_confidence: 75,
+      monthly_confidence: 50,
+      quarterly_confidence: 25,
+    };
+    testSaga(updateAllocation, { payload: confidence })
+      .next()
+      .call(authRequest, {
+        path: "/fund_version_allocations/alloc-1/",
+        method: "PATCH",
+        body: {
+          weekly_confidence: 75,
+          monthly_confidence: 50,
+          quarterly_confidence: 25,
+        },
+      })
+      .next(response)
+      .call(endpoints.actions.updateAllocation.handleResponse, {
+        request: confidence,
         response,
       })
       .next()

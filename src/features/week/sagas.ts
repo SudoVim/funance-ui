@@ -170,13 +170,33 @@ export function* loadTickerCandles({
 }: EndpointAction<TickerCandlesRequest>) {
   const searchParams = new URLSearchParams({
     period: request.period,
-    limit: "1",
+    limit: String(request.limit ?? 1),
   });
   const response: APIResponse = yield call(authRequest, {
     path: `/tickers/${encodeURIComponent(request.symbol)}/candles/?${searchParams.toString()}`,
     method: "GET",
   });
   yield call(endpoints.tickerCandles.handleResponse, { request, response });
+}
+
+export function* listAllocationHistory({
+  payload: request,
+}: PaginatedEndpointAction<FilteredPageRequest>) {
+  const searchParams = paginatedSearchParams(request);
+  if (request.fund) {
+    searchParams.set("fund", request.fund);
+  }
+  if (request.ticker) {
+    searchParams.set("ticker", request.ticker);
+  }
+  const response: APIResponse = yield call(authRequest, {
+    path: `/fund_version_allocations/?${searchParams.toString()}`,
+    method: "GET",
+  });
+  yield call(endpoints.allocationHistory.list.handleResponse, {
+    request,
+    response,
+  });
 }
 
 export function* listFundVersions({
@@ -397,6 +417,10 @@ export function* sagas() {
   yield takeEvery("week.weeks.list/fetchPage", listWeeks);
   yield takeEvery("week.fundVersions.list/fetchPage", listFundVersions);
   yield takeEvery("week.fundVersions.retrieve/request", retrieveFundVersion);
+  yield takeEvery(
+    "week.allocationHistory.list/fetchPage",
+    listAllocationHistory,
+  );
   yield takeEvery("week.tickerCandles/request", loadTickerCandles);
   yield takeEvery("week.interest/request", loadInterest);
   yield takeEvery("week.fundActivity/request", loadFundActivity);

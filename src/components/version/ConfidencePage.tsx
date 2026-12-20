@@ -1,0 +1,466 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link as RouterLink, useParams } from "react-router";
+import { Box, Button, TextField, Typography } from "@mui/material";
+import { actions, selectors } from "features";
+import { getError } from "features/api/request";
+import {
+  Allocation,
+  AllocationHistory,
+  CandlePeriod,
+  Portfolio,
+  TickerCandles,
+} from "features/week/types";
+import { terms } from "components/terms";
+import { Figure } from "components/dashboard/Figure";
+import { FigureRow } from "components/dashboard/FigureRow";
+import {
+  fundDashboardPath,
+  tickerDashboardPath,
+} from "components/dashboard/paths";
+import {
+  PortfolioName,
+  ScopeCrumbs,
+  ScopeLayout,
+  ScopeTitle,
+} from "components/dashboard/scope";
+import { pageResults } from "components/week/format";
+import { CandleChart } from "./CandleChart";
+import { ConfidenceTrendChart } from "./ConfidenceTrendChart";
+import {
+  CANDLE_CHART_LIMIT,
+  CADENCE_LABELS,
+  CONFIDENCE_PRESETS,
+  breakShare,
+  cadencePrompt,
+  cadenceRecommended,
+  localCalendarDay,
+  parseConfidenceInput,
+  trendPoints,
+} from "./confidenceView";
+import { CANDLE_PERIODS, confidenceInteger } from "./fundVersionView";
+import { fundVersionPath, portfolioVersionPath } from "./paths";
+import { versionLabel } from "./versionView";
+
+const PAGE = { page: 1 };
+
+const PERIOD_TERMS = {
+  weekly: terms.weeklyConfidence,
+  monthly: terms.monthlyConfidence,
+  quarterly: terms.quarterlyConfidence,
+} as const;
+
+function candleData(endpoint: {
+  isFilled: boolean;
+  success?: boolean;
+  data?: TickerCandles;
+}): TickerCandles | null {
+  if (endpoint.isFilled && endpoint.success && endpoint.data) {
+    return endpoint.data;
+  }
+  return null;
+}
+
+function confidenceValue(allocation: Allocation, period: CandlePeriod): number {
+  if (period === "weekly") {
+    return allocation.weekly_confidence;
+  }
+  if (period === "monthly") {
+    return allocation.monthly_confidence;
+  }
+  return allocation.quarterly_confidence;
+}
+
+export const ConfidencePage: React.FC = () => {
+  const {
+    portfolioId = "",
+    versionId = "",
+    fundVersionId = "",
+    symbol = "",
+  } = useParams();
+  const dispatch = useDispatch();
+  const portfoliosPage = useSelector(selectors.week.portfolios(PAGE));
+  const versionEndpoint = useSelector(selectors.week.version(versionId));
+  const fundEndpoint = useSelector(selectors.week.fundVersion(fundVersionId));
+  const version =
+    versionEndpoint.isFilled && versionEndpoint.success
+      ? versionEndpoint.data
+      : null;
+  const fund =
+    fundEndpoint.isFilled && fundEndpoint.success ? fundEndpoint.data : null;
+  const allocation =
+    fund?.allocations.find((item) => item.ticker === symbol) ?? null;
+  const historyPage = useSelector(
+    selectors.week.allocationHistory({
+      ...PAGE,
+      fund: fund?.fund,
+      ticker: symbol,
+    }),
+  );
+  const weekly = useSelector(
+    selectors.week.tickerCandles(symbol, "weekly", CANDLE_CHART_LIMIT),
+  );
+  const monthly = useSelector(
+    selectors.week.tickerCandles(symbol, "monthly", CANDLE_CHART_LIMIT),
+  );
+  const quarterly = useSelector(
+    selectors.week.tickerCandles(symbol, "quarterly", CANDLE_CHART_LIMIT),
+  );
+  const saved = useSelector(
+    selectors.week.updateAllocation(allocation?.id ?? ""),
+  );
+  const savedHere = useRef(false);
+  const [draft, setDraft] = useState<{
+    weekly: string;
+    monthly: string;
+    quarterly: string;
+  } | null>(null);
+
+  const reload = useCallback(() => {
+    dispatch(actions.week.versions.retrieve.request({ id: versionId }));
+    dispatch(actions.week.fundVersions.retrieve.request({ id: fundVersionId }));
+    if (fund?.fund) {
+      dispatch(
+        actions.week.allocationHistory.list.fetchPage({
+          ...PAGE,
+          fund: fund.fund,
+          ticker: symbol,
+        }),
+      );
+    }
+  }, [dispatch, fund?.fund, fundVersionId, symbol, versionId]);
+
+  useEffect(() => {
+    dispatch(actions.week.portfolios.list.fetchPage(PAGE));
+    dispatch(actions.week.versions.retrieve.request({ id: versionId }));
+    dispatch(actions.week.fundVersions.retrieve.request({ id: fundVersionId }));
+  }, [dispatch, fundVersionId, portfolioId, versionId]);
+
+  useEffect(() => {
+    if (!fund?.fund) {
+      return;
+    }
+    dispatch(
+      actions.week.allocationHistory.list.fetchPage({
+        ...PAGE,
+        fund: fund.fund,
+        ticker: symbol,
+      }),
+    );
+  }, [dispatch, fund?.fund, symbol]);
+
+  useEffect(() => {
+    if (!version?.active || !allocation) {
+      return;
+    }
+    for (const period of CANDLE_PERIODS) {
+      dispatch(
+        actions.week.tickerCandles.request({
+          symbol,
+          period,
+          limit: CANDLE_CHART_LIMIT,
+        }),
+      );
+    }
+  }, [allocation, dispatch, symbol, version]);
+
+  useEffect(() => {
+    setDraft(null);
+  }, [allocation]);
+
+  useEffect(() => {
+    if (!allocation || !saved.isFilled) {
+      return;
+    }
+    if (!saved.success) {
+      savedHere.current = false;
+      return;
+    }
+    if (savedHere.current) {
+      savedHere.current = false;
+      reload();
+    }
+    dispatch(actions.week.updateAllocation.clear({ id: allocation.id }));
+  }, [allocation, dispatch, reload, saved]);
+
+  const portfolios = pageResults<Portfolio>(portfoliosPage);
+  const portfolio = portfolios.find((item) => item.id === portfolioId);
+  const history = pageResults<AllocationHistory>(historyPage);
+  const candles = {
+    weekly: candleData(weekly),
+    monthly: candleData(monthly),
+    quarterly: candleData(quarterly),
+  };
+  const values = {
+    weekly:
+      draft?.weekly ?? (allocation ? String(allocation.weekly_confidence) : ""),
+    monthly:
+      draft?.monthly ??
+      (allocation ? String(allocation.monthly_confidence) : ""),
+    quarterly:
+      draft?.quarterly ??
+      (allocation ? String(allocation.quarterly_confidence) : ""),
+  };
+  const setCadence = (period: CandlePeriod, value: string) => {
+    setDraft({
+      weekly: values.weekly,
+      monthly: values.monthly,
+      quarterly: values.quarterly,
+      [period]: value,
+    });
+  };
+  const parsed = {
+    weekly: parseConfidenceInput(values.weekly),
+    monthly: parseConfidenceInput(values.monthly),
+    quarterly: parseConfidenceInput(values.quarterly),
+  };
+  const canSave =
+    parsed.weekly != null && parsed.monthly != null && parsed.quarterly != null;
+  const today = localCalendarDay();
+  const saveError =
+    saved.isFilled && !saved.success
+      ? (getError(saved.errorData) ?? "Could not save confidence.")
+      : null;
+
+  if (!versionEndpoint.isFilled || !fundEndpoint.isFilled) {
+    return <Typography>Loading confidence…</Typography>;
+  }
+  if (!versionEndpoint.success || !version) {
+    return <Typography>Could not load this version.</Typography>;
+  }
+  if (!fundEndpoint.success || !fund) {
+    return <Typography>Could not load this fund version.</Typography>;
+  }
+  if (version.portfolio !== portfolioId) {
+    return <Typography>This version is not in the portfolio.</Typography>;
+  }
+  if (fund.portfolio_version !== versionId) {
+    return <Typography>This fund is not in the version.</Typography>;
+  }
+  if (!allocation) {
+    return <Typography>This ticker is not on this fund version.</Typography>;
+  }
+
+  const saveConfidence = () => {
+    if (
+      parsed.weekly == null ||
+      parsed.monthly == null ||
+      parsed.quarterly == null
+    ) {
+      return;
+    }
+    savedHere.current = true;
+    dispatch(
+      actions.week.updateAllocation.request({
+        id: allocation.id,
+        weekly_confidence: parsed.weekly,
+        monthly_confidence: parsed.monthly,
+        quarterly_confidence: parsed.quarterly,
+      }),
+    );
+  };
+
+  return (
+    <ScopeLayout>
+      <ScopeCrumbs
+        links={[
+          { to: "/app", label: "Portfolios" },
+          {
+            to: portfolioVersionPath(portfolioId, versionId),
+            label: versionLabel(version),
+          },
+          {
+            to: fundVersionPath(portfolioId, versionId, fundVersionId),
+            label: fund.fund_name,
+          },
+        ]}
+      />
+      <ScopeTitle>
+        <Typography
+          component={RouterLink}
+          to={tickerDashboardPath(portfolioId, fund.fund, allocation.ticker)}
+          variant="h5"
+          sx={{ color: "inherit", textDecoration: "none" }}
+        >
+          {allocation.ticker}
+        </Typography>
+      </ScopeTitle>
+      <PortfolioName>{portfolio?.name ?? "Portfolio"}</PortfolioName>
+      <Typography variant="body2" color="text.secondary">
+        {terms.allocationConfidence.hint}
+      </Typography>
+      {!version.active && (
+        <FigureRow>
+          {CANDLE_PERIODS.map((period) => (
+            <Figure
+              key={period}
+              {...PERIOD_TERMS[period]}
+              value={confidenceInteger(confidenceValue(allocation, period))}
+              marker={`${allocation.id}-${period}`}
+            />
+          ))}
+        </FigureRow>
+      )}
+      {version.active &&
+        CANDLE_PERIODS.map((period) => {
+          const reading = candles[period];
+          const probabilities = reading?.break_probabilities;
+          return (
+            <Box
+              key={period}
+              data-cadence={period}
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                rowGap: 1,
+                py: 1,
+                borderTop: 1,
+                borderColor: "divider",
+              }}
+            >
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "baseline",
+                  columnGap: 1.5,
+                  rowGap: 0.5,
+                  flexWrap: "wrap",
+                }}
+              >
+                <Typography variant="h6">{CADENCE_LABELS[period]}</Typography>
+                {cadenceRecommended(period, today) && (
+                  <Typography variant="body2" color="text.secondary">
+                    {cadencePrompt(period)}
+                  </Typography>
+                )}
+              </Box>
+              <>
+                <CandleChart candles={reading} label={CADENCE_LABELS[period]} />
+                <FigureRow>
+                  <Figure
+                    {...terms.breakUp}
+                    value={
+                      probabilities?.available
+                        ? breakShare(probabilities.upside)
+                        : "unseen"
+                    }
+                    marker={`${period}-up`}
+                  />
+                  <Figure
+                    {...terms.breakDown}
+                    value={
+                      probabilities?.available
+                        ? breakShare(probabilities.downside)
+                        : "unseen"
+                    }
+                    marker={`${period}-down`}
+                  />
+                  <Figure
+                    {...terms.breakInside}
+                    value={
+                      probabilities?.available
+                        ? breakShare(probabilities.inside)
+                        : "unseen"
+                    }
+                    marker={`${period}-inside`}
+                  />
+                </FigureRow>
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    columnGap: 1,
+                    rowGap: 1,
+                  }}
+                >
+                  {CONFIDENCE_PRESETS.map((preset) => (
+                    <Button
+                      key={preset}
+                      variant={
+                        values[period] === String(preset)
+                          ? "contained"
+                          : "outlined"
+                      }
+                      onClick={() => setCadence(period, String(preset))}
+                      sx={{
+                        minHeight: { xs: 44, sm: 36 },
+                        minWidth: { xs: 44, sm: 48 },
+                      }}
+                    >
+                      {preset}
+                    </Button>
+                  ))}
+                </Box>
+                <TextField
+                  label={PERIOD_TERMS[period].label}
+                  size="small"
+                  value={values[period]}
+                  onChange={(event) => setCadence(period, event.target.value)}
+                  error={parseConfidenceInput(values[period]) == null}
+                  helperText={
+                    parseConfidenceInput(values[period]) == null
+                      ? "Enter a whole number from 0 to 100"
+                      : undefined
+                  }
+                  slotProps={{ htmlInput: { inputMode: "numeric" } }}
+                  sx={{
+                    minWidth: 0,
+                    width: { xs: "100%", sm: 180 },
+                    maxWidth: "100%",
+                  }}
+                />
+              </>
+            </Box>
+          );
+        })}
+      {version.active && (
+        <Box
+          sx={{
+            display: "flex",
+            columnGap: 1,
+            rowGap: 1,
+            flexWrap: "wrap",
+            alignItems: "center",
+          }}
+        >
+          <Button
+            variant="contained"
+            disabled={!canSave || saved.isLoading === true}
+            onClick={saveConfidence}
+            sx={{
+              minHeight: { xs: 44, sm: 36 },
+              width: { xs: "100%", sm: "auto" },
+            }}
+          >
+            Save confidence
+          </Button>
+          {saveError && (
+            <Typography variant="body2" color="error" sx={{ width: "100%" }}>
+              {saveError}
+            </Typography>
+          )}
+        </Box>
+      )}
+      <Typography variant="h6">{terms.confidenceTrend.label}</Typography>
+      <Typography variant="body2" color="text.secondary">
+        {terms.confidenceTrend.hint}
+      </Typography>
+      {!historyPage.isFilled ? (
+        <Typography variant="body2">Loading confidence history…</Typography>
+      ) : !historyPage.success ? (
+        <Typography variant="body2">
+          Confidence history is unavailable.
+        </Typography>
+      ) : (
+        <ConfidenceTrendChart points={trendPoints(history, allocation.id)} />
+      )}
+      <Typography
+        component={RouterLink}
+        to={fundDashboardPath(portfolioId, fund.fund)}
+        variant="body2"
+      >
+        {fund.fund_name}
+      </Typography>
+    </ScopeLayout>
+  );
+};
