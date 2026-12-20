@@ -19,6 +19,17 @@ function priceLabel(value: number): string {
   return Math.abs(value) >= 1 ? value.toFixed(2) : value.toFixed(4);
 }
 
+function breakLevel(value: string | number | null | undefined): number | null {
+  if (value == null) {
+    return null;
+  }
+  if (typeof value === "string" && value.trim() === "") {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 export const CandleChart: React.FC<Props> = ({ candles, label, width }) => {
   const theme = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -62,16 +73,10 @@ export const CandleChart: React.FC<Props> = ({ candles, label, width }) => {
   const plotHeight = HEIGHT - PAD_TOP - PAD_BOTTOM;
   const highs = bars.map((bar) => bar.high);
   const lows = bars.map((bar) => bar.low);
-  const breakHigh = Number(candles?.break_levels.high);
-  const breakLow = Number(candles?.break_levels.low);
-  const peak = Math.max(
-    ...highs,
-    Number.isNaN(breakHigh) ? -Infinity : breakHigh,
-  );
-  const trough = Math.min(
-    ...lows,
-    Number.isNaN(breakLow) ? Infinity : breakLow,
-  );
+  const breakHigh = breakLevel(candles?.break_levels.high);
+  const breakLow = breakLevel(candles?.break_levels.low);
+  const peak = Math.max(...highs, breakHigh == null ? -Infinity : breakHigh);
+  const trough = Math.min(...lows, breakLow == null ? Infinity : breakLow);
   const spread = peak - trough || 1;
   const yMax = peak + spread * 0.08;
   const yMin = trough - spread * 0.08;
@@ -117,7 +122,7 @@ export const CandleChart: React.FC<Props> = ({ candles, label, width }) => {
             {priceLabel(tick)}
           </text>
         ))}
-        {!Number.isNaN(breakHigh) && (
+        {breakHigh != null && (
           <line
             data-break="high"
             x1={PAD_LEFT}
@@ -128,7 +133,7 @@ export const CandleChart: React.FC<Props> = ({ candles, label, width }) => {
             strokeDasharray="4 3"
           />
         )}
-        {!Number.isNaN(breakLow) && (
+        {breakLow != null && (
           <line
             data-break="low"
             x1={PAD_LEFT}
