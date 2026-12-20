@@ -55,7 +55,7 @@ The admin page is the same for both. The UI page is not.
 - Each fund’s current value is live `position_value`.
 - You can edit each fund row’s `portfolio_shares`, `version_action`, and `modify_shares`.
 - Rolled-up fund confidence is shown, not edited.
-- Apply buttons and per-ticker confidence wait for a later fund version page.
+- Apply buttons wait for a later fund version page. Per-ticker confidence edits wait for the page in `docs/confidence-update.md`.
 
 **Closed version** is history:
 
@@ -104,11 +104,12 @@ The pill reads position actions from `GET /api/v1/fund_versions/?portfolio_versi
 
 Shared chrome: the version label is the title, then the portfolio name, then Previous and Next links to the older and newer versions of the same portfolio. The title is Active or Closed, the start date, and for a closed version the end date and the number of days from start to end. Previous and Next are anchors, so they can open in a new tab.
 
-A later fund version page still owns per-ticker confidence, range readings, allocation actions, and apply.
+A later fund version page still owns allocation actions and apply. Per-ticker confidence edits, range readings used for that review, and the confidence trend live in `docs/confidence-update.md`.
 
 ## Out of scope for this first page
 
-- Fund version page: allocation confidence, range readings, allocation actions, apply.
+- Fund version page: allocation actions and apply.
+- Per-ticker confidence editing: `docs/confidence-update.md`.
 - Shopping list.
 - Creating a new version (already on the week wizard Version step).
 - Dashboard charts.
@@ -156,10 +157,10 @@ Whether a later backend change should refuse writes to a closed version is still
 - Putting `confidence_percentage` and allocation `version_action` on the nested portfolio-version payload would drop the second request. The page works without that change.
 - Computing the new figures on every row of `GET /api/v1/portfolio_versions/` is already slow. The version page only needs them on retrieve. Leaving them off the list would keep Previous and Next from waiting on that list.
 - `GET /api/v1/fund_versions/?portfolio_version=` is also slow, so confidence and the HOLD individual pill appear after the figure cards.
-- Fund version page: allocation confidence, range readings, allocation actions, and apply.
+- Fund version page: allocation actions and apply.
 - Shopping list and fund adjustments.
 - Optional API refusal of fund-version writes on a closed version.
-- Editing confidence stays GitHub issue #69.
+- Per-ticker confidence editing stays GitHub issue #69. The living note is `docs/confidence-update.md`.
 
 ## Ordered steps
 
