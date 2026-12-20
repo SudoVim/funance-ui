@@ -7,6 +7,7 @@ import {
 } from "features/api/endpoint";
 import {
   Allocation,
+  AllocationHistory,
   AvailableInterest,
   CashRow,
   FundActivity,
@@ -26,6 +27,8 @@ export type FilteredPageRequest = PaginatedEndpointRequest & {
   portfolioVersion?: string;
   holdingAccount?: string;
   open?: boolean;
+  fund?: string;
+  ticker?: string;
 };
 
 export type IdRequest = EndpointRequest & {
@@ -60,10 +63,23 @@ export type CandlePeriod = "weekly" | "monthly" | "quarterly";
 export type TickerCandlesRequest = EndpointRequest & {
   symbol: string;
   period: CandlePeriod;
+  limit?: number;
 };
 
-export function tickerCandlesKey({ symbol, period }: TickerCandlesRequest) {
-  return `${symbol}:${period}`;
+export function tickerCandlesKey({
+  symbol,
+  period,
+  limit,
+}: TickerCandlesRequest) {
+  return `${symbol}:${period}:${limit ?? 1}`;
+}
+
+export function allocationHistoryKey({
+  page,
+  fund,
+  ticker,
+}: FilteredPageRequest) {
+  return `${page || 1}:${fund ?? ""}:${ticker ?? ""}`;
 }
 
 export type UploadDocumentRequest = EndpointRequest & {
@@ -161,6 +177,12 @@ export const endpoints = {
     retrieve: createIndirectEndpointSlice<IdRequest, FundVersion>({
       name: "week.fundVersions.retrieve",
       getKeyFromRequest: idFromRequest,
+    }),
+  },
+  allocationHistory: {
+    list: createPaginatedEndpointSlice<FilteredPageRequest, AllocationHistory>({
+      name: "week.allocationHistory.list",
+      getKeyFromRequest: allocationHistoryKey,
     }),
   },
   tickerCandles: createIndirectEndpointSlice<

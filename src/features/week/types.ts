@@ -150,6 +150,19 @@ export type Allocation = {
   updated_at?: string;
 };
 
+export type AllocationHistory = {
+  id: string;
+  version: string;
+  ticker: string;
+  weekly_confidence: number;
+  monthly_confidence: number;
+  quarterly_confidence: number;
+  version_active: boolean;
+  portfolio_version: string | null;
+  started_at: string | null;
+  ended_at: string | null;
+};
+
 export type CandlePeriod = "weekly" | "monthly" | "quarterly";
 
 export type TickerCandles = {
@@ -229,6 +242,7 @@ export type WeekState = {
   weeks: PaginatedEndpoint<WeeklyResult>;
   fundVersions: PaginatedEndpoint<FundVersion>;
   fundVersion: IndirectEndpoint<FundVersion>;
+  allocationHistory: PaginatedEndpoint<AllocationHistory>;
   tickerCandles: IndirectEndpoint<TickerCandles>;
   interest: IndirectEndpoint<AvailableInterest>;
   fundActivity: IndirectEndpoint<FundActivity>;

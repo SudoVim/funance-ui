@@ -1,10 +1,16 @@
 import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useParams } from "react-router";
+import { Link as RouterLink, useParams } from "react-router";
+import { Typography } from "@mui/material";
 import dayjs from "dayjs";
 import { actions, selectors } from "features";
-import { Portfolio, PortfolioVersion } from "features/week/types";
+import {
+  AllocationHistory,
+  Portfolio,
+  PortfolioVersion,
+} from "features/week/types";
 import { pageResults } from "components/week/format";
+import { allocationConfidencePath } from "components/version/paths";
 import { fundDashboardPath, withRange } from "./paths";
 import { useHoldingRange } from "./range";
 import { Crumb, HoldingPage, HoldingSummary, ScopeCharts } from "./scope";
@@ -31,6 +37,13 @@ export const TickerPage: React.FC = () => {
   const activityEndpoint = useSelector(
     selectors.week.tickerActivity(portfolioId, fundId, symbol),
   );
+  const confidenceHistoryPage = useSelector(
+    selectors.week.allocationHistory({
+      ...PAGE,
+      fund: fundId,
+      ticker: symbol,
+    }),
+  );
 
   useEffect(() => {
     dispatch(actions.week.portfolios.list.fetchPage(PAGE));
@@ -45,6 +58,13 @@ export const TickerPage: React.FC = () => {
     );
     dispatch(
       actions.week.tickerActivity.request({ portfolioId, fundId, symbol }),
+    );
+    dispatch(
+      actions.week.allocationHistory.list.fetchPage({
+        ...PAGE,
+        fund: fundId,
+        ticker: symbol,
+      }),
     );
   }, [dispatch, portfolioId, fundId, symbol]);
 
@@ -70,6 +90,9 @@ export const TickerPage: React.FC = () => {
       ? activityEndpoint.data
       : null;
   const positions = tickerPositionValue(versions, fundId, symbol);
+  const activeConfidence = pageResults<AllocationHistory>(
+    confidenceHistoryPage,
+  ).find((row) => row.version_active && row.portfolio_version);
   const { range, rangeHref } = useHoldingRange();
   const crumbs: Crumb[] = [
     { to: withRange("/app", range), label: "Portfolios" },
@@ -95,20 +118,36 @@ export const TickerPage: React.FC = () => {
       status={status}
       title={symbol}
       summary={
-        <HoldingSummary
-          value={positions}
-          basis={tickerCostBasis(versions, fundId, symbol)}
-          filled={interestEndpoint.isFilled}
-          success={interestEndpoint.isFilled && interestEndpoint.success}
-          rate={rate}
-          held="Shares of this ticker"
-          activity={activity}
-          activityError={
-            activityEndpoint.isFilled && !activityEndpoint.success
-              ? "Ticker activity is unavailable."
-              : null
-          }
-        />
+        <>
+          <HoldingSummary
+            value={positions}
+            basis={tickerCostBasis(versions, fundId, symbol)}
+            filled={interestEndpoint.isFilled}
+            success={interestEndpoint.isFilled && interestEndpoint.success}
+            rate={rate}
+            held="Shares of this ticker"
+            activity={activity}
+            activityError={
+              activityEndpoint.isFilled && !activityEndpoint.success
+                ? "Ticker activity is unavailable."
+                : null
+            }
+          />
+          {activeConfidence?.portfolio_version && (
+            <Typography
+              component={RouterLink}
+              to={allocationConfidencePath(
+                portfolioId,
+                activeConfidence.portfolio_version,
+                activeConfidence.version,
+                symbol,
+              )}
+              variant="body2"
+            >
+              Confidence
+            </Typography>
+          )}
+        </>
       }
       charts={
         <ScopeCharts

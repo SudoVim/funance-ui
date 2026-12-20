@@ -68,6 +68,8 @@ describe("allocation row", () => {
         editable
         portfolioId="p1"
         fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
         ranges={{
           weekly: {
             symbol: "GLDM",
@@ -89,6 +91,12 @@ describe("allocation row", () => {
     );
     expect(component.find("Typography").at(0).props().to).toEqual(
       "/app/portfolios/p1/funds/f1/tickers/GLDM",
+    );
+    expect(component.find("Typography").at(1).props().to).toEqual(
+      "/app/portfolios/p1/versions/v-now/funds/fv-1/tickers/GLDM",
+    );
+    expect(component.find("Typography").at(1).props().children).toEqual(
+      "Confidence",
     );
     expect(component.find("TextField").length).toEqual(1);
     expect(component.find("Figure").at(1).props().value).toEqual("$80.00");
@@ -122,6 +130,8 @@ describe("allocation row", () => {
         editable
         portfolioId="p1"
         fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
         onSaved={() => undefined}
       />,
     );
@@ -148,10 +158,15 @@ describe("allocation row", () => {
         editable={false}
         portfolioId="p1"
         fundId="f1"
+        versionId="v-old"
+        fundVersionId="fv-1"
         onSaved={() => undefined}
       />,
     );
     expect(component.find("TextField").length).toEqual(0);
+    expect(component.find("Typography").at(1).props().children).toEqual(
+      "Confidence",
+    );
     expect(component.find("Button").length).toEqual(0);
     expect(component.find("Figure").at(1).props().value).toEqual("$75.00");
     const lines = component.find("Typography");
@@ -176,6 +191,8 @@ describe("allocation row", () => {
         editable
         portfolioId="p1"
         fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
         onSaved={onSaved}
       />,
     );

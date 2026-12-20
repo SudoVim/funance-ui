@@ -55,7 +55,7 @@ The admin page is the same for both. The UI page is not.
 - Each fund’s current value is live `position_value`.
 - You can edit each fund row’s `portfolio_shares`, `version_action`, and `modify_shares`.
 - Rolled-up fund confidence is shown, not edited.
-- Apply buttons and per-ticker position actions wait for the fund version page. Per-ticker confidence edits stay GitHub issue #69.
+- Apply buttons and per-ticker position actions wait for the fund version page. Per-ticker confidence edits live on the confidence page.
 
 **Closed version** is history:
 
@@ -105,7 +105,7 @@ The pill reads position actions from `GET /api/v1/fund_versions/?portfolio_versi
 
 Shared chrome: the version label is the title, then the portfolio name, then Previous and Next links to the older and newer versions of the same portfolio. The title is Active or Closed, the start date, and for a closed version the end date and the number of days from start to end. Previous and Next are anchors, so they can open in a new tab.
 
-The fund version page owns allocation actions, range readings used while planning those actions, and apply. The living note is `docs/fund-version-view.md`. Per-ticker confidence edits stay GitHub issue #69.
+The fund version page owns allocation actions, range readings used while planning those actions, and apply. The living note is `docs/fund-version-view.md`. Per-ticker confidence edits live on `docs/confidence-update.md`.
 
 ## Out of scope for this first page
 
@@ -161,7 +161,7 @@ Whether a later backend change should refuse writes to a closed version is still
 - Fund version page: `docs/fund-version-view.md`.
 - Shopping list and fund adjustments.
 - Optional API refusal of fund-version writes on a closed version.
-- Editing confidence stays GitHub issue #69.
+- Confidence editing: `docs/confidence-update.md`.
 
 ## Ordered steps
 

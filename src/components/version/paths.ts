@@ -13,3 +13,12 @@ export function fundVersionPath(
 ) {
   return `${portfolioVersionPath(portfolioId, versionId)}/funds/${encodeURIComponent(fundVersionId)}`;
 }
+
+export function allocationConfidencePath(
+  portfolioId: string,
+  versionId: string,
+  fundVersionId: string,
+  symbol: string,
+) {
+  return `${fundVersionPath(portfolioId, versionId, fundVersionId)}/tickers/${encodeURIComponent(symbol)}`;
+}

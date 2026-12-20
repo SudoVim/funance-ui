@@ -8,6 +8,7 @@ import { route as accountsRoute } from "components/accounts";
 import { route as fundsRoute } from "components/funds";
 import { route as weekRoute } from "components/week";
 import {
+  ConfidencePage,
   FundVersionPage,
   VersionPage,
   VersionRedirect,
@@ -45,6 +46,10 @@ export const router = createBrowserRouter([
           {
             path: "portfolios/:portfolioId/versions/:versionId/funds/:fundVersionId",
             element: <FundVersionPage />,
+          },
+          {
+            path: "portfolios/:portfolioId/versions/:versionId/funds/:fundVersionId/tickers/:symbol",
+            element: <ConfidencePage />,
           },
           {
             path: "portfolios/:portfolioId/funds/:fundId",

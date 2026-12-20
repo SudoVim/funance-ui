@@ -188,6 +188,26 @@ export const terms = {
     label: "Quarter",
     hint: "Quarterly confidence for this ticker, from 0 to 100. This page shows it and does not edit it.",
   },
+  allocationConfidence: {
+    label: "Confidence",
+    hint: "Weekly, monthly, and quarterly confidence for this ticker, from 0 to 100. They are a position-size opinion. Break probabilities do not write them.",
+  },
+  breakUp: {
+    label: "Break up",
+    hint: "How often a later finished bar closed above the last finished range. This reading does not write confidence.",
+  },
+  breakDown: {
+    label: "Break down",
+    hint: "How often a later finished bar closed below the last finished range. This reading does not write confidence.",
+  },
+  breakInside: {
+    label: "Inside",
+    hint: "How often a later finished bar closed inside the last finished range. This reading does not write confidence.",
+  },
+  confidenceTrend: {
+    label: "Confidence trend",
+    hint: "Weekly, monthly, and quarterly confidence stored on each past version of this ticker. A flat stretch can mean the value was copied forward.",
+  },
   rangeReading: {
     label: "Range",
     hint: "The last finished range for this cadence: the chance of closing above it, the top of the range, the chance of closing below it, the bottom of the range, and the chance of closing inside it. The reading does not write confidence.",
