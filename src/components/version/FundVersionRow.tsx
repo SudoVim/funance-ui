@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
 import { actions, selectors } from "features";
+import { getError } from "features/api/request";
 import { terms } from "components/terms";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
@@ -20,6 +21,24 @@ export type Props = {
   onSaved: () => void;
 };
 
+const fieldSx = {
+  minWidth: 0,
+  width: { xs: "100%", sm: 160 },
+  maxWidth: "100%",
+};
+
+export function parseShareInput(value: string): number | null {
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed) || parsed < 0) {
+    return null;
+  }
+  return parsed;
+}
+
 function toneFor(delta: number | null): "up" | "down" | "flat" {
   if (delta == null || delta === 0) {
     return "flat";
@@ -35,6 +54,7 @@ export const FundVersionRow: React.FC<Props> = ({
 }) => {
   const dispatch = useDispatch();
   const saved = useSelector(selectors.week.updateFundVersion(fund.id));
+  const savedHere = useRef(false);
   const [portfolioShares, setPortfolioShares] = useState(
     String(fund.portfolio_shares),
   );
@@ -42,6 +62,14 @@ export const FundVersionRow: React.FC<Props> = ({
     fund.version_action ?? "HOLD",
   );
   const [modifyShares, setModifyShares] = useState(String(fund.modify_shares));
+  const parsedPortfolioShares = parseShareInput(portfolioShares);
+  const parsedModifyShares = parseShareInput(modifyShares);
+  const sharesValid =
+    parsedPortfolioShares != null && parsedModifyShares != null;
+  const saveError =
+    saved.isFilled && !saved.success
+      ? (getError(saved.errorData) ?? "Could not save this fund.")
+      : null;
 
   useEffect(() => {
     setPortfolioShares(String(fund.portfolio_shares));
@@ -50,14 +78,38 @@ export const FundVersionRow: React.FC<Props> = ({
   }, [fund]);
 
   useEffect(() => {
-    if (saved.isFilled && saved.success) {
+    if (!saved.isFilled) {
+      return;
+    }
+    if (!saved.success) {
+      savedHere.current = false;
+      return;
+    }
+    if (savedHere.current) {
+      savedHere.current = false;
       onSaved();
     }
-  }, [saved, onSaved]);
+    dispatch(actions.week.updateFundVersion.clear({ id: fund.id }));
+  }, [saved, onSaved, dispatch, fund.id]);
 
   const change = moneyDelta(currentValue, fund.start_value);
   const gap = editable ? moneyDelta(fund.budget, currentValue) : null;
   const pill = fundActionPill(fund);
+
+  const saveFund = () => {
+    if (parsedPortfolioShares == null || parsedModifyShares == null) {
+      return;
+    }
+    savedHere.current = true;
+    dispatch(
+      actions.week.updateFundVersion.request({
+        id: fund.id,
+        portfolio_shares: parsedPortfolioShares,
+        version_action: versionAction,
+        modify_shares: parsedModifyShares,
+      }),
+    );
+  };
 
   return (
     <Box
@@ -90,7 +142,11 @@ export const FundVersionRow: React.FC<Props> = ({
             size="small"
             value={versionAction}
             onChange={(event) => setVersionAction(event.target.value)}
-            sx={{ minWidth: 160 }}
+            sx={{
+              minWidth: { xs: 0, sm: 160 },
+              width: { xs: "100%", sm: "auto" },
+              maxWidth: "100%",
+            }}
           >
             {FUND_ACTIONS.map((action) => (
               <MenuItem key={action} value={action}>
@@ -198,6 +254,7 @@ export const FundVersionRow: React.FC<Props> = ({
             rowGap: 1,
             flexWrap: "wrap",
             alignItems: "center",
+            width: "100%",
           }}
         >
           <TextField
@@ -205,28 +262,41 @@ export const FundVersionRow: React.FC<Props> = ({
             size="small"
             value={portfolioShares}
             onChange={(event) => setPortfolioShares(event.target.value)}
+            error={parsedPortfolioShares == null}
+            helperText={
+              parsedPortfolioShares == null ? "Enter a whole number" : undefined
+            }
+            slotProps={{ htmlInput: { inputMode: "numeric" } }}
+            sx={fieldSx}
           />
           <TextField
             label={terms.modifyShares.label}
             size="small"
             value={modifyShares}
             onChange={(event) => setModifyShares(event.target.value)}
+            error={parsedModifyShares == null}
+            helperText={
+              parsedModifyShares == null ? "Enter a whole number" : undefined
+            }
+            slotProps={{ htmlInput: { inputMode: "numeric" } }}
+            sx={fieldSx}
           />
           <Button
             variant="contained"
-            onClick={() =>
-              dispatch(
-                actions.week.updateFundVersion.request({
-                  id: fund.id,
-                  portfolio_shares: Number(portfolioShares),
-                  version_action: versionAction,
-                  modify_shares: Number(modifyShares),
-                }),
-              )
-            }
+            disabled={!sharesValid || saved.isLoading === true}
+            onClick={saveFund}
+            sx={{
+              minHeight: { xs: 44, sm: 36 },
+              width: { xs: "100%", sm: "auto" },
+            }}
           >
             Save fund
           </Button>
+          {saveError && (
+            <Typography variant="body2" color="error" sx={{ width: "100%" }}>
+              {saveError}
+            </Typography>
+          )}
         </Box>
       )}
     </Box>

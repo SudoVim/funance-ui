@@ -174,15 +174,15 @@ export const terms = {
   },
   saleRevenue: {
     label: "Sale revenue",
-    hint: "Dollars received from sales during this version. This is sale proceeds, not sale profit.",
+    hint: "Dollars received from sales during this version. This is sale proceeds, not sale profit. Sale revenue covers every position in the portfolio's holding accounts.",
   },
   dividendRevenue: {
     label: "Dividend revenue",
-    hint: "Cash dividends received during this version. Interest and capital-gain distributions are not included.",
+    hint: "Cash dividends received during this version. Interest and capital-gain distributions are not included. Dividend revenue covers every position in the portfolio's holding accounts.",
   },
   costBasisChange: {
     label: "Cost basis change",
-    hint: "Cost basis at the end of this version minus cost basis at the start. Buys raise it. Sales lower it.",
+    hint: "Cost basis at the end of this version minus cost basis at the start. Buys raise it. Sales lower it. Cost basis covers only the tickers allocated to this version.",
   },
   valueChangeExBasis: {
     label: "Value change",
