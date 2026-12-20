@@ -166,13 +166,22 @@ describe("portfolio version page", () => {
     expect(component.find("Figure").at(3).props().label).toEqual(
       "Sale revenue",
     );
+    expect(component.find("Figure").at(3).props().hint).toContain(
+      "every position in the portfolio's holding accounts",
+    );
     expect(component.find("Figure").at(3).props().value).toEqual("$13.00");
     expect(component.find("Figure").at(4).props().label).toEqual(
       "Dividend revenue",
     );
+    expect(component.find("Figure").at(4).props().hint).toContain(
+      "every position in the portfolio's holding accounts",
+    );
     expect(component.find("Figure").at(4).props().value).toEqual("$1.25");
     expect(component.find("Figure").at(5).props().label).toEqual(
       "Cost basis change",
+    );
+    expect(component.find("Figure").at(5).props().hint).toContain(
+      "only the tickers allocated to this version",
     );
     expect(component.find("Figure").at(5).props().value).toEqual("$10.00");
     expect(component.find("Figure").at(6).props().label).toEqual(

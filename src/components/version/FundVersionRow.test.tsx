@@ -1,8 +1,16 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { describe, beforeEach, it, expect, vi } from "vitest";
 import { useDispatch, useSelector } from "react-redux";
 import { shallow } from "test/shallow";
-import { FundVersionRow } from "./FundVersionRow";
+import { FundVersionRow, parseShareInput } from "./FundVersionRow";
+
+vi.mock("react", async (importOriginal) => {
+  const original = await importOriginal<typeof import("react")>();
+  return {
+    ...original,
+    useEffect: vi.fn(),
+  };
+});
 
 vi.mock("react-redux", () => {
   return {
@@ -10,6 +18,13 @@ vi.mock("react-redux", () => {
     useSelector: vi.fn(),
   };
 });
+
+function runEffects() {
+  const effects = useEffect.mock.calls.map(([effect]) => effect);
+  effects.forEach((effect) => {
+    effect();
+  });
+}
 
 const fund = {
   id: "fv-1",
@@ -33,6 +48,7 @@ describe("fund version row", () => {
 
   beforeEach(() => {
     dispatch.mockReset();
+    useEffect.mockReset();
     useDispatch.mockReset();
     useDispatch.mockReturnValue(dispatch);
     useSelector.mockReset();
@@ -158,5 +174,104 @@ describe("fund version row", () => {
         borderColor: "secondary.main",
       }),
     );
+  });
+
+  it("does not save blank or non-numeric share input", () => {
+    expect(parseShareInput("")).toEqual(null);
+    expect(parseShareInput("  ")).toEqual(null);
+    expect(parseShareInput("abc")).toEqual(null);
+    expect(parseShareInput("0")).toEqual(0);
+    expect(parseShareInput("12.5")).toEqual(12.5);
+
+    const component = shallow(
+      <FundVersionRow
+        fund={fund}
+        currentValue="80"
+        editable
+        onSaved={() => undefined}
+      />,
+    );
+    component
+      .find("TextField")
+      .at(1)
+      .props()
+      .onChange({ target: { value: "" } });
+    expect(component.find("Button").at(0).props().disabled).toEqual(true);
+    expect(component.find("TextField").at(1).props().error).toEqual(true);
+    component.find("Button").at(0).props().onClick();
+    expect(dispatch).not.toHaveBeenCalled();
+
+    component
+      .find("TextField")
+      .at(1)
+      .props()
+      .onChange({ target: { value: "1000" } });
+    component
+      .find("TextField")
+      .at(2)
+      .props()
+      .onChange({ target: { value: "abc" } });
+    expect(component.find("Button").at(0).props().disabled).toEqual(true);
+    expect(component.find("TextField").at(2).props().error).toEqual(true);
+    component.find("Button").at(0).props().onClick();
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("does not reload when remounting with a prior save success", () => {
+    const onSaved = vi.fn();
+    useSelector.mockReturnValue({ isFilled: true, success: true });
+    shallow(
+      <FundVersionRow
+        fund={fund}
+        currentValue="80"
+        editable
+        onSaved={onSaved}
+      />,
+    );
+    runEffects();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.updateFundVersion/clear",
+      payload: { id: "fv-1" },
+    });
+  });
+
+  it("reloads once after a save on this mount", () => {
+    const onSaved = vi.fn();
+    const component = shallow(
+      <FundVersionRow
+        fund={fund}
+        currentValue="80"
+        editable
+        onSaved={onSaved}
+      />,
+    );
+    component.find("Button").at(0).props().onClick();
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          id: "fv-1",
+          portfolio_shares: 1000,
+          modify_shares: 0,
+        }),
+      }),
+    );
+
+    useSelector.mockReturnValue({ isFilled: true, success: true });
+    useEffect.mockClear();
+    component.update(
+      <FundVersionRow
+        fund={fund}
+        currentValue="80"
+        editable
+        onSaved={onSaved}
+      />,
+    );
+    runEffects();
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.updateFundVersion/clear",
+      payload: { id: "fv-1" },
+    });
   });
 });
