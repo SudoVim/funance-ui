@@ -127,6 +127,16 @@ export function* listVersions({
   yield call(endpoints.versions.list.handleResponse, { request, response });
 }
 
+export function* retrieveVersion({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolio_versions/${encodeURIComponent(request.id)}/`,
+    method: "GET",
+  });
+  yield call(endpoints.versions.retrieve.handleResponse, { request, response });
+}
+
 export function* listWeeks({
   payload: request,
 }: PaginatedEndpointAction<FilteredPageRequest>) {
@@ -298,6 +308,9 @@ export function* updateFundVersion({
     body: {
       version_action: request.version_action,
       modify_shares: request.modify_shares,
+      ...(request.portfolio_shares == null
+        ? {}
+        : { portfolio_shares: request.portfolio_shares }),
     },
   });
   yield call(endpoints.actions.updateFundVersion.handleResponse, {
@@ -342,6 +355,7 @@ export function* sagas() {
   yield takeEvery("week.documents.list/fetchPage", listDocuments);
   yield takeEvery("week.positions.list/fetchPage", listPositions);
   yield takeEvery("week.versions.list/fetchPage", listVersions);
+  yield takeEvery("week.versions.retrieve/request", retrieveVersion);
   yield takeEvery("week.weeks.list/fetchPage", listWeeks);
   yield takeEvery("week.fundVersions.list/fetchPage", listFundVersions);
   yield takeEvery("week.interest/request", loadInterest);

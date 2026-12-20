@@ -120,6 +120,17 @@ describe("This week wizard", () => {
       width: { xs: "100%", sm: 280 },
       maxWidth: "100%",
     });
+    const links = [];
+    const boxes = component.find("Box");
+    for (let index = 0; index < boxes.length; index += 1) {
+      const props = boxes.at(index).props();
+      if (props.to) {
+        links.push(props);
+      }
+    }
+    expect(
+      links.some((link) => link.to === "/app/portfolios/p1/versions/v1"),
+    ).toEqual(true);
   });
 
   it("returns to the accounts url when the portfolio changes", () => {

@@ -7,6 +7,7 @@ import { Login, LoggedInApp, AuthGate } from "components/account";
 import { route as accountsRoute } from "components/accounts";
 import { route as fundsRoute } from "components/funds";
 import { route as weekRoute } from "components/week";
+import { VersionPage, VersionRedirect } from "components/version";
 
 export const router = createBrowserRouter([
   {
@@ -28,6 +29,14 @@ export const router = createBrowserRouter([
           {
             index: true,
             element: <Dashboard />,
+          },
+          {
+            path: "portfolios/:portfolioId/versions",
+            element: <VersionRedirect />,
+          },
+          {
+            path: "portfolios/:portfolioId/versions/:versionId",
+            element: <VersionPage />,
           },
           {
             path: "portfolios/:portfolioId/funds/:fundId",

@@ -91,6 +91,7 @@ export type UpdateFundVersionRequest = EndpointRequest & {
   id: string;
   version_action: string;
   modify_shares: number;
+  portfolio_shares?: number;
 };
 
 export type UpdateAllocationRequest = EndpointRequest & {
@@ -128,6 +129,10 @@ export const endpoints = {
     list: createPaginatedEndpointSlice<FilteredPageRequest, PortfolioVersion>({
       name: "week.versions.list",
       getKeyFromRequest: filteredListKey,
+    }),
+    retrieve: createIndirectEndpointSlice<IdRequest, PortfolioVersion>({
+      name: "week.versions.retrieve",
+      getKeyFromRequest: idFromRequest,
     }),
   },
   weeks: {

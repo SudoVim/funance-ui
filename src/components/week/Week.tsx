@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate, useParams } from "react-router";
+import { Link as RouterLink, useNavigate, useParams } from "react-router";
 import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
 import { actions, selectors } from "features";
 import { TermLabel } from "components/TermLabel";
@@ -19,6 +19,8 @@ import {
   weekStepPath,
 } from "./steps";
 import { StepLinks, WizardNav } from "./WizardNav";
+import { portfolioVersionPath } from "components/version/paths";
+import { tapTargetSx } from "components/utils/tapTarget";
 
 const PAGE = { page: 1 };
 
@@ -119,6 +121,11 @@ export const Week: React.FC = () => {
   }, [dispatch, portfolio]);
 
   const versions = pageResults(versionsPage);
+  const selectedVersionId =
+    versionId ||
+    versions.find((version) => version.active)?.id ||
+    versions[0]?.id ||
+    "";
   useEffect(() => {
     if (!portfolio) {
       return;
@@ -146,7 +153,8 @@ export const Week: React.FC = () => {
         portfolio: portfolio.id,
       }),
     );
-  }, [created, portfolio, dispatch]);
+    navigate(portfolioVersionPath(portfolio.id, created.data.id));
+  }, [created, portfolio, dispatch, navigate]);
 
   useEffect(() => {
     if (step !== activeId) {
@@ -357,7 +365,7 @@ export const Week: React.FC = () => {
                 select
                 label="Version"
                 size="small"
-                value={versionId}
+                value={selectedVersionId}
                 onChange={(event) => setVersionId(event.target.value)}
                 sx={versionSelectSx}
               >
@@ -368,6 +376,15 @@ export const Week: React.FC = () => {
                   </MenuItem>
                 ))}
               </TextField>
+              {portfolio && selectedVersionId && (
+                <Box
+                  component={RouterLink}
+                  to={portfolioVersionPath(portfolio.id, selectedVersionId)}
+                  sx={tapTargetSx}
+                >
+                  Open version
+                </Box>
+              )}
             </Box>
           </StepPanel>
           <StepLinks steps={WEEK_STEPS} activeId={activeId} />
