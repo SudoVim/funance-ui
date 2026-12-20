@@ -86,7 +86,7 @@ Use the existing dashboard language: Figure cards, dotted `TermLabel` hints, and
 
 The page has two jobs, chosen by `active`:
 
-**Active: this week’s plan.** Lead with live Cash, Market value, and Total value, then Sale revenue, Dividend revenue, Cost basis change, and Value change. Value change is market-value change minus cost-basis change. Then the gap between each fund’s budget and its live market value. The fund list is the working surface: each fund shows start, market value, and budget with the portfolio-share count as its subtitle, then confidence, suggested portfolio-share change, and the editable `portfolio_shares`, `version_action`, and `modify_shares`. The version action sits on the same line as the fund name. Funds are ordered by the largest absolute change from start. Start values stay available as context. End figures stay hidden while the version is open.
+**Active: this week’s plan.** Lead with live Cash, Market value, and Total value, then Sale revenue, Dividend revenue, Cost basis change, and Value change. Value change is market-value change minus cost-basis change. Then the gap between each fund’s budget and its live market value. The fund list is the working surface: each fund name links to that fund’s dashboard page, then shows start, market value, and budget with the portfolio-share count as its subtitle, then confidence, and the editable `portfolio_shares` and `version_action`. `modify_shares` is editable only when the selected action uses it: `ADD`, `HOLD_AND_ADD`, `REMOVE`, and `HOLD_AND_REMOVE`. `HOLD` and `FLOAT` hide that field and keep the stored count. The version action sits on the same line as the fund name and uses the same add and remove colors as the closed pill. If the selected action is `HOLD` and a position is still `BUY` or `SELL_REMOVE_SHARES`, the same add individual, remove individual, or adjust mixed pill sits beside the select. Funds are ordered by the largest absolute change from start. Start values stay available as context. End figures stay hidden while the version is open. The page loads the version first. The versions list used by Previous and Next starts after that retrieve succeeds, so the working plan is not waiting on the slow list.
 
 **Closed: what this version did.** Lead with `version_summary`, then start versus end for cash, market value, and total value. The next row is Sale revenue, Dividend revenue, Cost basis change, and Value change for that version window. Value change is market-value change minus cost-basis change. Then each fund. Each fund shows start, end market value, and budget, with the portfolio-share count as the Budget card subtitle and the version action on the same line as the fund name. Funds are ordered by the largest absolute change from start to end. The summary sits in a card whose color matches the Total value figure: green when total value rose, pink when it fell, grey when it was flat. A stored deterministic summary is one paragraph; the page splits the opening value line from the Funds, Actions, Generations, and Allocation actions lists. AI prose keeps its own paragraphs. Show the shares and actions as they were left. No editors.
 
@@ -99,6 +99,7 @@ The closed fund action is a bordered pill:
 - If the fund action is `HOLD` and any position is `SELL_REMOVE_SHARES`, the pill reads `remove individual` and is green.
 - If both of those position actions are present, the pill reads `adjust mixed` and stays uncolored.
 - `SELL_REALLOCATE_SHARES`, position `HOLD`, and `FLOAT` do not change this pill. A HOLD fund with only those position actions still reads `HOLD`.
+- The active plan uses that same HOLD individual pill beside the action select.
 
 The pill reads position actions from `GET /api/v1/fund_versions/?portfolio_version=`. Nested allocations on the portfolio-version payload do not include `version_action`.
 
@@ -120,7 +121,7 @@ The page loads two fund payloads and merges them by fund-version id.
 | Request | What it is for | What it leaves out |
 | --- | --- | --- |
 | `GET /api/v1/portfolio_versions/{id}/` | Version cash, value, summary, sale revenue, dividend revenue, cost-basis change, value change separate from cost basis, and nested `fund_versions` with shares, fund action, start/end/position value, budget, and allocation value snapshots | Nested fund `confidence_percentage`. Nested allocation `version_action` and `modify_shares`. Nested allocation rows are `ticker_symbol`, `start_value`, `end_value`, `position_value`, and `cost_basis`. |
-| `GET /api/v1/fund_versions/?portfolio_version=` | Confidence, suggested change, and each allocation's `version_action` and `modify_shares` | Nothing this page currently needs for a fund row. |
+| `GET /api/v1/fund_versions/?portfolio_version=` | Confidence and each allocation's `version_action` and `modify_shares` | Nothing this page currently needs for a fund row. |
 
 - Fund-row edits use `PATCH /api/v1/fund_versions/{id}/` with `portfolio_shares`, `version_action`, and `modify_shares`.
 - The week wizard lists versions and can create a new one. `FundAdjustments.tsx` is unused leftover from the old week page.
@@ -153,6 +154,7 @@ Whether a later backend change should refuse writes to a closed version is still
 ## Later
 
 - The versions list and the fund-versions list both request page 1 only. Page size is 100. Previous and Next, and the HOLD pill, use that first page.
+- The versions list now starts after the version retrieve succeeds. It is still the slow list, so Next on a closed version can stay disabled until that list returns.
 - Putting `confidence_percentage` and allocation `version_action` on the nested portfolio-version payload would drop the second request. The page works without that change.
 - Computing the new figures on every row of `GET /api/v1/portfolio_versions/` is already slow. The version page only needs them on retrieve. Leaving them off the list would keep Previous and Next from waiting on that list.
 - `GET /api/v1/fund_versions/?portfolio_version=` is also slow, so confidence and the HOLD individual pill appear after the figure cards.

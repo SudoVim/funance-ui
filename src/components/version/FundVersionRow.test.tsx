@@ -61,16 +61,31 @@ describe("fund version row", () => {
         fund={fund}
         currentValue="80"
         editable
+        portfolioId="p1"
         onSaved={() => undefined}
       />,
     );
-    expect(component.find("TextField").length).toEqual(3);
+    expect(component.find("TextField").length).toEqual(2);
+    expect(component.find("Typography").at(0).props().to).toEqual(
+      "/app/portfolios/p1/funds/f1",
+    );
     expect(component.find("Figure").at(1).props().value).toEqual("$80.00");
     expect(component.find("Figure").at(2).props().value).toEqual("$90.00");
     expect(component.find("Figure").at(2).props().label).toEqual("Budget");
     expect(component.find("Figure").at(2).props().detail).toEqual(
       "1000 shares",
     );
+    const labels: string[] = [];
+    for (let index = 0; index < component.find("Figure").length; index += 1) {
+      labels.push(String(component.find("Figure").at(index).props().label));
+    }
+    expect(labels).toEqual([
+      "Start",
+      "Market value",
+      "Budget",
+      "Budget gap",
+      "Confidence",
+    ]);
     component.find("Button").at(0).props().onClick();
     expect(dispatch).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -82,6 +97,55 @@ describe("fund version row", () => {
         }),
       }),
     );
+  });
+
+  it("asks for modify shares only when the action uses them", () => {
+    const component = shallow(
+      <FundVersionRow
+        fund={{
+          ...fund,
+          version_action: "HOLD_AND_ADD",
+          modify_shares: 50,
+        }}
+        currentValue="80"
+        editable
+        onSaved={() => undefined}
+      />,
+    );
+    expect(component.find("TextField").length).toEqual(3);
+    expect(component.find("TextField").at(2).props().label).toEqual(
+      "Modify shares",
+    );
+    component
+      .find("TextField")
+      .at(0)
+      .props()
+      .onChange({ target: { value: "HOLD" } });
+    expect(component.find("TextField").length).toEqual(2);
+  });
+
+  it("shows add individual on an active HOLD fund that still buys", () => {
+    const component = shallow(
+      <FundVersionRow
+        fund={{
+          ...fund,
+          allocationActions: [{ version_action: "BUY", modify_shares: 3 }],
+        }}
+        currentValue="80"
+        editable
+        onSaved={() => undefined}
+      />,
+    );
+    const lines = component.find("Typography");
+    let action: Record<string, unknown> | null = null;
+    for (let index = 0; index < lines.length; index += 1) {
+      const props = lines.at(index).props();
+      if (props["data-fund-action"] === "HOLD") {
+        action = props;
+      }
+    }
+    expect(action?.children).toEqual("add individual");
+    expect(action?.["data-action-tone"]).toEqual("add");
   });
 
   it("shows a closed version's shares and actions as text", () => {
@@ -189,7 +253,11 @@ describe("fund version row", () => {
 
     const component = shallow(
       <FundVersionRow
-        fund={fund}
+        fund={{
+          ...fund,
+          version_action: "HOLD_AND_ADD",
+          modify_shares: 50,
+        }}
         currentValue="80"
         editable
         onSaved={() => undefined}
