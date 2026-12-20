@@ -164,6 +164,42 @@ export const terms = {
     label: "Modify shares",
     hint: "Portfolio shares to add or remove when the version action is applied.",
   },
+  positionAction: {
+    label: "Position action",
+    hint: "The planned trade for this ticker: FLOAT, HOLD, SELL_REALLOCATE_SHARES, SELL_REMOVE_SHARES, or BUY. These names are not the fund actions HOLD_AND_ADD and HOLD_AND_REMOVE.",
+  },
+  positionModifyShares: {
+    label: "Modify shares",
+    hint: "Brokerage shares to buy or sell when the position action is applied. These are not portfolio allocation units.",
+  },
+  heldShares: {
+    label: "Held",
+    hint: "Brokerage shares currently held for this ticker.",
+  },
+  weeklyConfidence: {
+    label: "Week",
+    hint: "Weekly confidence for this ticker, from 0 to 100. This page shows it and does not edit it.",
+  },
+  monthlyConfidence: {
+    label: "Month",
+    hint: "Monthly confidence for this ticker, from 0 to 100. This page shows it and does not edit it.",
+  },
+  quarterlyConfidence: {
+    label: "Quarter",
+    hint: "Quarterly confidence for this ticker, from 0 to 100. This page shows it and does not edit it.",
+  },
+  rangeReading: {
+    label: "Range",
+    hint: "The last finished range for this cadence: the chance of closing above it, the top of the range, the chance of closing below it, the bottom of the range, and the chance of closing inside it. The reading does not write confidence.",
+  },
+  applyFundShares: {
+    label: "Apply fund shares",
+    hint: "Rewrite this fund's portfolio shares from the saved fund action. This does not apply position actions and does not place a brokerage order.",
+  },
+  applyPositionActions: {
+    label: "Apply position actions",
+    hint: "Rewrite allocation shares from the saved position actions. BUY and SELL_REMOVE_SHARES also change portfolio shares. This does not place a brokerage order.",
+  },
   versionSummary: {
     label: "Version summary",
     hint: "The stored prose for a closed version. It stays empty while the version is active.",

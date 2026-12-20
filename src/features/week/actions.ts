@@ -22,7 +22,9 @@ export const actions = {
   },
   fundVersions: {
     list: endpoints.fundVersions.list.actions,
+    retrieve: endpoints.fundVersions.retrieve.actions,
   },
+  tickerCandles: endpoints.tickerCandles.actions,
   interest: endpoints.interest.actions,
   fundActivity: endpoints.fundActivity.actions,
   tickerInterest: endpoints.tickerInterest.actions,

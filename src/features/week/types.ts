@@ -137,18 +137,54 @@ export type Allocation = {
   version_action: string;
   modify_shares: number;
   position_shares: number;
+  position_value?: string;
+  position_percentage?: string | null;
+  budget?: string;
+  budget_delta?: string;
   budget_delta_shares: string | null;
+  position_confidence_percentage?: string | null;
   suggested_shares: number | null;
   suggested_change: string | null;
+  start_value?: string | null;
+  end_value?: string | null;
   updated_at?: string;
+};
+
+export type CandlePeriod = "weekly" | "monthly" | "quarterly";
+
+export type TickerCandles = {
+  symbol: string;
+  period: CandlePeriod;
+  limit: number;
+  bars: Array<{
+    date: string;
+    open: string | null;
+    high: string | null;
+    low: string | null;
+    close: string | null;
+    complete: boolean;
+  }>;
+  break_levels: {
+    high: string | null;
+    low: string | null;
+  };
+  break_probabilities: {
+    upside: string | null;
+    downside: string | null;
+    inside: string | null;
+    sample_count: number;
+    available: boolean;
+  };
 };
 
 export type FundVersion = {
   id: string;
   fund: string;
   fund_name: string;
+  parent?: string | null;
   portfolio_version: string | null;
   active: boolean;
+  shares?: number;
   portfolio_shares: number;
   version_action: string | null;
   modify_shares: number;
@@ -158,6 +194,7 @@ export type FundVersion = {
   budget?: string;
   budget_delta?: string;
   confidence_percentage?: string | null;
+  remaining_shares?: number;
   suggested_portfolio_shares?: number | null;
   suggested_portfolio_change: number | null;
   suggested_portfolio_change_percent?: string | null;
@@ -191,6 +228,8 @@ export type WeekState = {
   version: IndirectEndpoint<PortfolioVersion>;
   weeks: PaginatedEndpoint<WeeklyResult>;
   fundVersions: PaginatedEndpoint<FundVersion>;
+  fundVersion: IndirectEndpoint<FundVersion>;
+  tickerCandles: IndirectEndpoint<TickerCandles>;
   interest: IndirectEndpoint<AvailableInterest>;
   fundActivity: IndirectEndpoint<FundActivity>;
   tickerInterest: IndirectEndpoint<TickerInterest>;

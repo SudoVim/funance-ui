@@ -22,6 +22,15 @@ export const selectors = {
     endpoints.weeks.list.getPage(state.week.weeks, request),
   fundVersions: (request: FilteredPageRequest) => (state: WeekRoot) =>
     endpoints.fundVersions.list.getPage(state.week.fundVersions, request),
+  fundVersion: (id: string) => (state: WeekRoot) =>
+    endpoints.fundVersions.retrieve.getEndpoint(state.week.fundVersion, { id }),
+  tickerCandles:
+    (symbol: string, period: "weekly" | "monthly" | "quarterly") =>
+    (state: WeekRoot) =>
+      endpoints.tickerCandles.getEndpoint(state.week.tickerCandles, {
+        symbol,
+        period,
+      }),
   interest: (id: string) => (state: WeekRoot) =>
     endpoints.interest.getEndpoint(state.week.interest, { id }),
   fundActivity: (portfolioId: string, fundId: string) => (state: WeekRoot) =>

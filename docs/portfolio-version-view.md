@@ -18,14 +18,14 @@ A fund and a position do not share one action list. Mixing the names is the usua
 
 **Fund `version_action`** plans a change to that fund's `portfolio_shares`:
 
-| Action | Effect on portfolio shares |
-| --- | --- |
-| `FLOAT` | No change. Apply returns without writing. |
-| `HOLD` | `reset_portfolio_to_value` first, then add 0. A leftover `modify_shares` does not add or remove shares after that reset. |
-| `ADD` | Add `modify_shares`. |
-| `HOLD_AND_ADD` | `reset_portfolio_to_value` first, then add `modify_shares`. |
-| `REMOVE` | Subtract `modify_shares`. |
-| `HOLD_AND_REMOVE` | `reset_portfolio_to_value` first, then subtract `modify_shares`. |
+| Action            | Effect on portfolio shares                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `FLOAT`           | No change. Apply returns without writing.                                                                                |
+| `HOLD`            | `reset_portfolio_to_value` first, then add 0. A leftover `modify_shares` does not add or remove shares after that reset. |
+| `ADD`             | Add `modify_shares`.                                                                                                     |
+| `HOLD_AND_ADD`    | `reset_portfolio_to_value` first, then add `modify_shares`.                                                              |
+| `REMOVE`          | Subtract `modify_shares`.                                                                                                |
+| `HOLD_AND_REMOVE` | `reset_portfolio_to_value` first, then subtract `modify_shares`.                                                         |
 
 On this page, "the portfolio action" means this fund action. It is the pill beside the fund name.
 
@@ -33,13 +33,13 @@ On this page, "the portfolio action" means this fund action. It is the pill besi
 
 Apply does not place the brokerage order. It rewrites allocation `shares`, and for two of these actions it also rewrites fund `portfolio_shares`.
 
-| Position action | Planned trade | Changes fund `portfolio_shares` on apply |
-| --- | --- | --- |
-| `FLOAT` | None. Apply skips the row. | No |
-| `HOLD` | Keep the position. | No |
-| `SELL_REALLOCATE_SHARES` | Sell `modify_shares` brokerage shares and keep the proceeds in the fund. | No |
-| `SELL_REMOVE_SHARES` | Sell `modify_shares` brokerage shares and take that value out of the fund. | Yes |
-| `BUY` | Buy `modify_shares` brokerage shares. | Yes |
+| Position action          | Planned trade                                                              | Changes fund `portfolio_shares` on apply |
+| ------------------------ | -------------------------------------------------------------------------- | ---------------------------------------- |
+| `FLOAT`                  | None. Apply skips the row.                                                 | No                                       |
+| `HOLD`                   | Keep the position.                                                         | No                                       |
+| `SELL_REALLOCATE_SHARES` | Sell `modify_shares` brokerage shares and keep the proceeds in the fund.   | No                                       |
+| `SELL_REMOVE_SHARES`     | Sell `modify_shares` brokerage shares and take that value out of the fund. | Yes                                      |
+| `BUY`                    | Buy `modify_shares` brokerage shares.                                      | Yes                                      |
 
 `BUY` and `SELL_REMOVE_SHARES` still change `portfolio_shares` when the fund action is `HOLD`. That is why a HOLD pill can still mean the portfolio is being adjusted. Backend detail is `~/projects/funance/docs/funds.rst` and pattern `sell-remove-changes-portfolio-shares`.
 
@@ -55,7 +55,7 @@ The admin page is the same for both. The UI page is not.
 - Each fund’s current value is live `position_value`.
 - You can edit each fund row’s `portfolio_shares`, `version_action`, and `modify_shares`.
 - Rolled-up fund confidence is shown, not edited.
-- Apply buttons and per-ticker confidence wait for a later fund version page.
+- Apply buttons and per-ticker position actions wait for the fund version page. Per-ticker confidence edits stay GitHub issue #69.
 
 **Closed version** is history:
 
@@ -105,11 +105,11 @@ The pill reads position actions from `GET /api/v1/fund_versions/?portfolio_versi
 
 Shared chrome: the version label is the title, then the portfolio name, then Previous and Next links to the older and newer versions of the same portfolio. The title is Active or Closed, the start date, and for a closed version the end date and the number of days from start to end. Previous and Next are anchors, so they can open in a new tab.
 
-A later fund version page still owns per-ticker confidence, range readings, allocation actions, and apply.
+The fund version page owns allocation actions, range readings used while planning those actions, and apply. The living note is `docs/fund-version-view.md`. Per-ticker confidence edits stay GitHub issue #69.
 
 ## Out of scope for this first page
 
-- Fund version page: allocation confidence, range readings, allocation actions, apply.
+- Fund version page: allocation actions, range readings, apply. Confidence edits stay issue #69.
 - Shopping list.
 - Creating a new version (already on the week wizard Version step).
 - Dashboard charts.
@@ -118,10 +118,10 @@ A later fund version page still owns per-ticker confidence, range readings, allo
 
 The page loads two fund payloads and merges them by fund-version id.
 
-| Request | What it is for | What it leaves out |
-| --- | --- | --- |
-| `GET /api/v1/portfolio_versions/{id}/` | Version cash, value, summary, sale revenue, dividend revenue, cost-basis change, value change separate from cost basis, and nested `fund_versions` with shares, fund action, start/end/position value, budget, and allocation value snapshots | Nested fund `confidence_percentage`. Nested allocation `version_action` and `modify_shares`. Nested allocation rows are `ticker_symbol`, `start_value`, `end_value`, `position_value`, and `cost_basis`. |
-| `GET /api/v1/fund_versions/?portfolio_version=` | Confidence and each allocation's `version_action` and `modify_shares` | Nothing this page currently needs for a fund row. |
+| Request                                         | What it is for                                                                                                                                                                                                                                | What it leaves out                                                                                                                                                                                       |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/portfolio_versions/{id}/`          | Version cash, value, summary, sale revenue, dividend revenue, cost-basis change, value change separate from cost basis, and nested `fund_versions` with shares, fund action, start/end/position value, budget, and allocation value snapshots | Nested fund `confidence_percentage`. Nested allocation `version_action` and `modify_shares`. Nested allocation rows are `ticker_symbol`, `start_value`, `end_value`, `position_value`, and `cost_basis`. |
+| `GET /api/v1/fund_versions/?portfolio_version=` | Confidence and each allocation's `version_action` and `modify_shares`                                                                                                                                                                         | Nothing this page currently needs for a fund row.                                                                                                                                                        |
 
 - Fund-row edits use `PATCH /api/v1/fund_versions/{id}/` with `portfolio_shares`, `version_action`, and `modify_shares`.
 - The week wizard lists versions and can create a new one. `FundAdjustments.tsx` is unused leftover from the old week page.
@@ -158,7 +158,7 @@ Whether a later backend change should refuse writes to a closed version is still
 - Putting `confidence_percentage` and allocation `version_action` on the nested portfolio-version payload would drop the second request. The page works without that change.
 - Computing the new figures on every row of `GET /api/v1/portfolio_versions/` is already slow. The version page only needs them on retrieve. Leaving them off the list would keep Previous and Next from waiting on that list.
 - `GET /api/v1/fund_versions/?portfolio_version=` is also slow, so confidence and the HOLD individual pill appear after the figure cards.
-- Fund version page: allocation confidence, range readings, allocation actions, and apply.
+- Fund version page: `docs/fund-version-view.md`.
 - Shopping list and fund adjustments.
 - Optional API refusal of fund-version writes on a closed version.
 - Editing confidence stays GitHub issue #69.
@@ -174,4 +174,4 @@ Whether a later backend change should refuse writes to a closed version is still
 7. Entry points from the dashboard and the week wizard.
 8. Later: fund version page, shopping list, and an optional API refusal of writes to a closed version.
 
-Steps 1 through 7 are on this branch. Step 8 is still later work. The four figure cards read the deployed portfolio-version fields.
+Steps 1 through 7 are on the portfolio version page. The fund version page is `docs/fund-version-view.md`. The four figure cards read the deployed portfolio-version fields.

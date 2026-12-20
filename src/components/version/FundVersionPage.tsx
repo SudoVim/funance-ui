@@ -1,0 +1,352 @@
+import React, { useCallback, useEffect, useRef } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link as RouterLink, useParams } from "react-router";
+import { Box, Button, Typography } from "@mui/material";
+import { actions, selectors } from "features";
+import { getError } from "features/api/request";
+import { Portfolio } from "features/week/types";
+import { terms } from "components/terms";
+import { Figure } from "components/dashboard/Figure";
+import { FigureRow } from "components/dashboard/FigureRow";
+import { fundDashboardPath } from "components/dashboard/paths";
+import {
+  PortfolioName,
+  ScopeCrumbs,
+  ScopeLayout,
+  ScopeTitle,
+} from "components/dashboard/scope";
+import { money, pageResults, percent } from "components/week/format";
+import { AllocationRow } from "./AllocationRow";
+import {
+  CANDLE_PERIODS,
+  allocationCurrentValue,
+  fundVersionCurrentValue,
+  mergeAllocationRows,
+  sortAllocationsByGap,
+} from "./fundVersionView";
+import { portfolioVersionPath } from "./paths";
+import { fundActionPill, moneyDelta, versionLabel } from "./versionView";
+
+const PAGE = { page: 1 };
+
+function toneFor(delta: number | null): "up" | "down" | "flat" {
+  if (delta == null || delta === 0) {
+    return "flat";
+  }
+  return delta > 0 ? "up" : "down";
+}
+
+function actionInk(tone: "add" | "remove" | "flat"): string {
+  if (tone === "add") {
+    return "secondary.main";
+  }
+  if (tone === "remove") {
+    return "primary.main";
+  }
+  return "text.primary";
+}
+
+function actionPill(
+  action: string,
+  label: string,
+  tone: "add" | "remove" | "flat",
+) {
+  const ink = actionInk(tone);
+  return (
+    <Typography
+      variant="body2"
+      data-fund-action={action}
+      data-action-tone={tone}
+      sx={{
+        display: "inline-flex",
+        alignItems: "center",
+        px: 1,
+        py: 0.25,
+        border: 1,
+        borderRadius: 999,
+        borderColor: tone === "flat" ? "divider" : ink,
+        fontWeight: 700,
+        letterSpacing: 0.3,
+        lineHeight: 1.4,
+        color: ink,
+      }}
+    >
+      {label}
+    </Typography>
+  );
+}
+
+export const FundVersionPage: React.FC = () => {
+  const { portfolioId = "", versionId = "", fundVersionId = "" } = useParams();
+  const dispatch = useDispatch();
+  const portfoliosPage = useSelector(selectors.week.portfolios(PAGE));
+  const versionEndpoint = useSelector(selectors.week.version(versionId));
+  const fundEndpoint = useSelector(selectors.week.fundVersion(fundVersionId));
+  const shareAction = useSelector(
+    selectors.week.applyShareAction(fundVersionId),
+  );
+  const versionActions = useSelector(
+    selectors.week.applyVersionActions(fundVersionId),
+  );
+  const appliedHere = useRef(false);
+
+  const reload = useCallback(() => {
+    dispatch(actions.week.versions.retrieve.request({ id: versionId }));
+    dispatch(actions.week.fundVersions.retrieve.request({ id: fundVersionId }));
+  }, [dispatch, fundVersionId, versionId]);
+
+  useEffect(() => {
+    dispatch(actions.week.portfolios.list.fetchPage(PAGE));
+    reload();
+  }, [dispatch, portfolioId, reload]);
+
+  const version =
+    versionEndpoint.isFilled && versionEndpoint.success
+      ? versionEndpoint.data
+      : null;
+  const fund =
+    fundEndpoint.isFilled && fundEndpoint.success ? fundEndpoint.data : null;
+  const nestedFund = version?.fund_versions.find(
+    (item) => item.id === fundVersionId,
+  );
+
+  useEffect(() => {
+    if (!version?.active || !fund) {
+      return;
+    }
+    for (const allocation of fund.allocations) {
+      for (const period of CANDLE_PERIODS) {
+        dispatch(
+          actions.week.tickerCandles.request({
+            symbol: allocation.ticker,
+            period,
+          }),
+        );
+      }
+    }
+  }, [dispatch, fund, version]);
+
+  useEffect(() => {
+    const finished =
+      (shareAction.isFilled && shareAction.success) ||
+      (versionActions.isFilled && versionActions.success);
+    if (!finished) {
+      if (
+        (shareAction.isFilled && !shareAction.success) ||
+        (versionActions.isFilled && !versionActions.success)
+      ) {
+        appliedHere.current = false;
+      }
+      return;
+    }
+    if (appliedHere.current) {
+      appliedHere.current = false;
+      reload();
+    }
+    if (shareAction.isFilled && shareAction.success) {
+      dispatch(actions.week.applyShareAction.clear({ id: fundVersionId }));
+    }
+    if (versionActions.isFilled && versionActions.success) {
+      dispatch(actions.week.applyVersionActions.clear({ id: fundVersionId }));
+    }
+  }, [shareAction, versionActions, reload, dispatch, fundVersionId]);
+
+  const portfolios = pageResults<Portfolio>(portfoliosPage);
+  const portfolio = portfolios.find((item) => item.id === portfolioId);
+
+  if (!versionEndpoint.isFilled || !fundEndpoint.isFilled) {
+    return <Typography>Loading fund version…</Typography>;
+  }
+  if (!versionEndpoint.success || !version) {
+    return <Typography>Could not load this version.</Typography>;
+  }
+  if (!fundEndpoint.success || !fund) {
+    return <Typography>Could not load this fund version.</Typography>;
+  }
+  if (version.portfolio !== portfolioId) {
+    return <Typography>This version is not in the portfolio.</Typography>;
+  }
+  if (fund.portfolio_version !== versionId) {
+    return <Typography>This fund is not in the version.</Typography>;
+  }
+
+  const currentValue = fundVersionCurrentValue(version, {
+    position_value: fund.position_value ?? nestedFund?.position_value,
+    end_value: fund.end_value ?? nestedFund?.end_value,
+  });
+  const change = moneyDelta(
+    currentValue,
+    fund.start_value ?? nestedFund?.start_value,
+  );
+  const gap = version.active
+    ? moneyDelta(fund.budget ?? nestedFund?.budget, currentValue)
+    : null;
+  const allocations = sortAllocationsByGap(
+    mergeAllocationRows(fund.allocations, nestedFund?.allocations),
+  );
+  const pill = fundActionPill({
+    id: fund.id,
+    fund: fund.fund,
+    fund_name: fund.fund_name,
+    portfolio_shares: fund.portfolio_shares,
+    version_action: fund.version_action,
+    modify_shares: fund.modify_shares,
+    position_value: fund.position_value ?? nestedFund?.position_value ?? "",
+    budget: fund.budget ?? nestedFund?.budget ?? "",
+    budget_delta: fund.budget_delta ?? nestedFund?.budget_delta ?? "",
+    suggested_portfolio_shares: fund.suggested_portfolio_shares ?? null,
+    suggested_portfolio_change: fund.suggested_portfolio_change,
+    allocationActions: fund.allocations,
+  });
+  const applyError =
+    shareAction.isFilled && !shareAction.success
+      ? (getError(shareAction.errorData) ??
+        "Could not apply the fund share action.")
+      : versionActions.isFilled && !versionActions.success
+        ? (getError(versionActions.errorData) ??
+          "Could not apply the position actions.")
+        : null;
+  const applying =
+    shareAction.isLoading === true || versionActions.isLoading === true;
+
+  return (
+    <ScopeLayout>
+      <ScopeCrumbs
+        links={[
+          { to: "/app", label: "Portfolios" },
+          {
+            to: portfolioVersionPath(portfolioId, versionId),
+            label: versionLabel(version),
+          },
+        ]}
+      />
+      <ScopeTitle>
+        <Typography
+          component={RouterLink}
+          to={fundDashboardPath(portfolioId, fund.fund)}
+          variant="h5"
+          sx={{ color: "inherit", textDecoration: "none" }}
+        >
+          {fund.fund_name}
+        </Typography>
+      </ScopeTitle>
+      <PortfolioName>{portfolio?.name ?? "Portfolio"}</PortfolioName>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          columnGap: 1.5,
+          rowGap: 1,
+          flexWrap: "wrap",
+        }}
+      >
+        {actionPill(fund.version_action ?? "", pill.label, pill.tone)}
+      </Box>
+      <FigureRow>
+        <Figure
+          label="Start"
+          value={money(fund.start_value ?? nestedFund?.start_value)}
+          marker="fund-start"
+        />
+        <Figure
+          {...terms.marketValue}
+          value={money(currentValue)}
+          detail={
+            change == null
+              ? undefined
+              : `${change > 0 ? "+" : ""}${money(change)} from start`
+          }
+          tone={toneFor(change)}
+          marker="fund-current"
+        />
+        <Figure
+          {...terms.budget}
+          value={money(fund.budget ?? nestedFund?.budget)}
+          detail={`${fund.portfolio_shares} ${
+            fund.portfolio_shares === 1 ? "share" : "shares"
+          }`}
+          marker="fund-budget"
+        />
+        {version.active && (
+          <Figure
+            {...terms.budgetGap}
+            value={gap == null ? "—" : money(gap)}
+            tone="flat"
+            marker="fund-gap"
+          />
+        )}
+        <Figure
+          {...terms.confidence}
+          value={
+            fund.confidence_percentage == null
+              ? "—"
+              : percent(fund.confidence_percentage)
+          }
+          marker="fund-confidence"
+        />
+      </FigureRow>
+      {version.active && (
+        <Box
+          sx={{
+            display: "flex",
+            columnGap: 1,
+            rowGap: 1,
+            flexWrap: "wrap",
+            alignItems: "center",
+          }}
+        >
+          <Button
+            variant="outlined"
+            disabled={applying}
+            onClick={() => {
+              appliedHere.current = true;
+              dispatch(
+                actions.week.applyShareAction.request({ id: fundVersionId }),
+              );
+            }}
+            sx={{ minHeight: { xs: 44, sm: 36 } }}
+          >
+            {terms.applyFundShares.label}
+          </Button>
+          <Button
+            variant="outlined"
+            disabled={applying}
+            onClick={() => {
+              appliedHere.current = true;
+              dispatch(
+                actions.week.applyVersionActions.request({ id: fundVersionId }),
+              );
+            }}
+            sx={{ minHeight: { xs: 44, sm: 36 } }}
+          >
+            {terms.applyPositionActions.label}
+          </Button>
+          <Typography variant="body2" color="text.secondary">
+            Apply uses the saved plan and does not place a brokerage order.
+          </Typography>
+          {applyError && (
+            <Typography variant="body2" color="error" sx={{ width: "100%" }}>
+              {applyError}
+            </Typography>
+          )}
+        </Box>
+      )}
+      <Typography variant="h6">Positions</Typography>
+      {allocations.length === 0 ? (
+        <Typography variant="body2">No positions on this fund.</Typography>
+      ) : (
+        allocations.map((allocation) => (
+          <AllocationRow
+            key={allocation.id}
+            allocation={allocation}
+            currentValue={allocationCurrentValue(version, allocation)}
+            editable={version.active}
+            portfolioId={portfolioId}
+            fundId={fund.fund}
+            onSaved={reload}
+          />
+        ))
+      )}
+    </ScopeLayout>
+  );
+};

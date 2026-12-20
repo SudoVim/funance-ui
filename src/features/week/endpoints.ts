@@ -11,6 +11,7 @@ import {
   CashRow,
   FundActivity,
   FundVersion,
+  TickerCandles,
   TickerInterest,
   Portfolio,
   PortfolioVersion,
@@ -52,6 +53,17 @@ export type TickerRequest = EndpointRequest & {
 
 export function tickerKey({ portfolioId, fundId, symbol }: TickerRequest) {
   return `${portfolioId}:${fundId}:${symbol}`;
+}
+
+export type CandlePeriod = "weekly" | "monthly" | "quarterly";
+
+export type TickerCandlesRequest = EndpointRequest & {
+  symbol: string;
+  period: CandlePeriod;
+};
+
+export function tickerCandlesKey({ symbol, period }: TickerCandlesRequest) {
+  return `${symbol}:${period}`;
 }
 
 export type UploadDocumentRequest = EndpointRequest & {
@@ -96,11 +108,11 @@ export type UpdateFundVersionRequest = EndpointRequest & {
 
 export type UpdateAllocationRequest = EndpointRequest & {
   id: string;
-  weekly_confidence: number;
-  monthly_confidence: number;
-  quarterly_confidence: number;
-  version_action: string;
-  modify_shares: number;
+  weekly_confidence?: number;
+  monthly_confidence?: number;
+  quarterly_confidence?: number;
+  version_action?: string;
+  modify_shares?: number;
 };
 
 export const endpoints = {
@@ -146,7 +158,18 @@ export const endpoints = {
       name: "week.fundVersions.list",
       getKeyFromRequest: filteredListKey,
     }),
+    retrieve: createIndirectEndpointSlice<IdRequest, FundVersion>({
+      name: "week.fundVersions.retrieve",
+      getKeyFromRequest: idFromRequest,
+    }),
   },
+  tickerCandles: createIndirectEndpointSlice<
+    TickerCandlesRequest,
+    TickerCandles
+  >({
+    name: "week.tickerCandles",
+    getKeyFromRequest: tickerCandlesKey,
+  }),
   interest: createIndirectEndpointSlice<IdRequest, AvailableInterest>({
     name: "week.interest",
     getKeyFromRequest: idFromRequest,

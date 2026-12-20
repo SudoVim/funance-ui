@@ -1,0 +1,189 @@
+import React, { useEffect } from "react";
+import { describe, beforeEach, it, expect, vi } from "vitest";
+import { useDispatch, useSelector } from "react-redux";
+import { shallow } from "test/shallow";
+import { AllocationRow } from "./AllocationRow";
+
+vi.mock("react", async (importOriginal) => {
+  const original = await importOriginal<typeof import("react")>();
+  return {
+    ...original,
+    useEffect: vi.fn(),
+  };
+});
+
+vi.mock("react-redux", () => {
+  return {
+    useDispatch: vi.fn(),
+    useSelector: vi.fn(),
+  };
+});
+
+function runEffects() {
+  const effects = useEffect.mock.calls.map(([effect]) => effect);
+  effects.forEach((effect) => {
+    effect();
+  });
+}
+
+const allocation = {
+  id: "a1",
+  version: "fv-1",
+  ticker: "GLDM",
+  current_price: "72",
+  weekly_confidence: 10,
+  monthly_confidence: 50,
+  quarterly_confidence: 100,
+  shares: 1000,
+  version_action: "HOLD",
+  modify_shares: 7,
+  position_shares: 484,
+  position_value: "80",
+  budget: "90",
+  budget_delta: "10",
+  budget_delta_shares: "1.77",
+  suggested_shares: 1000,
+  suggested_change: "0",
+  start_value: "70",
+  end_value: "75",
+};
+
+describe("allocation row", () => {
+  const dispatch = vi.fn();
+
+  beforeEach(() => {
+    dispatch.mockReset();
+    useEffect.mockReset();
+    useDispatch.mockReset();
+    useDispatch.mockReturnValue(dispatch);
+    useSelector.mockReset();
+    useSelector.mockImplementation(() => ({ isFilled: false }));
+  });
+
+  it("lets an active version edit the position action", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable
+        portfolioId="p1"
+        fundId="f1"
+        ranges={{
+          weekly: {
+            symbol: "GLDM",
+            period: "weekly",
+            limit: 1,
+            bars: [],
+            break_levels: { high: "80.5", low: "70.25" },
+            break_probabilities: {
+              upside: "0.4",
+              downside: "0.2",
+              inside: "0.4",
+              sample_count: 12,
+              available: true,
+            },
+          },
+        }}
+        onSaved={() => undefined}
+      />,
+    );
+    expect(component.find("Typography").at(0).props().to).toEqual(
+      "/app/portfolios/p1/funds/f1/tickers/GLDM",
+    );
+    expect(component.find("TextField").length).toEqual(1);
+    expect(component.find("Figure").at(1).props().value).toEqual("$80.00");
+    expect(component.find("Figure").at(4).props().label).toEqual("Week");
+    expect(component.find("Figure").at(4).props().value).toEqual("10");
+    expect(component.find("Figure").at(4).props().detail).toEqual(
+      "↑ 40% · 80.50 · ↓ 20% · 70.25 · 40% inside",
+    );
+    component.find("Button").at(0).props().onClick();
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          id: "a1",
+          version_action: "HOLD",
+          modify_shares: 7,
+        }),
+      }),
+    );
+    expect(dispatch.mock.calls[0][0].payload.weekly_confidence).toBeUndefined();
+  });
+
+  it("asks for modify shares only when the action uses them", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={{
+          ...allocation,
+          version_action: "BUY",
+          modify_shares: 3,
+        }}
+        currentValue="80"
+        editable
+        portfolioId="p1"
+        fundId="f1"
+        onSaved={() => undefined}
+      />,
+    );
+    expect(component.find("TextField").length).toEqual(2);
+    expect(component.find("TextField").at(1).props().label).toEqual(
+      "Modify shares",
+    );
+    component
+      .find("TextField")
+      .at(0)
+      .props()
+      .onChange({ target: { value: "HOLD" } });
+    expect(component.find("TextField").length).toEqual(1);
+  });
+
+  it("shows a closed position as a read-only pill", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={{
+          ...allocation,
+          version_action: "SELL_REMOVE_SHARES",
+        }}
+        currentValue="75"
+        editable={false}
+        portfolioId="p1"
+        fundId="f1"
+        onSaved={() => undefined}
+      />,
+    );
+    expect(component.find("TextField").length).toEqual(0);
+    expect(component.find("Button").length).toEqual(0);
+    expect(component.find("Figure").at(1).props().value).toEqual("$75.00");
+    const lines = component.find("Typography");
+    let action: Record<string, unknown> | null = null;
+    for (let index = 0; index < lines.length; index += 1) {
+      const props = lines.at(index).props();
+      if (props["data-position-action"] === "SELL_REMOVE_SHARES") {
+        action = props;
+      }
+    }
+    expect(action?.children).toEqual("SELL_REMOVE_SHARES · 7 shares");
+    expect(action?.["data-action-tone"]).toEqual("remove");
+  });
+
+  it("does not reload when remounting with a prior save success", () => {
+    const onSaved = vi.fn();
+    useSelector.mockImplementation(() => ({ isFilled: true, success: true }));
+    shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable
+        portfolioId="p1"
+        fundId="f1"
+        onSaved={onSaved}
+      />,
+    );
+    runEffects();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.updateAllocation/clear",
+      payload: { id: "a1" },
+    });
+  });
+});

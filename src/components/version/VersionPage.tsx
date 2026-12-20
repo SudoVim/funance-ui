@@ -236,6 +236,7 @@ export const VersionPage: React.FC = () => {
             currentValue={fundCurrentValue(version, fund)}
             editable={version.active}
             portfolioId={portfolioId}
+            versionId={versionId}
             onSaved={reload}
           />
         ))

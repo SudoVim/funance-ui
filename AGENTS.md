@@ -42,7 +42,7 @@ Vite's default port is 5173. On this machine 5173 is a different app, and this p
 - `src/components/root/Top.tsx` — full-width sticky header, page content in a centered card up to 1200px. The header title **Funance** links to `/app`.
 - `src/components/dashboard/` — one card per portfolio: cash, market value, total value, cost basis, unrealized gain, unrealized return, realized profit, a stacked value chart, the allocation, and the best and worst weeks. Annualized return is the value-weighted yearly gain on shares still held. Labels and their explanations live in `src/components/terms.ts`, and each label is a dotted tooltip. Each fund name in the rows above the value chart, each fund's band on that chart, each fund's slice of the allocation, and the label under that slice are links to `/app/portfolios/:portfolioId/funds/:fundId`, where that fund's market value, annualized return, purchases, proceeds, and dividends are the page. The fund chart stacks that fund's tickers the way the portfolio chart stacks funds, and the fund page has the same allocation bar for those tickers. Each ticker name in the rows above that chart, each ticker band, each ticker slice of the fund's allocation, and the label under that slice link to `/app/portfolios/:portfolioId/funds/:fundId/tickers/:symbol`, which repeats the fund page for that ticker. The portfolio, fund, and ticker views share `ScopeLayout`, `HoldingSummary`, `FigureRow`, and `ScopeCharts` in `scope.tsx`. The ticker view has no allocation bar.
 - `src/components/week/` — the This week wizard. Steps are Accounts, Performance, Version (`src/components/week/steps.ts`). URLs are `/app/week/accounts`, `/app/week/performance`, and `/app/week/version`. `/app/week` and unknown steps replace the URL with accounts. The route is `week/:step?` so `Week` stays mounted. Tabs, Prev, and Next are links. Changing the portfolio returns to accounts. The Version step links to the selected portfolio version. Creating a new version opens that version page.
-- `src/components/version/` — one portfolio version. The living note is `docs/portfolio-version-view.md`. An active version is the working plan: live cash and market value, fund budget and budget gap, confidence, and edits to portfolio shares, version action, and modify shares. Modify shares is editable only when the selected action uses it. A closed version is history: stored summary, start versus end, sale revenue, dividend revenue, cost-basis change, value change separate from cost basis, fund budget, and read-only shares and actions. The version action sits beside the fund name as a bordered pill, and the active select uses the same add and remove colors. A HOLD fund whose positions still buy or sell-remove shares reads add individual, remove individual, or adjust mixed. Each fund name links to that fund’s dashboard page. Funds are ordered by the largest absolute change. The summary card uses the same tone as Total value. Closed fund values use `end_value`, not live `position_value`. The versions list loads after the version retrieve.
+- `src/components/version/` — one portfolio version, and one fund version. The living notes are `docs/portfolio-version-view.md` and `docs/fund-version-view.md`. An active version is the working plan: live cash and market value, fund budget and budget gap, confidence, and edits to portfolio shares, version action, and modify shares. Modify shares is editable only when the selected action uses it. A closed version is history: stored summary, start versus end, sale revenue, dividend revenue, cost-basis change, value change separate from cost basis, fund budget, and read-only shares and actions. The version action sits beside the fund name as a bordered pill, and the active select uses the same add and remove colors. A HOLD fund whose positions still buy or sell-remove shares reads add individual, remove individual, or adjust mixed. Each fund name links to that fund’s dashboard page. Each fund row also links to `/app/portfolios/:portfolioId/versions/:versionId/funds/:fundVersionId`, where that fund’s positions, confidence integers, range readings, allocation actions, and apply are the page. Funds are ordered by the largest absolute change. The summary card uses the same tone as Total value. Closed fund values use `end_value`, not live `position_value`. The versions list loads after the version retrieve.
 - `src/features/week/` — portfolios, versions, weeks, fund versions, cash, and performance sync. `filteredListKey` is `page:portfolio:portfolioVersion`, so two portfolios do not share one cache slot.
 - `src/features/api/request.ts` — `VITE_API_URL` or `http://localhost:8005/api/v1/`. Auth is `localStorage` `auth.token` and `auth.expiry`.
 - `src/index.tsx` — theme primary `#169231`, secondary `#d42769`.
@@ -54,13 +54,13 @@ UI changes are verified in the browser when a server is available, not only by a
 
 Non-obvious rules live in `docs/patterns/`, one file per pattern, same schema as `SudoVim/funance`. Agents may read `proposed` notes; they only rely on `verified`. When a pull request changes behavior a pattern describes, update that note in the same pull request and ask a human to verify it.
 
-| id | title |
-| --- | --- |
-| `portfolio-value-from-versions` | Chart value from portfolio-version snapshots |
-| `endpoint-slice-lifecycle` | Endpoint empty → loading → filled |
-| `date-slice-before-dayjs` | Slice timestamps to `YYYY-MM-DD` before formatting |
-| `bond-equivalent-vs-annualized` | Bond equivalent yield vs annualized return |
-| `weekly-profit-bar-order` | Weekly profit bars are chronological |
+| id                              | title                                              |
+| ------------------------------- | -------------------------------------------------- |
+| `portfolio-value-from-versions` | Chart value from portfolio-version snapshots       |
+| `endpoint-slice-lifecycle`      | Endpoint empty → loading → filled                  |
+| `date-slice-before-dayjs`       | Slice timestamps to `YYYY-MM-DD` before formatting |
+| `bond-equivalent-vs-annualized` | Bond equivalent yield vs annualized return         |
+| `weekly-profit-bar-order`       | Weekly profit bars are chronological               |
 
 ## Easy to get wrong
 
@@ -70,6 +70,7 @@ Non-obvious rules live in `docs/patterns/`, one file per pattern, same schema as
 - Yield, annualized return, realized vs unrealized figures → `bond-equivalent-vs-annualized`
 - Weekly profit bar order and chart hover → `weekly-profit-bar-order`
 - Portfolio version page payloads, fund vs position actions, and the HOLD pill → `docs/portfolio-version-view.md`
+- Fund version page, allocation actions, and apply → `docs/fund-version-view.md`
 - Nested `portfolio_versions` allocations are value snapshots. Allocation `version_action` is on `GET /api/v1/fund_versions/?portfolio_version=`.
 - Fund actions (`HOLD_AND_ADD`, `HOLD_AND_REMOVE`) are not position actions (`BUY`, `SELL_REMOVE_SHARES`).
 - `FundAdjustments.tsx` is unused. Fund adjustments and the shopping list were removed from the week page on purpose and still need a later page.

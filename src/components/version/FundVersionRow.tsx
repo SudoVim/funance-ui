@@ -8,6 +8,7 @@ import { terms } from "components/terms";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
 import { fundDashboardPath } from "components/dashboard/paths";
+import { fundVersionPath } from "./paths";
 import { money, percent } from "components/week/format";
 import {
   ActionTone,
@@ -25,6 +26,7 @@ export type Props = {
   currentValue: string | null;
   editable: boolean;
   portfolioId?: string;
+  versionId?: string;
   onSaved: () => void;
 };
 
@@ -94,6 +96,7 @@ export const FundVersionRow: React.FC<Props> = ({
   currentValue,
   editable,
   portfolioId,
+  versionId,
   onSaved,
 }) => {
   const dispatch = useDispatch();
@@ -149,6 +152,10 @@ export const FundVersionRow: React.FC<Props> = ({
   const selectedTone = actionTone(versionAction);
   const fundPath =
     portfolioId && fund.fund ? fundDashboardPath(portfolioId, fund.fund) : null;
+  const planPath =
+    portfolioId && versionId
+      ? fundVersionPath(portfolioId, versionId, fund.id)
+      : null;
 
   const saveFund = () => {
     if (parsedPortfolioShares == null || parsedModifyShares == null) {
@@ -202,6 +209,16 @@ export const FundVersionRow: React.FC<Props> = ({
         ) : (
           <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
             {fund.fund_name}
+          </Typography>
+        )}
+        {planPath && (
+          <Typography
+            component={RouterLink}
+            to={planPath}
+            variant="body2"
+            sx={{ color: "inherit", textDecoration: "none" }}
+          >
+            Positions
           </Typography>
         )}
         {editable ? (
