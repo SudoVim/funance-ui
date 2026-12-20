@@ -75,6 +75,8 @@ export type VersionAllocation = {
   end_value?: string | null;
   position_value: string;
   cost_basis?: string;
+  version_action?: string | null;
+  modify_shares?: number;
 };
 
 export type VersionFund = {
@@ -92,6 +94,9 @@ export type VersionFund = {
   budget_delta: string;
   suggested_portfolio_shares: number | null;
   suggested_portfolio_change: number | null;
+  confidence_percentage?: string | null;
+  suggested_portfolio_change_percent?: string | null;
+  suggested_portfolio_change_value?: string | null;
   allocations?: VersionAllocation[];
 };
 
@@ -110,6 +115,13 @@ export type PortfolioVersion = {
   current_value: string;
   change: string | null;
   change_percent: string | null;
+  sale_revenue?: string | null;
+  dividend_revenue?: string | null;
+  start_cost_basis?: string | null;
+  current_cost_basis?: string | null;
+  cost_basis_change?: string | null;
+  value_change_ex_basis?: string | null;
+  version_summary?: string;
   fund_versions: VersionFund[];
 };
 
@@ -140,7 +152,15 @@ export type FundVersion = {
   portfolio_shares: number;
   version_action: string | null;
   modify_shares: number;
+  start_value?: string | null;
+  end_value?: string | null;
+  position_value?: string;
+  budget?: string;
+  budget_delta?: string;
+  confidence_percentage?: string | null;
+  suggested_portfolio_shares?: number | null;
   suggested_portfolio_change: number | null;
+  suggested_portfolio_change_percent?: string | null;
   suggested_portfolio_change_value: string | null;
   allocations: Allocation[];
   updated_at?: string;
@@ -168,6 +188,7 @@ export type WeekState = {
   documents: PaginatedEndpoint<UploadedDocument>;
   positions: PaginatedEndpoint<Position>;
   versions: PaginatedEndpoint<PortfolioVersion>;
+  version: IndirectEndpoint<PortfolioVersion>;
   weeks: PaginatedEndpoint<WeeklyResult>;
   fundVersions: PaginatedEndpoint<FundVersion>;
   interest: IndirectEndpoint<AvailableInterest>;

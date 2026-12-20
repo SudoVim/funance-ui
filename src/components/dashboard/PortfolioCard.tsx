@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Divider } from "@mui/material";
+import { Box, Divider } from "@mui/material";
 import dayjs from "dayjs";
 import { actions, selectors } from "features";
 import {
@@ -15,6 +15,12 @@ import { performanceResult, weekHighlights } from "./summary";
 import { Figure } from "./Figure";
 import { fundChoices, portfolioValuePoints } from "./valueHistory";
 import { fundDashboardPath, withRange } from "./paths";
+import {
+  portfolioVersionPath,
+  portfolioVersionsPath,
+} from "components/version/paths";
+import { Link as RouterLink } from "react-router";
+import { tapTargetSx } from "components/utils/tapTarget";
 import { useHoldingRange } from "./range";
 import { weeksInRange } from "./valueHistory";
 import {
@@ -125,6 +131,17 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
     <ScopeLayout>
       <Divider />
       <PortfolioName>{portfolio.name}</PortfolioName>
+      <Box
+        component={RouterLink}
+        to={
+          portfolio.active_version
+            ? portfolioVersionPath(portfolio.id, portfolio.active_version)
+            : portfolioVersionsPath(portfolio.id)
+        }
+        sx={tapTargetSx}
+      >
+        {portfolio.active_version ? "Active version" : "Versions"}
+      </Box>
       <HoldingSummary
         before={
           <Figure {...terms.cash} value={money(portfolio.available_cash)} />

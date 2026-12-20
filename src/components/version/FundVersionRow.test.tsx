@@ -1,0 +1,358 @@
+import React, { useEffect } from "react";
+import { describe, beforeEach, it, expect, vi } from "vitest";
+import { useDispatch, useSelector } from "react-redux";
+import { shallow } from "test/shallow";
+import { FundVersionRow, parseShareInput } from "./FundVersionRow";
+
+vi.mock("react", async (importOriginal) => {
+  const original = await importOriginal<typeof import("react")>();
+  return {
+    ...original,
+    useEffect: vi.fn(),
+  };
+});
+
+vi.mock("react-redux", () => {
+  return {
+    useDispatch: vi.fn(),
+    useSelector: vi.fn(),
+  };
+});
+
+function runEffects() {
+  const effects = useEffect.mock.calls.map(([effect]) => effect);
+  effects.forEach((effect) => {
+    effect();
+  });
+}
+
+const fund = {
+  id: "fv-1",
+  fund: "f1",
+  fund_name: "Income",
+  portfolio_shares: 1000,
+  version_action: "HOLD",
+  modify_shares: 0,
+  position_value: "80",
+  start_value: "70",
+  end_value: "75",
+  budget: "90",
+  budget_delta: "10",
+  suggested_portfolio_shares: 1100,
+  suggested_portfolio_change: 100,
+  confidence_percentage: "0.62",
+};
+
+describe("fund version row", () => {
+  const dispatch = vi.fn();
+
+  beforeEach(() => {
+    dispatch.mockReset();
+    useEffect.mockReset();
+    useDispatch.mockReset();
+    useDispatch.mockReturnValue(dispatch);
+    useSelector.mockReset();
+    useSelector.mockReturnValue({ isFilled: false });
+  });
+
+  it("lets an active version edit shares and actions", () => {
+    const component = shallow(
+      <FundVersionRow
+        fund={fund}
+        currentValue="80"
+        editable
+        onSaved={() => undefined}
+      />,
+    );
+    expect(component.find("TextField").length).toEqual(3);
+    expect(component.find("Figure").at(1).props().value).toEqual("$80.00");
+    expect(component.find("Figure").at(2).props().value).toEqual("$90.00");
+    expect(component.find("Figure").at(2).props().label).toEqual("Budget");
+    expect(component.find("Figure").at(2).props().detail).toEqual(
+      "1000 shares",
+    );
+    component.find("Button").at(0).props().onClick();
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          id: "fv-1",
+          portfolio_shares: 1000,
+          version_action: "HOLD",
+          modify_shares: 0,
+        }),
+      }),
+    );
+  });
+
+  it("shows a closed version's shares and actions as text", () => {
+    const component = shallow(
+      <FundVersionRow
+        fund={fund}
+        currentValue="75"
+        editable={false}
+        onSaved={() => undefined}
+      />,
+    );
+    expect(component.find("TextField").length).toEqual(0);
+    expect(component.find("Button").length).toEqual(0);
+    expect(component.find("Figure").at(1).props().value).toEqual("$75.00");
+    expect(component.find("Figure").at(2).props().value).toEqual("$90.00");
+    expect(component.find("Figure").at(2).props().label).toEqual("Budget");
+    expect(component.find("Figure").at(2).props().detail).toEqual(
+      "1000 shares",
+    );
+    const lines = component.find("Typography");
+    const texts: string[] = [];
+    for (let index = 0; index < lines.length; index += 1) {
+      texts.push(JSON.stringify(lines.at(index).props().children));
+    }
+    expect(texts.join(" ")).toContain("Income");
+    expect(texts.join(" ")).toContain("HOLD");
+    expect(texts.join(" ")).not.toContain("0 shares");
+    expect(texts.join(" ")).not.toContain("Portfolio shares");
+    expect(texts.join(" ")).not.toContain("Version action");
+    expect(texts.join(" ")).not.toContain("Modify shares");
+  });
+
+  it("colors an add action and names the shares it changes", () => {
+    const component = shallow(
+      <FundVersionRow
+        fund={{
+          ...fund,
+          version_action: "HOLD_AND_ADD",
+          modify_shares: 50,
+        }}
+        currentValue="75"
+        editable={false}
+        onSaved={() => undefined}
+      />,
+    );
+    const lines = component.find("Typography");
+    let action: Record<string, unknown> | null = null;
+    for (let index = 0; index < lines.length; index += 1) {
+      const props = lines.at(index).props();
+      if (props["data-fund-action"] === "HOLD_AND_ADD") {
+        action = props;
+      }
+    }
+    expect(action?.children).toEqual("HOLD_AND_ADD · 50 shares");
+    expect(action?.["data-action-tone"]).toEqual("add");
+    expect(action?.sx).toEqual(
+      expect.objectContaining({
+        color: "secondary.main",
+        borderColor: "secondary.main",
+        borderRadius: 999,
+      }),
+    );
+  });
+
+  it("shows add individual when a HOLD fund still buys a position", () => {
+    const component = shallow(
+      <FundVersionRow
+        fund={{
+          ...fund,
+          allocationActions: [{ version_action: "BUY", modify_shares: 3 }],
+        }}
+        currentValue="75"
+        editable={false}
+        onSaved={() => undefined}
+      />,
+    );
+    const lines = component.find("Typography");
+    let action: Record<string, unknown> | null = null;
+    for (let index = 0; index < lines.length; index += 1) {
+      const props = lines.at(index).props();
+      if (props["data-fund-action"] === "HOLD") {
+        action = props;
+      }
+    }
+    expect(action?.children).toEqual("add individual");
+    expect(action?.["data-action-tone"]).toEqual("add");
+    expect(action?.sx).toEqual(
+      expect.objectContaining({
+        color: "secondary.main",
+        borderColor: "secondary.main",
+      }),
+    );
+  });
+
+  it("does not save blank or non-numeric share input", () => {
+    expect(parseShareInput("")).toEqual(null);
+    expect(parseShareInput("  ")).toEqual(null);
+    expect(parseShareInput("abc")).toEqual(null);
+    expect(parseShareInput("0")).toEqual(0);
+    expect(parseShareInput("12")).toEqual(12);
+    expect(parseShareInput("-5")).toEqual(null);
+    expect(parseShareInput("12.5")).toEqual(null);
+    expect(parseShareInput("1e3")).toEqual(null);
+    expect(parseShareInput("0x10")).toEqual(null);
+
+    const component = shallow(
+      <FundVersionRow
+        fund={fund}
+        currentValue="80"
+        editable
+        onSaved={() => undefined}
+      />,
+    );
+    component
+      .find("TextField")
+      .at(1)
+      .props()
+      .onChange({ target: { value: "" } });
+    expect(component.find("Button").at(0).props().disabled).toEqual(true);
+    expect(component.find("TextField").at(1).props().error).toEqual(true);
+    expect(component.find("TextField").at(1).props().helperText).toEqual(
+      "Enter a whole number",
+    );
+    expect(
+      component.find("TextField").at(1).props().slotProps.htmlInput.inputMode,
+    ).toEqual("numeric");
+    component.find("Button").at(0).props().onClick();
+    expect(dispatch).not.toHaveBeenCalled();
+
+    component
+      .find("TextField")
+      .at(1)
+      .props()
+      .onChange({ target: { value: "1000" } });
+    component
+      .find("TextField")
+      .at(2)
+      .props()
+      .onChange({ target: { value: "abc" } });
+    expect(component.find("Button").at(0).props().disabled).toEqual(true);
+    expect(component.find("TextField").at(2).props().error).toEqual(true);
+    component.find("Button").at(0).props().onClick();
+    expect(dispatch).not.toHaveBeenCalled();
+
+    component
+      .find("TextField")
+      .at(2)
+      .props()
+      .onChange({ target: { value: "-5" } });
+    expect(component.find("Button").at(0).props().disabled).toEqual(true);
+    component.find("Button").at(0).props().onClick();
+    expect(dispatch).not.toHaveBeenCalled();
+
+    component
+      .find("TextField")
+      .at(2)
+      .props()
+      .onChange({ target: { value: "12.5" } });
+    expect(component.find("Button").at(0).props().disabled).toEqual(true);
+    component.find("Button").at(0).props().onClick();
+    expect(dispatch).not.toHaveBeenCalled();
+
+    component
+      .find("TextField")
+      .at(2)
+      .props()
+      .onChange({ target: { value: "0" } });
+    expect(component.find("Button").at(0).props().disabled).toEqual(false);
+  });
+
+  it("does not reload when remounting with a prior save success", () => {
+    const onSaved = vi.fn();
+    useSelector.mockReturnValue({ isFilled: true, success: true });
+    shallow(
+      <FundVersionRow
+        fund={fund}
+        currentValue="80"
+        editable
+        onSaved={onSaved}
+      />,
+    );
+    runEffects();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.updateFundVersion/clear",
+      payload: { id: "fv-1" },
+    });
+  });
+
+  it("reloads once after a save on this mount", () => {
+    const onSaved = vi.fn();
+    const component = shallow(
+      <FundVersionRow
+        fund={fund}
+        currentValue="80"
+        editable
+        onSaved={onSaved}
+      />,
+    );
+    component.find("Button").at(0).props().onClick();
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          id: "fv-1",
+          portfolio_shares: 1000,
+          modify_shares: 0,
+        }),
+      }),
+    );
+
+    useSelector.mockReturnValue({ isFilled: true, success: true });
+    useEffect.mockClear();
+    component.update(
+      <FundVersionRow
+        fund={fund}
+        currentValue="80"
+        editable
+        onSaved={onSaved}
+      />,
+    );
+    runEffects();
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.updateFundVersion/clear",
+      payload: { id: "fv-1" },
+    });
+  });
+
+  it("shows a failed save and does not reload a later leftover success", () => {
+    const onSaved = vi.fn();
+    const component = shallow(
+      <FundVersionRow
+        fund={fund}
+        currentValue="80"
+        editable
+        onSaved={onSaved}
+      />,
+    );
+    component.find("Button").at(0).props().onClick();
+
+    useSelector.mockReturnValue({
+      isFilled: true,
+      success: false,
+      errorData: { detail: "Shares must be a whole number." },
+    });
+    useEffect.mockClear();
+    component.update(
+      <FundVersionRow
+        fund={fund}
+        currentValue="80"
+        editable
+        onSaved={onSaved}
+      />,
+    );
+    runEffects();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(component.find("Typography").at(1).props().children).toEqual(
+      "Shares must be a whole number.",
+    );
+
+    useSelector.mockReturnValue({ isFilled: true, success: true });
+    useEffect.mockClear();
+    component.update(
+      <FundVersionRow
+        fund={fund}
+        currentValue="80"
+        editable
+        onSaved={onSaved}
+      />,
+    );
+    runEffects();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+});

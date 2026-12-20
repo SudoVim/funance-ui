@@ -16,6 +16,7 @@ import {
   loadTickerInterest,
   listPositions,
   listVersions,
+  retrieveVersion,
   listWeeks,
   parsePositions,
   syncPerformance,
@@ -132,6 +133,20 @@ describe("week sagas", () => {
       })
       .next(response)
       .call(endpoints.versions.list.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("retrieves one portfolio version", () => {
+    const request = { id: "ver-1" };
+    testSaga(retrieveVersion, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolio_versions/ver-1/",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.versions.retrieve.handleResponse, { request, response })
       .next()
       .isDone();
   });
@@ -371,6 +386,31 @@ describe("week sagas", () => {
       .next(response)
       .call(endpoints.actions.updateFundVersion.handleResponse, {
         request: fundVersion,
+        response,
+      })
+      .next()
+      .isDone();
+
+    const withShares = {
+      id: "fv-1",
+      version_action: "HOLD",
+      modify_shares: 0,
+      portfolio_shares: 1200,
+    };
+    testSaga(updateFundVersion, { payload: withShares })
+      .next()
+      .call(authRequest, {
+        path: "/fund_versions/fv-1/",
+        method: "PATCH",
+        body: {
+          version_action: "HOLD",
+          modify_shares: 0,
+          portfolio_shares: 1200,
+        },
+      })
+      .next(response)
+      .call(endpoints.actions.updateFundVersion.handleResponse, {
+        request: withShares,
         response,
       })
       .next()

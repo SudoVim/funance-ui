@@ -1,0 +1,238 @@
+import React, { useCallback, useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link as RouterLink, useParams } from "react-router";
+import { Box, Button, Typography } from "@mui/material";
+import { actions, selectors } from "features";
+import { FundVersion, Portfolio, PortfolioVersion } from "features/week/types";
+import { terms } from "components/terms";
+import { Figure } from "components/dashboard/Figure";
+import { FigureRow } from "components/dashboard/FigureRow";
+import {
+  PortfolioName,
+  ScopeCrumbs,
+  ScopeLayout,
+  ScopeTitle,
+} from "components/dashboard/scope";
+import { money, pageResults } from "components/week/format";
+import { FundVersionRow } from "./FundVersionRow";
+import { VersionSummary } from "./VersionSummary";
+import { portfolioVersionPath } from "./paths";
+import {
+  fundCurrentValue,
+  mergeFundRows,
+  moneyDelta,
+  neighborVersions,
+  sortFundsByChange,
+  startTotal,
+  versionCash,
+  versionLabel,
+  versionMarketValue,
+  versionTotal,
+} from "./versionView";
+
+const PAGE = { page: 1 };
+
+function toneFor(delta: number | null): "up" | "down" | "flat" {
+  if (delta == null || delta === 0) {
+    return "flat";
+  }
+  return delta > 0 ? "up" : "down";
+}
+
+function changeDetail(delta: number | null): string | undefined {
+  if (delta == null) {
+    return undefined;
+  }
+  return `${delta > 0 ? "+" : ""}${money(delta)} from start`;
+}
+
+export const VersionPage: React.FC = () => {
+  const { portfolioId = "", versionId = "" } = useParams();
+  const dispatch = useDispatch();
+  const portfoliosPage = useSelector(selectors.week.portfolios(PAGE));
+  const versionEndpoint = useSelector(selectors.week.version(versionId));
+  const versionsPage = useSelector(
+    selectors.week.versions({ ...PAGE, portfolio: portfolioId }),
+  );
+  const fundVersionsPage = useSelector(
+    selectors.week.fundVersions({
+      ...PAGE,
+      portfolioVersion: versionId,
+    }),
+  );
+
+  const reload = useCallback(() => {
+    dispatch(actions.week.versions.retrieve.request({ id: versionId }));
+    dispatch(
+      actions.week.fundVersions.list.fetchPage({
+        ...PAGE,
+        portfolioVersion: versionId,
+      }),
+    );
+  }, [dispatch, versionId]);
+
+  useEffect(() => {
+    dispatch(actions.week.portfolios.list.fetchPage(PAGE));
+    dispatch(
+      actions.week.versions.list.fetchPage({
+        ...PAGE,
+        portfolio: portfolioId,
+      }),
+    );
+    reload();
+  }, [dispatch, portfolioId, reload]);
+
+  const portfolios = pageResults<Portfolio>(portfoliosPage);
+  const portfolio = portfolios.find((item) => item.id === portfolioId);
+  const versions = pageResults<PortfolioVersion>(versionsPage).filter(
+    (version) => version.portfolio === portfolioId,
+  );
+  const version =
+    versionEndpoint.isFilled && versionEndpoint.success
+      ? versionEndpoint.data
+      : null;
+  const listedFunds = pageResults<FundVersion>(fundVersionsPage).filter(
+    (fund) => fund.portfolio_version === versionId,
+  );
+  const funds = version
+    ? sortFundsByChange(
+        version,
+        mergeFundRows(version.fund_versions, listedFunds),
+      )
+    : [];
+
+  if (!versionEndpoint.isFilled) {
+    return <Typography>Loading version…</Typography>;
+  }
+  if (!versionEndpoint.success || !version) {
+    return <Typography>Could not load this version.</Typography>;
+  }
+  if (version.portfolio !== portfolioId) {
+    return <Typography>This version is not in the portfolio.</Typography>;
+  }
+
+  const cash = versionCash(version);
+  const market = versionMarketValue(version);
+  const total = versionTotal(cash, market);
+  const cashChange = moneyDelta(cash, version.start_cash);
+  const marketChange = moneyDelta(market, version.start_value);
+  const totalChange = moneyDelta(total, startTotal(version));
+  const neighbors = neighborVersions(versions, version);
+  const previousPath = neighbors.previous
+    ? portfolioVersionPath(portfolioId, neighbors.previous.id)
+    : version.parent
+      ? portfolioVersionPath(portfolioId, version.parent)
+      : null;
+  const nextPath = neighbors.next
+    ? portfolioVersionPath(portfolioId, neighbors.next.id)
+    : null;
+
+  return (
+    <ScopeLayout>
+      <ScopeCrumbs links={[{ to: "/app", label: "Portfolios" }]} />
+      <ScopeTitle>{versionLabel(version)}</ScopeTitle>
+      <PortfolioName>{portfolio?.name ?? "Portfolio"}</PortfolioName>
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+      >
+        {previousPath ? (
+          <Button component={RouterLink} to={previousPath} variant="outlined">
+            Previous
+          </Button>
+        ) : (
+          <Button variant="outlined" disabled>
+            Previous
+          </Button>
+        )}
+        {nextPath ? (
+          <Button component={RouterLink} to={nextPath} variant="outlined">
+            Next
+          </Button>
+        ) : (
+          <Button variant="outlined" disabled>
+            Next
+          </Button>
+        )}
+      </Box>
+      {!version.active && (
+        <VersionSummary
+          text={version.version_summary}
+          tone={toneFor(totalChange)}
+        />
+      )}
+      <FigureRow>
+        <Figure
+          {...terms.cash}
+          value={money(cash)}
+          detail={changeDetail(cashChange)}
+          tone={toneFor(cashChange)}
+          marker="cash"
+        />
+        <Figure
+          {...terms.marketValue}
+          value={money(market)}
+          detail={changeDetail(marketChange)}
+          tone={toneFor(marketChange)}
+          marker="market"
+        />
+        <Figure
+          {...terms.totalValue}
+          value={money(total)}
+          detail={changeDetail(totalChange)}
+          tone={toneFor(totalChange)}
+          marker="total"
+        />
+      </FigureRow>
+      <FigureRow>
+        <Figure
+          {...terms.saleRevenue}
+          value={money(version.sale_revenue)}
+          marker="sale-revenue"
+        />
+        <Figure
+          {...terms.dividendRevenue}
+          value={money(version.dividend_revenue)}
+          marker="dividend-revenue"
+        />
+        <Figure
+          {...terms.costBasisChange}
+          value={money(version.cost_basis_change)}
+          tone={toneFor(
+            version.cost_basis_change == null
+              ? null
+              : Number(version.cost_basis_change),
+          )}
+          marker="cost-basis-change"
+        />
+        <Figure
+          {...terms.valueChangeExBasis}
+          value={money(version.value_change_ex_basis)}
+          tone={toneFor(
+            version.value_change_ex_basis == null
+              ? null
+              : Number(version.value_change_ex_basis),
+          )}
+          marker="value-change-ex-basis"
+        />
+      </FigureRow>
+      <Typography variant="h6">Funds</Typography>
+      {funds.length === 0 ? (
+        <Typography variant="body2">No funds on this version.</Typography>
+      ) : (
+        funds.map((fund) => (
+          <FundVersionRow
+            key={fund.id}
+            fund={fund}
+            currentValue={fundCurrentValue(version, fund)}
+            editable={version.active}
+            onSaved={reload}
+          />
+        ))
+      )}
+    </ScopeLayout>
+  );
+};
