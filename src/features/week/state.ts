@@ -7,6 +7,7 @@ export const state = combineReducers({
   documents: endpoints.documents.list.reducer,
   positions: endpoints.positions.list.reducer,
   versions: endpoints.versions.list.reducer,
+  version: endpoints.versions.retrieve.reducer,
   weeks: endpoints.weeks.list.reducer,
   fundVersions: endpoints.fundVersions.list.reducer,
   interest: endpoints.interest.reducer,

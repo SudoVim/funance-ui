@@ -140,6 +140,54 @@ export const terms = {
     label: "Total profit",
     hint: "Realized gain plus dividends, across all history.",
   },
+  budget: {
+    label: "Budget",
+    hint: "The dollar target for this fund: its portfolio shares divided by the version's shares, times the version's start value plus start cash.",
+  },
+  budgetGap: {
+    label: "Budget gap",
+    hint: "Budget minus live market value. A positive number means the fund is below its target.",
+  },
+  confidence: {
+    label: "Confidence",
+    hint: "Rolled-up weekly, monthly, and quarterly confidence for this fund. This page shows it and does not edit it.",
+  },
+  suggestedChange: {
+    label: "Suggested change",
+    hint: "How many portfolio shares confidence would add or remove. This is a suggestion, not the saved share count.",
+  },
+  portfolioShares: {
+    label: "Portfolio shares",
+    hint: "Allocation units this fund holds in the portfolio. These are not brokerage share counts.",
+  },
+  versionAction: {
+    label: "Version action",
+    hint: "The planned portfolio-share action for this fund: FLOAT, HOLD, ADD, HOLD_AND_ADD, REMOVE, or HOLD_AND_REMOVE.",
+  },
+  modifyShares: {
+    label: "Modify shares",
+    hint: "Portfolio shares to add or remove when the version action is applied.",
+  },
+  versionSummary: {
+    label: "Version summary",
+    hint: "The stored prose for a closed version. It stays empty while the version is active.",
+  },
+  saleRevenue: {
+    label: "Sale revenue",
+    hint: "Dollars received from sales during this version. This is sale proceeds, not sale profit.",
+  },
+  dividendRevenue: {
+    label: "Dividend revenue",
+    hint: "Cash dividends received during this version. Interest and capital-gain distributions are not included.",
+  },
+  costBasisChange: {
+    label: "Cost basis change",
+    hint: "Cost basis at the end of this version minus cost basis at the start. Buys raise it. Sales lower it.",
+  },
+  valueChangeExBasis: {
+    label: "Value change",
+    hint: "Market-value change minus cost-basis change. This is the change in unrealized gain, separate from capital added or removed.",
+  },
   shares: {
     label: "Shares",
     hint: "How many shares you hold.",

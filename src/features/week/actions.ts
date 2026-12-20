@@ -15,6 +15,7 @@ export const actions = {
   },
   versions: {
     list: endpoints.versions.list.actions,
+    retrieve: endpoints.versions.retrieve.actions,
   },
   weeks: {
     list: endpoints.weeks.list.actions,

@@ -1,10 +1,18 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { describe, beforeEach, it, expect, vi } from "vitest";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router";
 import { shallow } from "test/shallow";
 import { Week } from "./Week";
 import { weekStepId, weekStepPath } from "./steps";
+
+vi.mock("react", async (importOriginal) => {
+  const original = await importOriginal<typeof import("react")>();
+  return {
+    ...original,
+    useEffect: vi.fn(),
+  };
+});
 
 vi.mock("react-redux", () => {
   return {
@@ -35,20 +43,25 @@ const portfolio = {
   total_value: "30",
 };
 
-const pages = [
-  filled([portfolio]),
-  filled([{ id: "a1", name: "Brokerage", portfolio: "p1" }]),
-  filled([]),
-  filled([
-    { id: "v1", portfolio: "p1", active: true, started_at: "2026-01-01" },
-  ]),
-  filled([]),
-  { isFilled: false },
-  { isFilled: false },
-  { isFilled: false },
-];
+const createdVersion = {
+  isFilled: true,
+  success: true,
+  data: { id: "v2" },
+};
 
-function mockSelectors() {
+function mockSelectors(created = { isFilled: false }) {
+  const pages = [
+    filled([portfolio]),
+    filled([{ id: "a1", name: "Brokerage", portfolio: "p1" }]),
+    filled([]),
+    filled([
+      { id: "v1", portfolio: "p1", active: true, started_at: "2026-01-01" },
+    ]),
+    filled([]),
+    { isFilled: false },
+    created,
+    { isFilled: false },
+  ];
   let call = 0;
   useSelector.mockImplementation(() => {
     const value = pages[call % pages.length];
@@ -61,11 +74,29 @@ function panelActive(component, index) {
   return component.find("StepPanel").at(index).props().active;
 }
 
+function runEffects() {
+  const effects = useEffect.mock.calls.map(([effect]) => effect);
+  effects.forEach((effect) => {
+    effect();
+  });
+}
+
+function createButton(component) {
+  const buttons = component.find("Button");
+  for (let index = 0; index < buttons.length; index += 1) {
+    if (buttons.at(index).props().children === "Create new version") {
+      return buttons.at(index);
+    }
+  }
+  throw new Error("Create new version button was not rendered");
+}
+
 describe("This week wizard", () => {
   const navigate = vi.fn();
 
   beforeEach(() => {
     navigate.mockReset();
+    useEffect.mockReset();
     useDispatch.mockReset();
     useDispatch.mockReturnValue(vi.fn());
     useSelector.mockReset();
@@ -120,6 +151,17 @@ describe("This week wizard", () => {
       width: { xs: "100%", sm: 280 },
       maxWidth: "100%",
     });
+    const links = [];
+    const boxes = component.find("Box");
+    for (let index = 0; index < boxes.length; index += 1) {
+      const props = boxes.at(index).props();
+      if (props.to) {
+        links.push(props);
+      }
+    }
+    expect(
+      links.some((link) => link.to === "/app/portfolios/p1/versions/v1"),
+    ).toEqual(true);
   });
 
   it("returns to the accounts url when the portfolio changes", () => {
@@ -137,6 +179,37 @@ describe("This week wizard", () => {
         target: { value: "p1" },
       });
     expect(navigate).toHaveBeenCalledWith("/app/week/accounts");
+  });
+
+  it("navigates to the new version after creating one", () => {
+    const dispatch = vi.fn();
+    useDispatch.mockReturnValue(dispatch);
+    useParams.mockReturnValue({ step: "version" });
+    const component = shallow(<Week />);
+
+    createButton(component).props().onClick();
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.createNewVersions/request",
+      payload: { id: "p1" },
+    });
+
+    mockSelectors(createdVersion);
+    useEffect.mockClear();
+    component.update(<Week />);
+    runEffects();
+
+    expect(navigate).toHaveBeenCalledWith("/app/portfolios/p1/versions/v2");
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.createNewVersions/clear",
+      payload: { id: "p1" },
+    });
+  });
+
+  it("does not redirect when remounting with a prior create success", () => {
+    mockSelectors(createdVersion);
+    shallow(<Week />);
+    runEffects();
+    expect(navigate).not.toHaveBeenCalledWith("/app/portfolios/p1/versions/v2");
   });
 });
 

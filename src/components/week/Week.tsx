@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate, useParams } from "react-router";
+import { Link as RouterLink, useNavigate, useParams } from "react-router";
 import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
 import { actions, selectors } from "features";
 import { TermLabel } from "components/TermLabel";
@@ -19,6 +19,8 @@ import {
   weekStepPath,
 } from "./steps";
 import { StepLinks, WizardNav } from "./WizardNav";
+import { portfolioVersionPath } from "components/version/paths";
+import { tapTargetSx } from "components/utils/tapTarget";
 
 const PAGE = { page: 1 };
 
@@ -67,6 +69,7 @@ export const Week: React.FC = () => {
   const [portfolioId, setPortfolioId] = useState("");
   const [versionId, setVersionId] = useState("");
   const skipScroll = useRef(true);
+  const createdHere = useRef(false);
   const portfoliosPage = useSelector(selectors.week.portfolios(PAGE));
   const accountsPage = useSelector(selectors.holdings.accounts.list.page(PAGE));
   const cashPage = useSelector(selectors.week.cash(PAGE));
@@ -119,6 +122,11 @@ export const Week: React.FC = () => {
   }, [dispatch, portfolio]);
 
   const versions = pageResults(versionsPage);
+  const selectedVersionId =
+    versionId ||
+    versions.find((version) => version.active)?.id ||
+    versions[0]?.id ||
+    "";
   useEffect(() => {
     if (!portfolio) {
       return;
@@ -136,9 +144,15 @@ export const Week: React.FC = () => {
   }, [versions, versionId, portfolio]);
 
   useEffect(() => {
-    if (!portfolio || !created.isFilled || !created.success) {
+    if (
+      !createdHere.current ||
+      !portfolio ||
+      !created.isFilled ||
+      !created.success
+    ) {
       return;
     }
+    createdHere.current = false;
     setVersionId(created.data.id);
     dispatch(
       actions.week.versions.list.fetchPage({
@@ -146,7 +160,9 @@ export const Week: React.FC = () => {
         portfolio: portfolio.id,
       }),
     );
-  }, [created, portfolio, dispatch]);
+    dispatch(actions.week.createNewVersions.clear({ id: portfolio.id }));
+    navigate(portfolioVersionPath(portfolio.id, created.data.id));
+  }, [created, portfolio, dispatch, navigate]);
 
   useEffect(() => {
     if (step !== activeId) {
@@ -343,6 +359,7 @@ export const Week: React.FC = () => {
                   if (!portfolio) {
                     return;
                   }
+                  createdHere.current = true;
                   setVersionId("");
                   dispatch(
                     actions.week.createNewVersions.request({
@@ -357,7 +374,7 @@ export const Week: React.FC = () => {
                 select
                 label="Version"
                 size="small"
-                value={versionId}
+                value={selectedVersionId}
                 onChange={(event) => setVersionId(event.target.value)}
                 sx={versionSelectSx}
               >
@@ -368,6 +385,15 @@ export const Week: React.FC = () => {
                   </MenuItem>
                 ))}
               </TextField>
+              {portfolio && selectedVersionId && (
+                <Box
+                  component={RouterLink}
+                  to={portfolioVersionPath(portfolio.id, selectedVersionId)}
+                  sx={tapTargetSx}
+                >
+                  Open version
+                </Box>
+              )}
             </Box>
           </StepPanel>
           <StepLinks steps={WEEK_STEPS} activeId={activeId} />
