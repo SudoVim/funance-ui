@@ -1,0 +1,361 @@
+import React, { useEffect, useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link as RouterLink } from "react-router";
+import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
+import { actions, selectors } from "features";
+import { getError } from "features/api/request";
+import { TickerCandles } from "features/week/types";
+import { terms } from "components/terms";
+import { Figure } from "components/dashboard/Figure";
+import { FigureRow } from "components/dashboard/FigureRow";
+import { tickerDashboardPath } from "components/dashboard/paths";
+import { money } from "components/week/format";
+import { parseShareInput } from "./FundVersionRow";
+import {
+  AllocationRowData,
+  CANDLE_PERIODS,
+  POSITION_ACTIONS,
+  confidenceInteger,
+  positionActionLabel,
+  positionActionTone,
+  positionActionUsesShares,
+  rangeReadingText,
+} from "./fundVersionView";
+import { ActionTone, moneyDelta } from "./versionView";
+
+export type RangeReadings = {
+  weekly?: TickerCandles | null;
+  monthly?: TickerCandles | null;
+  quarterly?: TickerCandles | null;
+};
+
+export type Props = {
+  allocation: AllocationRowData;
+  currentValue: string | null;
+  editable: boolean;
+  portfolioId: string;
+  fundId: string;
+  ranges?: RangeReadings;
+  onSaved: () => void;
+};
+
+const fieldSx = {
+  minWidth: 0,
+  width: { xs: "100%", sm: 180 },
+  maxWidth: "100%",
+};
+
+function toneFor(delta: number | null): "up" | "down" | "flat" {
+  if (delta == null || delta === 0) {
+    return "flat";
+  }
+  return delta > 0 ? "up" : "down";
+}
+
+function candleData(endpoint: {
+  isFilled: boolean;
+  success?: boolean;
+  data?: TickerCandles;
+}): TickerCandles | null {
+  if (endpoint.isFilled && endpoint.success && endpoint.data) {
+    return endpoint.data;
+  }
+  return null;
+}
+
+function actionInk(tone: ActionTone): string {
+  if (tone === "add") {
+    return "secondary.main";
+  }
+  if (tone === "remove") {
+    return "primary.main";
+  }
+  return "text.primary";
+}
+
+function actionPill(action: string, label: string, tone: ActionTone) {
+  const ink = actionInk(tone);
+  return (
+    <Typography
+      variant="body2"
+      data-position-action={action}
+      data-action-tone={tone}
+      sx={{
+        display: "inline-flex",
+        alignItems: "center",
+        px: 1,
+        py: 0.25,
+        border: 1,
+        borderRadius: 999,
+        borderColor: tone === "flat" ? "divider" : ink,
+        fontWeight: 700,
+        letterSpacing: 0.3,
+        lineHeight: 1.4,
+        color: ink,
+      }}
+    >
+      {label}
+    </Typography>
+  );
+}
+
+const PERIOD_TERMS = {
+  weekly: terms.weeklyConfidence,
+  monthly: terms.monthlyConfidence,
+  quarterly: terms.quarterlyConfidence,
+} as const;
+
+export const AllocationRow: React.FC<Props> = ({
+  allocation,
+  currentValue,
+  editable,
+  portfolioId,
+  fundId,
+  ranges: rangesProp,
+  onSaved,
+}) => {
+  const dispatch = useDispatch();
+  const saved = useSelector(selectors.week.updateAllocation(allocation.id));
+  const weekly = useSelector(
+    selectors.week.tickerCandles(allocation.ticker, "weekly"),
+  );
+  const monthly = useSelector(
+    selectors.week.tickerCandles(allocation.ticker, "monthly"),
+  );
+  const quarterly = useSelector(
+    selectors.week.tickerCandles(allocation.ticker, "quarterly"),
+  );
+  const savedHere = useRef(false);
+  const [versionAction, setVersionAction] = useState(
+    allocation.version_action || "HOLD",
+  );
+  const [modifyShares, setModifyShares] = useState(
+    String(allocation.modify_shares),
+  );
+  const usesModifyShares = positionActionUsesShares(versionAction);
+  const parsedModifyShares = usesModifyShares
+    ? parseShareInput(modifyShares)
+    : allocation.modify_shares;
+  const saveError =
+    saved.isFilled && !saved.success
+      ? (getError(saved.errorData) ?? "Could not save this position.")
+      : null;
+
+  useEffect(() => {
+    setVersionAction(allocation.version_action || "HOLD");
+    setModifyShares(String(allocation.modify_shares));
+  }, [allocation]);
+
+  useEffect(() => {
+    if (!saved.isFilled) {
+      return;
+    }
+    if (!saved.success) {
+      savedHere.current = false;
+      return;
+    }
+    if (savedHere.current) {
+      savedHere.current = false;
+      onSaved();
+    }
+    dispatch(actions.week.updateAllocation.clear({ id: allocation.id }));
+  }, [saved, onSaved, dispatch, allocation.id]);
+
+  const change = moneyDelta(currentValue, allocation.start_value);
+  const gap = editable ? moneyDelta(allocation.budget, currentValue) : null;
+  const selectedTone = positionActionTone(versionAction);
+  const tickerPath = tickerDashboardPath(
+    portfolioId,
+    fundId,
+    allocation.ticker,
+  );
+  const ranges = rangesProp ?? {
+    weekly: candleData(weekly),
+    monthly: candleData(monthly),
+    quarterly: candleData(quarterly),
+  };
+
+  const savePosition = () => {
+    if (parsedModifyShares == null) {
+      return;
+    }
+    savedHere.current = true;
+    dispatch(
+      actions.week.updateAllocation.request({
+        id: allocation.id,
+        version_action: versionAction,
+        modify_shares: parsedModifyShares,
+      }),
+    );
+  };
+
+  return (
+    <Box
+      data-allocation-row={allocation.id}
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        rowGap: 1,
+        py: 1.5,
+        borderTop: 1,
+        borderColor: "divider",
+      }}
+    >
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          columnGap: 1.5,
+          rowGap: 1,
+          flexWrap: "wrap",
+        }}
+      >
+        <Typography
+          component={RouterLink}
+          to={tickerPath}
+          variant="subtitle1"
+          sx={{
+            fontWeight: 700,
+            color: "inherit",
+            textDecoration: "none",
+          }}
+        >
+          {allocation.ticker}
+        </Typography>
+        {editable ? (
+          <TextField
+            select
+            label={terms.positionAction.label}
+            size="small"
+            value={versionAction}
+            onChange={(event) => setVersionAction(event.target.value)}
+            sx={{
+              minWidth: { xs: 0, sm: 220 },
+              width: { xs: "100%", sm: "auto" },
+              maxWidth: "100%",
+              "& .MuiSelect-select": {
+                color: actionInk(selectedTone),
+                fontWeight: 700,
+              },
+              "& .MuiOutlinedInput-notchedOutline": {
+                borderColor:
+                  selectedTone === "flat" ? undefined : actionInk(selectedTone),
+              },
+            }}
+          >
+            {POSITION_ACTIONS.map((action) => (
+              <MenuItem key={action} value={action}>
+                {action}
+              </MenuItem>
+            ))}
+          </TextField>
+        ) : (
+          actionPill(
+            allocation.version_action,
+            positionActionLabel(
+              allocation.version_action,
+              allocation.modify_shares,
+            ),
+            positionActionTone(allocation.version_action),
+          )
+        )}
+      </Box>
+      <FigureRow>
+        <Figure
+          label="Start"
+          value={money(allocation.start_value)}
+          marker={`${allocation.id}-start`}
+        />
+        <Figure
+          {...terms.marketValue}
+          value={money(currentValue)}
+          detail={
+            change == null
+              ? undefined
+              : `${change > 0 ? "+" : ""}${money(change)}`
+          }
+          tone={toneFor(change)}
+          marker={`${allocation.id}-current`}
+        />
+        <Figure
+          {...terms.budget}
+          value={money(allocation.budget)}
+          detail={`${allocation.position_shares} held`}
+          marker={`${allocation.id}-budget`}
+        />
+        {editable && (
+          <Figure
+            {...terms.budgetGap}
+            value={gap == null ? "—" : money(gap)}
+            tone="flat"
+            marker={`${allocation.id}-gap`}
+          />
+        )}
+      </FigureRow>
+      <FigureRow>
+        {CANDLE_PERIODS.map((period) => (
+          <Figure
+            key={period}
+            {...PERIOD_TERMS[period]}
+            value={confidenceInteger(
+              period === "weekly"
+                ? allocation.weekly_confidence
+                : period === "monthly"
+                  ? allocation.monthly_confidence
+                  : allocation.quarterly_confidence,
+            )}
+            detail={
+              editable ? rangeReadingText(ranges?.[period] ?? null) : undefined
+            }
+            marker={`${allocation.id}-${period}`}
+          />
+        ))}
+      </FigureRow>
+      {editable && (
+        <Box
+          sx={{
+            display: "flex",
+            columnGap: 1,
+            rowGap: 1,
+            flexWrap: "wrap",
+            alignItems: "center",
+            width: "100%",
+          }}
+        >
+          {usesModifyShares && (
+            <TextField
+              label={terms.positionModifyShares.label}
+              size="small"
+              value={modifyShares}
+              onChange={(event) => setModifyShares(event.target.value)}
+              error={parseShareInput(modifyShares) == null}
+              helperText={
+                parseShareInput(modifyShares) == null
+                  ? "Enter a whole number"
+                  : undefined
+              }
+              slotProps={{ htmlInput: { inputMode: "numeric" } }}
+              sx={fieldSx}
+            />
+          )}
+          <Button
+            variant="contained"
+            disabled={parsedModifyShares == null || saved.isLoading === true}
+            onClick={savePosition}
+            sx={{
+              minHeight: { xs: 44, sm: 36 },
+              width: { xs: "100%", sm: "auto" },
+            }}
+          >
+            Save position
+          </Button>
+          {saveError && (
+            <Typography variant="body2" color="error" sx={{ width: "100%" }}>
+              {saveError}
+            </Typography>
+          )}
+        </Box>
+      )}
+    </Box>
+  );
+};

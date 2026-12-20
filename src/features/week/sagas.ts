@@ -12,6 +12,7 @@ import {
   FilteredPageRequest,
   FundActivityRequest,
   IdRequest,
+  TickerCandlesRequest,
   TickerRequest,
   replacementForm,
   UpdateAllocationRequest,
@@ -151,6 +152,33 @@ export function* listWeeks({
   yield call(endpoints.weeks.list.handleResponse, { request, response });
 }
 
+export function* retrieveFundVersion({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/fund_versions/${encodeURIComponent(request.id)}/`,
+    method: "GET",
+  });
+  yield call(endpoints.fundVersions.retrieve.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* loadTickerCandles({
+  payload: request,
+}: EndpointAction<TickerCandlesRequest>) {
+  const searchParams = new URLSearchParams({
+    period: request.period,
+    limit: "1",
+  });
+  const response: APIResponse = yield call(authRequest, {
+    path: `/tickers/${encodeURIComponent(request.symbol)}/candles/?${searchParams.toString()}`,
+    method: "GET",
+  });
+  yield call(endpoints.tickerCandles.handleResponse, { request, response });
+}
+
 export function* listFundVersions({
   payload: request,
 }: PaginatedEndpointAction<FilteredPageRequest>) {
@@ -286,11 +314,21 @@ export function* updateAllocation({
     path: `/fund_version_allocations/${encodeURIComponent(request.id)}/`,
     method: "PATCH",
     body: {
-      weekly_confidence: request.weekly_confidence,
-      monthly_confidence: request.monthly_confidence,
-      quarterly_confidence: request.quarterly_confidence,
-      version_action: request.version_action,
-      modify_shares: request.modify_shares,
+      ...(request.weekly_confidence == null
+        ? {}
+        : { weekly_confidence: request.weekly_confidence }),
+      ...(request.monthly_confidence == null
+        ? {}
+        : { monthly_confidence: request.monthly_confidence }),
+      ...(request.quarterly_confidence == null
+        ? {}
+        : { quarterly_confidence: request.quarterly_confidence }),
+      ...(request.version_action == null
+        ? {}
+        : { version_action: request.version_action }),
+      ...(request.modify_shares == null
+        ? {}
+        : { modify_shares: request.modify_shares }),
     },
   });
   yield call(endpoints.actions.updateAllocation.handleResponse, {
@@ -358,6 +396,8 @@ export function* sagas() {
   yield takeEvery("week.versions.retrieve/request", retrieveVersion);
   yield takeEvery("week.weeks.list/fetchPage", listWeeks);
   yield takeEvery("week.fundVersions.list/fetchPage", listFundVersions);
+  yield takeEvery("week.fundVersions.retrieve/request", retrieveFundVersion);
+  yield takeEvery("week.tickerCandles/request", loadTickerCandles);
   yield takeEvery("week.interest/request", loadInterest);
   yield takeEvery("week.fundActivity/request", loadFundActivity);
   yield takeEvery("week.tickerActivity/request", loadTickerActivity);

@@ -1,3 +1,8 @@
 export { VersionPage } from "./VersionPage";
 export { VersionRedirect } from "./VersionRedirect";
-export { portfolioVersionPath, portfolioVersionsPath } from "./paths";
+export { FundVersionPage } from "./FundVersionPage";
+export {
+  fundVersionPath,
+  portfolioVersionPath,
+  portfolioVersionsPath,
+} from "./paths";

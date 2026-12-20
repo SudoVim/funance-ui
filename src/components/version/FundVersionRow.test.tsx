@@ -62,12 +62,19 @@ describe("fund version row", () => {
         currentValue="80"
         editable
         portfolioId="p1"
+        versionId="v-now"
         onSaved={() => undefined}
       />,
     );
     expect(component.find("TextField").length).toEqual(2);
     expect(component.find("Typography").at(0).props().to).toEqual(
       "/app/portfolios/p1/funds/f1",
+    );
+    expect(component.find("Typography").at(1).props().to).toEqual(
+      "/app/portfolios/p1/versions/v-now/funds/fv-1",
+    );
+    expect(component.find("Typography").at(1).props().children).toEqual(
+      "Positions",
     );
     expect(component.find("Figure").at(1).props().value).toEqual("$80.00");
     expect(component.find("Figure").at(2).props().value).toEqual("$90.00");
@@ -406,9 +413,12 @@ describe("fund version row", () => {
     );
     runEffects();
     expect(onSaved).not.toHaveBeenCalled();
-    expect(component.find("Typography").at(1).props().children).toEqual(
-      "Shares must be a whole number.",
-    );
+    const lines = component.find("Typography");
+    const texts: string[] = [];
+    for (let index = 0; index < lines.length; index += 1) {
+      texts.push(String(lines.at(index).props().children));
+    }
+    expect(texts).toContain("Shares must be a whole number.");
 
     useSelector.mockReturnValue({ isFilled: true, success: true });
     useEffect.mockClear();

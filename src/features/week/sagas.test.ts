@@ -9,6 +9,7 @@ import {
   listCash,
   listDocuments,
   listFundVersions,
+  loadTickerCandles,
   listPortfolios,
   loadFundActivity,
   loadInterest,
@@ -16,6 +17,7 @@ import {
   loadTickerInterest,
   listPositions,
   listVersions,
+  retrieveFundVersion,
   retrieveVersion,
   listWeeks,
   parsePositions,
@@ -161,6 +163,37 @@ describe("week sagas", () => {
       })
       .next(response)
       .call(endpoints.weeks.list.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("retrieves one fund version", () => {
+    const request = { id: "fv-1" };
+    testSaga(retrieveFundVersion, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_versions/fv-1/",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.fundVersions.retrieve.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
+  it("loads one ticker range reading", () => {
+    const request = { symbol: "BRK.B", period: "weekly" as const };
+    testSaga(loadTickerCandles, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/tickers/BRK.B/candles/?period=weekly&limit=1",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.tickerCandles.handleResponse, { request, response })
       .next()
       .isDone();
   });
@@ -366,6 +399,29 @@ describe("week sagas", () => {
       .next(response)
       .call(endpoints.actions.updateAllocation.handleResponse, {
         request: allocation,
+        response,
+      })
+      .next()
+      .isDone();
+
+    const plan = {
+      id: "alloc-1",
+      version_action: "SELL_REMOVE_SHARES",
+      modify_shares: 7,
+    };
+    testSaga(updateAllocation, { payload: plan })
+      .next()
+      .call(authRequest, {
+        path: "/fund_version_allocations/alloc-1/",
+        method: "PATCH",
+        body: {
+          version_action: "SELL_REMOVE_SHARES",
+          modify_shares: 7,
+        },
+      })
+      .next(response)
+      .call(endpoints.actions.updateAllocation.handleResponse, {
+        request: plan,
         response,
       })
       .next()
