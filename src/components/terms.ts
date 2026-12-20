@@ -172,6 +172,22 @@ export const terms = {
     label: "Version summary",
     hint: "The stored prose for a closed version. It stays empty while the version is active.",
   },
+  saleRevenue: {
+    label: "Sale revenue",
+    hint: "Dollars received from sales during this version. This is sale proceeds, not sale profit.",
+  },
+  dividendRevenue: {
+    label: "Dividend revenue",
+    hint: "Cash dividends received during this version. Interest and capital-gain distributions are not included.",
+  },
+  costBasisChange: {
+    label: "Cost basis change",
+    hint: "Cost basis at the end of this version minus cost basis at the start. Buys raise it. Sales lower it.",
+  },
+  valueChangeExBasis: {
+    label: "Value change",
+    hint: "Market-value change minus cost-basis change. This is the change in unrealized gain, separate from capital added or removed.",
+  },
   shares: {
     label: "Shares",
     hint: "How many shares you hold.",

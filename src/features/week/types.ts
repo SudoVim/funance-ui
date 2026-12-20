@@ -75,6 +75,8 @@ export type VersionAllocation = {
   end_value?: string | null;
   position_value: string;
   cost_basis?: string;
+  version_action?: string | null;
+  modify_shares?: number;
 };
 
 export type VersionFund = {
@@ -113,6 +115,12 @@ export type PortfolioVersion = {
   current_value: string;
   change: string | null;
   change_percent: string | null;
+  sale_revenue?: string | null;
+  dividend_revenue?: string | null;
+  start_cost_basis?: string | null;
+  current_cost_basis?: string | null;
+  cost_basis_change?: string | null;
+  value_change_ex_basis?: string | null;
   version_summary?: string;
   fund_versions: VersionFund[];
 };

@@ -63,6 +63,12 @@ const activeVersion = {
   current_value: "80",
   change: null,
   change_percent: null,
+  sale_revenue: "13",
+  dividend_revenue: "1.25",
+  start_cost_basis: "60",
+  current_cost_basis: "70",
+  cost_basis_change: "10",
+  value_change_ex_basis: "0",
   version_summary: "",
   fund_versions: [
     {
@@ -111,27 +117,31 @@ function mockPage({
   });
 }
 
-function statusText(component: ReturnType<typeof shallow>) {
-  const lines = component.find("Typography");
-  for (let index = 0; index < lines.length; index += 1) {
-    const props = lines.at(index).props();
-    if (props["data-version-status"]) {
-      return props;
-    }
+function versionButtons(component: ReturnType<typeof shallow>) {
+  const buttons = component.find("Button");
+  const found: Array<{
+    label: unknown;
+    to: unknown;
+    disabled: unknown;
+  }> = [];
+  for (let index = 0; index < buttons.length; index += 1) {
+    const props = buttons.at(index).props();
+    found.push({
+      label: props.children,
+      to: props.to,
+      disabled: props.disabled,
+    });
   }
-  return null;
+  return found;
 }
 
 describe("portfolio version page", () => {
-  const navigate = vi.fn();
-
   beforeEach(() => {
-    navigate.mockReset();
     useDispatch.mockReset();
     useDispatch.mockReturnValue(vi.fn());
     useSelector.mockReset();
     useNavigate.mockReset();
-    useNavigate.mockReturnValue(navigate);
+    useNavigate.mockReturnValue(vi.fn());
     useParams.mockReset();
     useParams.mockReturnValue({ portfolioId: "p1", versionId: "v-now" });
   });
@@ -140,25 +150,42 @@ describe("portfolio version page", () => {
     mockPage({ version: activeVersion });
     const component = shallow(<VersionPage />);
     expect(component.find("ScopeTitle").at(0).props().children).toEqual(
-      "This week's plan",
+      "Active 2026-12-08",
     );
-    expect(statusText(component)?.["data-version-status"]).toEqual("active");
+    expect(component.find("TextField").length).toEqual(0);
+    expect(versionButtons(component)).toEqual([
+      {
+        label: "Previous",
+        to: "/app/portfolios/p1/versions/v-old",
+        disabled: undefined,
+      },
+      { label: "Next", to: undefined, disabled: true },
+    ]);
     expect(component.find("Figure").at(0).props().value).toEqual("$12.00");
     expect(component.find("Figure").at(1).props().value).toEqual("$80.00");
+    expect(component.find("Figure").at(3).props().label).toEqual(
+      "Sale revenue",
+    );
+    expect(component.find("Figure").at(3).props().value).toEqual("$13.00");
+    expect(component.find("Figure").at(4).props().label).toEqual(
+      "Dividend revenue",
+    );
+    expect(component.find("Figure").at(4).props().value).toEqual("$1.25");
+    expect(component.find("Figure").at(5).props().label).toEqual(
+      "Cost basis change",
+    );
+    expect(component.find("Figure").at(5).props().value).toEqual("$10.00");
+    expect(component.find("Figure").at(6).props().label).toEqual(
+      "Value change",
+    );
+    expect(component.find("Figure").at(6).props().value).toEqual("$0.00");
     expect(component.find("FundVersionRow").at(0).props().editable).toEqual(
       true,
     );
     expect(component.find("FundVersionRow").at(0).props().currentValue).toEqual(
       "80",
     );
-    const boxes = component.find("Box");
-    let summaries = 0;
-    for (let index = 0; index < boxes.length; index += 1) {
-      if (boxes.at(index).props()["data-version-summary"] != null) {
-        summaries += 1;
-      }
-    }
-    expect(summaries).toEqual(0);
+    expect(component.find("VersionSummary").length).toEqual(0);
   });
 
   it("shows closed history from end values and keeps funds read-only", () => {
@@ -166,19 +193,28 @@ describe("portfolio version page", () => {
     mockPage({ version: closedVersion });
     const component = shallow(<VersionPage />);
     expect(component.find("ScopeTitle").at(0).props().children).toEqual(
-      "Version history",
+      "Closed 2026-12-01 – 2026-12-08 · 7 days",
     );
-    expect(statusText(component)?.["data-version-status"]).toEqual("closed");
-    const boxes = component.find("Box");
-    let summary = "";
-    for (let index = 0; index < boxes.length; index += 1) {
-      if (boxes.at(index).props()["data-version-summary"] != null) {
-        summary = JSON.stringify(boxes.at(index).props().children);
-      }
-    }
-    expect(summary).toContain("Income finished the week at $75.");
+    expect(component.find("TextField").length).toEqual(0);
+    expect(versionButtons(component)).toEqual([
+      { label: "Previous", to: undefined, disabled: true },
+      {
+        label: "Next",
+        to: "/app/portfolios/p1/versions/v-now",
+        disabled: undefined,
+      },
+    ]);
+    expect(component.find("VersionSummary").at(0).props().text).toEqual(
+      "Income finished the week at $75.",
+    );
+    expect(component.find("VersionSummary").at(0).props().tone).toEqual("up");
     expect(component.find("Figure").at(0).props().value).toEqual("$11.00");
     expect(component.find("Figure").at(1).props().value).toEqual("$75.00");
+    expect(component.find("Figure").at(2).props().tone).toEqual("up");
+    expect(component.find("Figure").at(3).props().value).toEqual("$13.00");
+    expect(component.find("Figure").at(4).props().value).toEqual("$1.25");
+    expect(component.find("Figure").at(5).props().tone).toEqual("up");
+    expect(component.find("Figure").at(6).props().tone).toEqual("flat");
     expect(component.find("FundVersionRow").at(0).props().editable).toEqual(
       false,
     );
@@ -186,13 +222,56 @@ describe("portfolio version page", () => {
       "75",
     );
   });
+
+  it("lists funds by the largest change first", () => {
+    useParams.mockReturnValue({ portfolioId: "p1", versionId: "v-old" });
+    mockPage({
+      version: {
+        ...closedVersion,
+        fund_versions: [
+          closedFund,
+          {
+            ...closedFund,
+            id: "fv-2",
+            fund: "f2",
+            fund_name: "Growth",
+            start_value: "40",
+            end_value: "20",
+            position_value: "200",
+          },
+        ],
+      },
+    });
+    const component = shallow(<VersionPage />);
+    expect(
+      component.find("FundVersionRow").at(0).props().fund.fund_name,
+    ).toEqual("Growth");
+    expect(
+      component.find("FundVersionRow").at(1).props().fund.fund_name,
+    ).toEqual("Income");
+  });
+
+  it("paints a closed summary with the same down tone as total value", () => {
+    useParams.mockReturnValue({ portfolioId: "p1", versionId: "v-old" });
+    mockPage({
+      version: {
+        ...closedVersion,
+        end_cash: "8",
+        end_value: "60",
+        version_summary: "Main finished the week down.",
+      },
+    });
+    const component = shallow(<VersionPage />);
+    expect(component.find("Figure").at(2).props().value).toEqual("$68.00");
+    expect(component.find("Figure").at(2).props().tone).toEqual("down");
+    expect(component.find("VersionSummary").at(0).props().tone).toEqual("down");
+  });
 });
 
 describe("portfolio versions redirect", () => {
   it("opens the active version once versions load", () => {
     useDispatch.mockReturnValue(vi.fn());
     useSelector.mockReturnValue(filled([closedVersion, activeVersion]));
-    useNavigate.mockReturnValue(vi.fn());
     useParams.mockReturnValue({ portfolioId: "p1" });
     const component = shallow(<VersionRedirect />);
     expect(component.find("Typography").at(0).props().children).toEqual(

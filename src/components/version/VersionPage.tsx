@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate, useParams } from "react-router";
-import { Box, MenuItem, TextField, Typography } from "@mui/material";
+import { Link as RouterLink, useParams } from "react-router";
+import { Box, Button, Typography } from "@mui/material";
 import { actions, selectors } from "features";
 import { FundVersion, Portfolio, PortfolioVersion } from "features/week/types";
 import { terms } from "components/terms";
-import { TermLabel } from "components/TermLabel";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
 import {
@@ -16,12 +15,14 @@ import {
 } from "components/dashboard/scope";
 import { money, pageResults } from "components/week/format";
 import { FundVersionRow } from "./FundVersionRow";
+import { VersionSummary } from "./VersionSummary";
 import { portfolioVersionPath } from "./paths";
 import {
-  calendarDay,
   fundCurrentValue,
   mergeFundRows,
   moneyDelta,
+  neighborVersions,
+  sortFundsByChange,
   startTotal,
   versionCash,
   versionLabel,
@@ -48,7 +49,6 @@ function changeDetail(delta: number | null): string | undefined {
 export const VersionPage: React.FC = () => {
   const { portfolioId = "", versionId = "" } = useParams();
   const dispatch = useDispatch();
-  const navigate = useNavigate();
   const portfoliosPage = useSelector(selectors.week.portfolios(PAGE));
   const versionEndpoint = useSelector(selectors.week.version(versionId));
   const versionsPage = useSelector(
@@ -95,7 +95,10 @@ export const VersionPage: React.FC = () => {
     (fund) => fund.portfolio_version === versionId,
   );
   const funds = version
-    ? mergeFundRows(version.fund_versions, listedFunds)
+    ? sortFundsByChange(
+        version,
+        mergeFundRows(version.fund_versions, listedFunds),
+      )
     : [];
 
   if (!versionEndpoint.isFilled) {
@@ -111,70 +114,55 @@ export const VersionPage: React.FC = () => {
   const cash = versionCash(version);
   const market = versionMarketValue(version);
   const total = versionTotal(cash, market);
-  const started = calendarDay(version.started_at);
-  const ended = calendarDay(version.ended_at);
   const cashChange = moneyDelta(cash, version.start_cash);
   const marketChange = moneyDelta(market, version.start_value);
   const totalChange = moneyDelta(total, startTotal(version));
+  const neighbors = neighborVersions(versions, version);
+  const previousPath = neighbors.previous
+    ? portfolioVersionPath(portfolioId, neighbors.previous.id)
+    : version.parent
+      ? portfolioVersionPath(portfolioId, version.parent)
+      : null;
+  const nextPath = neighbors.next
+    ? portfolioVersionPath(portfolioId, neighbors.next.id)
+    : null;
 
   return (
     <ScopeLayout>
-      <ScopeCrumbs
-        links={[
-          { to: "/app", label: "Portfolios" },
-          ...(version.parent
-            ? [
-                {
-                  to: portfolioVersionPath(portfolioId, version.parent),
-                  label: "Previous version",
-                },
-              ]
-            : []),
-        ]}
-      />
-      <ScopeTitle>
-        {version.active ? "This week's plan" : "Version history"}
-      </ScopeTitle>
+      <ScopeCrumbs links={[{ to: "/app", label: "Portfolios" }]} />
+      <ScopeTitle>{versionLabel(version)}</ScopeTitle>
       <PortfolioName>{portfolio?.name ?? "Portfolio"}</PortfolioName>
-      <Typography
-        variant="body2"
-        data-version-status={version.active ? "active" : "closed"}
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
       >
-        {version.active ? "Active" : "Closed"}
-        {started ? ` · started ${started}` : ""}
-        {ended ? ` · ended ${ended}` : ""}
-      </Typography>
-      {versions.length > 0 && (
-        <TextField
-          select
-          label="Version"
-          size="small"
-          value={versionId}
-          onChange={(event) =>
-            navigate(portfolioVersionPath(portfolioId, event.target.value))
-          }
-          sx={{ maxWidth: 280 }}
-        >
-          {versions.map((item) => (
-            <MenuItem key={item.id} value={item.id}>
-              {versionLabel(item)}
-            </MenuItem>
-          ))}
-        </TextField>
-      )}
+        {previousPath ? (
+          <Button component={RouterLink} to={previousPath} variant="outlined">
+            Previous
+          </Button>
+        ) : (
+          <Button variant="outlined" disabled>
+            Previous
+          </Button>
+        )}
+        {nextPath ? (
+          <Button component={RouterLink} to={nextPath} variant="outlined">
+            Next
+          </Button>
+        ) : (
+          <Button variant="outlined" disabled>
+            Next
+          </Button>
+        )}
+      </Box>
       {!version.active && (
-        <Box data-version-summary="">
-          <Typography variant="subtitle2">
-            <TermLabel hint={terms.versionSummary.hint}>
-              {terms.versionSummary.label}
-            </TermLabel>
-          </Typography>
-          <Typography variant="body2">
-            {version.version_summary?.trim()
-              ? version.version_summary
-              : "No summary stored for this version."}
-          </Typography>
-        </Box>
+        <VersionSummary
+          text={version.version_summary}
+          tone={toneFor(totalChange)}
+        />
       )}
       <FigureRow>
         <Figure
@@ -197,6 +185,38 @@ export const VersionPage: React.FC = () => {
           detail={changeDetail(totalChange)}
           tone={toneFor(totalChange)}
           marker="total"
+        />
+      </FigureRow>
+      <FigureRow>
+        <Figure
+          {...terms.saleRevenue}
+          value={money(version.sale_revenue)}
+          marker="sale-revenue"
+        />
+        <Figure
+          {...terms.dividendRevenue}
+          value={money(version.dividend_revenue)}
+          marker="dividend-revenue"
+        />
+        <Figure
+          {...terms.costBasisChange}
+          value={money(version.cost_basis_change)}
+          tone={toneFor(
+            version.cost_basis_change == null
+              ? null
+              : Number(version.cost_basis_change),
+          )}
+          marker="cost-basis-change"
+        />
+        <Figure
+          {...terms.valueChangeExBasis}
+          value={money(version.value_change_ex_basis)}
+          tone={toneFor(
+            version.value_change_ex_basis == null
+              ? null
+              : Number(version.value_change_ex_basis),
+          )}
+          marker="value-change-ex-basis"
         />
       </FigureRow>
       <Typography variant="h6">Funds</Typography>

@@ -3,11 +3,15 @@ import { useDispatch, useSelector } from "react-redux";
 import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
 import { actions, selectors } from "features";
 import { terms } from "components/terms";
-import { TermLabel } from "components/TermLabel";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
 import { money, percent } from "components/week/format";
-import { FUND_ACTIONS, VersionFundRow, moneyDelta } from "./versionView";
+import {
+  FUND_ACTIONS,
+  VersionFundRow,
+  fundActionPill,
+  moneyDelta,
+} from "./versionView";
 
 export type Props = {
   fund: VersionFundRow;
@@ -53,6 +57,7 @@ export const FundVersionRow: React.FC<Props> = ({
 
   const change = moneyDelta(currentValue, fund.start_value);
   const gap = editable ? moneyDelta(fund.budget, currentValue) : null;
+  const pill = fundActionPill(fund);
 
   return (
     <Box
@@ -66,9 +71,66 @@ export const FundVersionRow: React.FC<Props> = ({
         borderColor: "divider",
       }}
     >
-      <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-        {fund.fund_name}
-      </Typography>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          columnGap: 1.5,
+          rowGap: 1,
+          flexWrap: "wrap",
+        }}
+      >
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+          {fund.fund_name}
+        </Typography>
+        {editable ? (
+          <TextField
+            select
+            label={terms.versionAction.label}
+            size="small"
+            value={versionAction}
+            onChange={(event) => setVersionAction(event.target.value)}
+            sx={{ minWidth: 160 }}
+          >
+            {FUND_ACTIONS.map((action) => (
+              <MenuItem key={action} value={action}>
+                {action}
+              </MenuItem>
+            ))}
+          </TextField>
+        ) : (
+          <Typography
+            variant="body2"
+            data-fund-action={fund.version_action ?? ""}
+            data-action-tone={pill.tone}
+            sx={{
+              display: "inline-flex",
+              alignItems: "center",
+              px: 1,
+              py: 0.25,
+              border: 1,
+              borderRadius: 999,
+              borderColor:
+                pill.tone === "add"
+                  ? "secondary.main"
+                  : pill.tone === "remove"
+                    ? "primary.main"
+                    : "divider",
+              fontWeight: 700,
+              letterSpacing: 0.3,
+              lineHeight: 1.4,
+              color:
+                pill.tone === "add"
+                  ? "secondary.main"
+                  : pill.tone === "remove"
+                    ? "primary.main"
+                    : "text.primary",
+            }}
+          >
+            {pill.label}
+          </Typography>
+        )}
+      </Box>
       <FigureRow>
         <Figure
           label="Start"
@@ -86,20 +148,21 @@ export const FundVersionRow: React.FC<Props> = ({
           tone={toneFor(change)}
           marker={`${fund.id}-current`}
         />
+        <Figure
+          {...terms.budget}
+          value={money(fund.budget)}
+          detail={`${fund.portfolio_shares} ${
+            fund.portfolio_shares === 1 ? "share" : "shares"
+          }`}
+          marker={`${fund.id}-budget`}
+        />
         {editable && (
-          <>
-            <Figure
-              {...terms.budget}
-              value={money(fund.budget)}
-              marker={`${fund.id}-budget`}
-            />
-            <Figure
-              {...terms.budgetGap}
-              value={gap == null ? "—" : money(gap)}
-              tone="flat"
-              marker={`${fund.id}-gap`}
-            />
-          </>
+          <Figure
+            {...terms.budgetGap}
+            value={gap == null ? "—" : money(gap)}
+            tone="flat"
+            marker={`${fund.id}-gap`}
+          />
         )}
         <Figure
           {...terms.confidence}
@@ -127,7 +190,7 @@ export const FundVersionRow: React.FC<Props> = ({
           />
         )}
       </FigureRow>
-      {editable ? (
+      {editable && (
         <Box
           sx={{
             display: "flex",
@@ -143,20 +206,6 @@ export const FundVersionRow: React.FC<Props> = ({
             value={portfolioShares}
             onChange={(event) => setPortfolioShares(event.target.value)}
           />
-          <TextField
-            select
-            label={terms.versionAction.label}
-            size="small"
-            value={versionAction}
-            onChange={(event) => setVersionAction(event.target.value)}
-            sx={{ minWidth: 160 }}
-          >
-            {FUND_ACTIONS.map((action) => (
-              <MenuItem key={action} value={action}>
-                {action}
-              </MenuItem>
-            ))}
-          </TextField>
           <TextField
             label={terms.modifyShares.label}
             size="small"
@@ -179,21 +228,6 @@ export const FundVersionRow: React.FC<Props> = ({
             Save fund
           </Button>
         </Box>
-      ) : (
-        <Typography variant="body2">
-          <TermLabel hint={terms.portfolioShares.hint}>
-            {terms.portfolioShares.label}
-          </TermLabel>{" "}
-          {fund.portfolio_shares}.{" "}
-          <TermLabel hint={terms.versionAction.hint}>
-            {terms.versionAction.label}
-          </TermLabel>{" "}
-          {fund.version_action ?? "—"}.{" "}
-          <TermLabel hint={terms.modifyShares.hint}>
-            {terms.modifyShares.label}
-          </TermLabel>{" "}
-          {fund.modify_shares}.
-        </Typography>
       )}
     </Box>
   );

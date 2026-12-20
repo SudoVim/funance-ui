@@ -12,6 +12,39 @@ A portfolio has one active version. `create_new_versions` opens a new active ver
 
 Shares on this page are allocation units, not brokerage quantities.
 
+## Two action vocabularies
+
+A fund and a position do not share one action list. Mixing the names is the usual mistake.
+
+**Fund `version_action`** plans a change to that fund's `portfolio_shares`:
+
+| Action | Effect on portfolio shares |
+| --- | --- |
+| `FLOAT` | No change. Apply returns without writing. |
+| `HOLD` | `reset_portfolio_to_value` first, then add 0. A leftover `modify_shares` does not add or remove shares after that reset. |
+| `ADD` | Add `modify_shares`. |
+| `HOLD_AND_ADD` | `reset_portfolio_to_value` first, then add `modify_shares`. |
+| `REMOVE` | Subtract `modify_shares`. |
+| `HOLD_AND_REMOVE` | `reset_portfolio_to_value` first, then subtract `modify_shares`. |
+
+On this page, "the portfolio action" means this fund action. It is the pill beside the fund name.
+
+**Position `version_action`** plans a trade on one ticker. The names are `FLOAT`, `HOLD`, `SELL_REALLOCATE_SHARES`, `SELL_REMOVE_SHARES`, and `BUY`. They are not `HOLD_AND_ADD` or `HOLD_AND_REMOVE`.
+
+Apply does not place the brokerage order. It rewrites allocation `shares`, and for two of these actions it also rewrites fund `portfolio_shares`.
+
+| Position action | Planned trade | Changes fund `portfolio_shares` on apply |
+| --- | --- | --- |
+| `FLOAT` | None. Apply skips the row. | No |
+| `HOLD` | Keep the position. | No |
+| `SELL_REALLOCATE_SHARES` | Sell `modify_shares` brokerage shares and keep the proceeds in the fund. | No |
+| `SELL_REMOVE_SHARES` | Sell `modify_shares` brokerage shares and take that value out of the fund. | Yes |
+| `BUY` | Buy `modify_shares` brokerage shares. | Yes |
+
+`BUY` and `SELL_REMOVE_SHARES` still change `portfolio_shares` when the fund action is `HOLD`. That is why a HOLD pill can still mean the portfolio is being adjusted. Backend detail is `~/projects/funance/docs/funds.rst` and pattern `sell-remove-changes-portfolio-shares`.
+
+Fund `modify_shares` counts portfolio allocation units. Position `modify_shares` counts brokerage shares.
+
 ## Active vs closed
 
 The admin page is the same for both. The UI page is not.
@@ -53,11 +86,23 @@ Use the existing dashboard language: Figure cards, dotted `TermLabel` hints, and
 
 The page has two jobs, chosen by `active`:
 
-**Active: this week’s plan.** Lead with live Cash, Market value, and Total value, then the gap between each fund’s budget and its live market value. The fund list is the working surface: confidence, suggested portfolio-share change, and the editable `portfolio_shares`, `version_action`, and `modify_shares`. Start values stay available as context. End figures stay hidden while the version is open.
+**Active: this week’s plan.** Lead with live Cash, Market value, and Total value, then Sale revenue, Dividend revenue, Cost basis change, and Value change. Value change is market-value change minus cost-basis change. Then the gap between each fund’s budget and its live market value. The fund list is the working surface: each fund shows start, market value, and budget with the portfolio-share count as its subtitle, then confidence, suggested portfolio-share change, and the editable `portfolio_shares`, `version_action`, and `modify_shares`. The version action sits on the same line as the fund name. Funds are ordered by the largest absolute change from start. Start values stay available as context. End figures stay hidden while the version is open.
 
-**Closed: what this version did.** Lead with `version_summary`, then start versus end for cash, market value, total value, and each fund. Show the shares and actions as they were left. No editors.
+**Closed: what this version did.** Lead with `version_summary`, then start versus end for cash, market value, and total value. The next row is Sale revenue, Dividend revenue, Cost basis change, and Value change for that version window. Value change is market-value change minus cost-basis change. Then each fund. Each fund shows start, end market value, and budget, with the portfolio-share count as the Budget card subtitle and the version action on the same line as the fund name. Funds are ordered by the largest absolute change from start to end. The summary sits in a card whose color matches the Total value figure: green when total value rose, pink when it fell, grey when it was flat. A stored deterministic summary is one paragraph; the page splits the opening value line from the Funds, Actions, Generations, and Allocation actions lists. AI prose keeps its own paragraphs. Show the shares and actions as they were left. No editors.
 
-Shared chrome: portfolio name, Active or Closed, started and ended dates, a way to open another version, and a link to the parent version when one exists.
+The closed fund action is a bordered pill:
+
+- `HOLD` and `FLOAT` stay uncolored. `HOLD` does not show `modify_shares`.
+- `ADD` and `HOLD_AND_ADD` are pink and show the modify-share count.
+- `REMOVE` and `HOLD_AND_REMOVE` are green and show the modify-share count.
+- If the fund action is `HOLD` and any position is `BUY`, the pill reads `add individual` and is pink.
+- If the fund action is `HOLD` and any position is `SELL_REMOVE_SHARES`, the pill reads `remove individual` and is green.
+- If both of those position actions are present, the pill reads `adjust mixed` and stays uncolored.
+- `SELL_REALLOCATE_SHARES`, position `HOLD`, and `FLOAT` do not change this pill. A HOLD fund with only those position actions still reads `HOLD`.
+
+The pill reads position actions from `GET /api/v1/fund_versions/?portfolio_version=`. Nested allocations on the portfolio-version payload do not include `version_action`.
+
+Shared chrome: the version label is the title, then the portfolio name, then Previous and Next links to the older and newer versions of the same portfolio. The title is Active or Closed, the start date, and for a closed version the end date and the number of days from start to end. Previous and Next are anchors, so they can open in a new tab.
 
 A later fund version page still owns per-ticker confidence, range readings, allocation actions, and apply.
 
@@ -70,12 +115,21 @@ A later fund version page still owns per-ticker confidence, range readings, allo
 
 ## Data
 
-- `GET /api/v1/portfolio_versions/` and `GET /api/v1/portfolio_versions/{id}/` include nested `fund_versions` with shares, actions, start/end/position value, and budget.
-- Nested fund rows do not include `confidence_percentage`. The fuller `GET /api/v1/fund_versions/?portfolio_version=` list does.
+The page loads two fund payloads and merges them by fund-version id.
+
+| Request | What it is for | What it leaves out |
+| --- | --- | --- |
+| `GET /api/v1/portfolio_versions/{id}/` | Version cash, value, summary, sale revenue, dividend revenue, cost-basis change, value change separate from cost basis, and nested `fund_versions` with shares, fund action, start/end/position value, budget, and allocation value snapshots | Nested fund `confidence_percentage`. Nested allocation `version_action` and `modify_shares`. Nested allocation rows are `ticker_symbol`, `start_value`, `end_value`, `position_value`, and `cost_basis`. |
+| `GET /api/v1/fund_versions/?portfolio_version=` | Confidence, suggested change, and each allocation's `version_action` and `modify_shares` | Nothing this page currently needs for a fund row. |
+
 - Fund-row edits use `PATCH /api/v1/fund_versions/{id}/` with `portfolio_shares`, `version_action`, and `modify_shares`.
 - The week wizard lists versions and can create a new one. `FundAdjustments.tsx` is unused leftover from the old week page.
 
-Closed-version fund rows must use `end_value`. Live `position_value` on a nested fund version is today’s holding value, even after the portfolio version has closed.
+Closed-version fund rows must use `end_value`. Live `position_value` on a nested fund version is today’s holding value, even after the portfolio version has closed. The same is true of nested allocation `position_value`.
+
+Sale revenue is `HoldingAccountSale` proceeds (`quantity` times `sale_price`) whose sale date falls on or between the version's start and end calendar days. Dividend revenue is dividend generations in that same window. Cost basis change is remaining purchase cost at the end minus remaining purchase cost before the start day. Both ends FIFO-replay synced Postgres actions, the same dollars as `holdings.account.cost_basis_as_of`. Start cost is the day before `started_at`. A closed version's current cost is through `ended_at`. An open version uses the stored book. Tickers match by `ticker_symbol`, and a renamed ticker is resolved through `HoldingAccountSymbolRename`. Value change is that version's market-value change minus the cost-basis change. Those four fields are `sale_revenue`, `dividend_revenue`, `cost_basis_change`, and `value_change_ex_basis` on the portfolio-version payload. The backend computation is `~/projects/funance/funds/portfolio/version_figures.py`. The live API returns those fields, and the cards show the numbers.
+
+The page does not need another API change to show those four cards. Nested `confidence_percentage` and allocation `version_action` stay on the second `fund_versions` request. That second request is slow: about 21 seconds for one closed version, so confidence stays a dash until it returns. `GET /api/v1/portfolio_versions/?page=1&portfolio=` now computes the figure fields for every listed version. That list is about 23 seconds and 769KB for 83 versions. While those list and fund-version requests are in flight, other API calls can wait, and the proxy can return 502.
 
 ## Route and entry
 
@@ -83,16 +137,28 @@ Closed-version fund rows must use `end_value`. Live `position_value` on a nested
 - `/app/portfolios/:portfolioId/versions` opens that portfolio’s active version, or the newest version when none is active.
 - Each dashboard portfolio card links to the active version when `active_version` is set, and otherwise to `/versions`.
 - The week wizard Version step links to the selected version. After Create new version succeeds, the wizard opens the new version page.
-- The version page itself can open another version of the same portfolio, the parent version, and the portfolio dashboard.
+- The version page itself can open the previous or next version of the same portfolio, and the portfolio dashboard.
 
 Whether a later backend change should refuse writes to a closed version is still open.
 
 ## What is built
 
 - The page lives in `src/components/version/`.
-- `GET /api/v1/portfolio_versions/{id}/` loads the version. `GET /api/v1/fund_versions/?portfolio_version=` fills confidence and the other fund-version fields.
+- `GET /api/v1/portfolio_versions/{id}/` loads the version. `GET /api/v1/fund_versions/?portfolio_version=` fills confidence, allocation actions, and the other fund-version fields.
 - Active fund rows save through `PATCH /api/v1/fund_versions/{id}/`.
 - The dashboard card and the week wizard Version step open this page.
+- Sale revenue, dividend revenue, cost-basis change, and value change read `sale_revenue`, `dividend_revenue`, `cost_basis_change`, and `value_change_ex_basis` from the portfolio-version payload. Backend PR #147 is merged and deployed.
+
+## Later
+
+- The versions list and the fund-versions list both request page 1 only. Page size is 100. Previous and Next, and the HOLD pill, use that first page.
+- Putting `confidence_percentage` and allocation `version_action` on the nested portfolio-version payload would drop the second request. The page works without that change.
+- Computing the new figures on every row of `GET /api/v1/portfolio_versions/` is already slow. The version page only needs them on retrieve. Leaving them off the list would keep Previous and Next from waiting on that list.
+- `GET /api/v1/fund_versions/?portfolio_version=` is also slow, so confidence and the HOLD individual pill appear after the figure cards.
+- Fund version page: allocation confidence, range readings, allocation actions, and apply.
+- Shopping list and fund adjustments.
+- Optional API refusal of fund-version writes on a closed version.
+- Editing confidence stays GitHub issue #69.
 
 ## Ordered steps
 
@@ -105,4 +171,4 @@ Whether a later backend change should refuse writes to a closed version is still
 7. Entry points from the dashboard and the week wizard.
 8. Later: fund version page, shopping list, and an optional API refusal of writes to a closed version.
 
-Steps 1 through 7 are in the working tree. Step 8 is still later work.
+Steps 1 through 7 are on this branch. Step 8 is still later work. The four figure cards read the deployed portfolio-version fields.

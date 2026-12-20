@@ -50,6 +50,11 @@ describe("fund version row", () => {
     );
     expect(component.find("TextField").length).toEqual(3);
     expect(component.find("Figure").at(1).props().value).toEqual("$80.00");
+    expect(component.find("Figure").at(2).props().value).toEqual("$90.00");
+    expect(component.find("Figure").at(2).props().label).toEqual("Budget");
+    expect(component.find("Figure").at(2).props().detail).toEqual(
+      "1000 shares",
+    );
     component.find("Button").at(0).props().onClick();
     expect(dispatch).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -75,9 +80,83 @@ describe("fund version row", () => {
     expect(component.find("TextField").length).toEqual(0);
     expect(component.find("Button").length).toEqual(0);
     expect(component.find("Figure").at(1).props().value).toEqual("$75.00");
+    expect(component.find("Figure").at(2).props().value).toEqual("$90.00");
+    expect(component.find("Figure").at(2).props().label).toEqual("Budget");
+    expect(component.find("Figure").at(2).props().detail).toEqual(
+      "1000 shares",
+    );
     const lines = component.find("Typography");
-    const body = lines.at(lines.length - 1).props().children;
-    expect(JSON.stringify(body)).toContain("1000");
-    expect(JSON.stringify(body)).toContain("HOLD");
+    const texts: string[] = [];
+    for (let index = 0; index < lines.length; index += 1) {
+      texts.push(JSON.stringify(lines.at(index).props().children));
+    }
+    expect(texts.join(" ")).toContain("Income");
+    expect(texts.join(" ")).toContain("HOLD");
+    expect(texts.join(" ")).not.toContain("0 shares");
+    expect(texts.join(" ")).not.toContain("Portfolio shares");
+    expect(texts.join(" ")).not.toContain("Version action");
+    expect(texts.join(" ")).not.toContain("Modify shares");
+  });
+
+  it("colors an add action and names the shares it changes", () => {
+    const component = shallow(
+      <FundVersionRow
+        fund={{
+          ...fund,
+          version_action: "HOLD_AND_ADD",
+          modify_shares: 50,
+        }}
+        currentValue="75"
+        editable={false}
+        onSaved={() => undefined}
+      />,
+    );
+    const lines = component.find("Typography");
+    let action: Record<string, unknown> | null = null;
+    for (let index = 0; index < lines.length; index += 1) {
+      const props = lines.at(index).props();
+      if (props["data-fund-action"] === "HOLD_AND_ADD") {
+        action = props;
+      }
+    }
+    expect(action?.children).toEqual("HOLD_AND_ADD · 50 shares");
+    expect(action?.["data-action-tone"]).toEqual("add");
+    expect(action?.sx).toEqual(
+      expect.objectContaining({
+        color: "secondary.main",
+        borderColor: "secondary.main",
+        borderRadius: 999,
+      }),
+    );
+  });
+
+  it("shows add individual when a HOLD fund still buys a position", () => {
+    const component = shallow(
+      <FundVersionRow
+        fund={{
+          ...fund,
+          allocationActions: [{ version_action: "BUY", modify_shares: 3 }],
+        }}
+        currentValue="75"
+        editable={false}
+        onSaved={() => undefined}
+      />,
+    );
+    const lines = component.find("Typography");
+    let action: Record<string, unknown> | null = null;
+    for (let index = 0; index < lines.length; index += 1) {
+      const props = lines.at(index).props();
+      if (props["data-fund-action"] === "HOLD") {
+        action = props;
+      }
+    }
+    expect(action?.children).toEqual("add individual");
+    expect(action?.["data-action-tone"]).toEqual("add");
+    expect(action?.sx).toEqual(
+      expect.objectContaining({
+        color: "secondary.main",
+        borderColor: "secondary.main",
+      }),
+    );
   });
 });
