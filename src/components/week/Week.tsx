@@ -69,6 +69,7 @@ export const Week: React.FC = () => {
   const [portfolioId, setPortfolioId] = useState("");
   const [versionId, setVersionId] = useState("");
   const skipScroll = useRef(true);
+  const createdHere = useRef(false);
   const portfoliosPage = useSelector(selectors.week.portfolios(PAGE));
   const accountsPage = useSelector(selectors.holdings.accounts.list.page(PAGE));
   const cashPage = useSelector(selectors.week.cash(PAGE));
@@ -143,9 +144,15 @@ export const Week: React.FC = () => {
   }, [versions, versionId, portfolio]);
 
   useEffect(() => {
-    if (!portfolio || !created.isFilled || !created.success) {
+    if (
+      !createdHere.current ||
+      !portfolio ||
+      !created.isFilled ||
+      !created.success
+    ) {
       return;
     }
+    createdHere.current = false;
     setVersionId(created.data.id);
     dispatch(
       actions.week.versions.list.fetchPage({
@@ -153,6 +160,7 @@ export const Week: React.FC = () => {
         portfolio: portfolio.id,
       }),
     );
+    dispatch(actions.week.createNewVersions.clear({ id: portfolio.id }));
     navigate(portfolioVersionPath(portfolio.id, created.data.id));
   }, [created, portfolio, dispatch, navigate]);
 
@@ -351,6 +359,7 @@ export const Week: React.FC = () => {
                   if (!portfolio) {
                     return;
                   }
+                  createdHere.current = true;
                   setVersionId("");
                   dispatch(
                     actions.week.createNewVersions.request({
