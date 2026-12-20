@@ -146,6 +146,7 @@ Whether a later backend change should refuse writes to a closed version is still
 - The page lives in `src/components/version/`.
 - `GET /api/v1/portfolio_versions/{id}/` loads the version. `GET /api/v1/fund_versions/?portfolio_version=` fills confidence, allocation actions, and the other fund-version fields.
 - Active fund rows save through `PATCH /api/v1/fund_versions/{id}/`.
+- `FundVersionRow` accepts only non-negative whole numbers for portfolio shares and modify shares. Those fields match the backend `PositiveIntegerField`s, and the client check stops a blank or invalid value from being coerced to `0` or `null`. The row reloads the version only after a save started on the current page. Leftover save success from earlier in the session is cleared without an extra reload. A failed save shows an inline error and does not leave that row waiting to reload.
 - The dashboard card and the week wizard Version step open this page.
 - Sale revenue, dividend revenue, cost-basis change, and value change read `sale_revenue`, `dividend_revenue`, `cost_basis_change`, and `value_change_ex_basis` from the portfolio-version payload. Backend PR #147 is merged and deployed.
 

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
 import { actions, selectors } from "features";
+import { getError } from "features/api/request";
 import { terms } from "components/terms";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
@@ -28,11 +29,14 @@ const fieldSx = {
 
 export function parseShareInput(value: string): number | null {
   const trimmed = value.trim();
-  if (trimmed === "") {
+  if (!/^\d+$/.test(trimmed)) {
     return null;
   }
   const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : null;
+  if (!Number.isSafeInteger(parsed) || parsed < 0) {
+    return null;
+  }
+  return parsed;
 }
 
 function toneFor(delta: number | null): "up" | "down" | "flat" {
@@ -62,6 +66,10 @@ export const FundVersionRow: React.FC<Props> = ({
   const parsedModifyShares = parseShareInput(modifyShares);
   const sharesValid =
     parsedPortfolioShares != null && parsedModifyShares != null;
+  const saveError =
+    saved.isFilled && !saved.success
+      ? (getError(saved.errorData) ?? "Could not save this fund.")
+      : null;
 
   useEffect(() => {
     setPortfolioShares(String(fund.portfolio_shares));
@@ -70,7 +78,11 @@ export const FundVersionRow: React.FC<Props> = ({
   }, [fund]);
 
   useEffect(() => {
-    if (!(saved.isFilled && saved.success)) {
+    if (!saved.isFilled) {
+      return;
+    }
+    if (!saved.success) {
+      savedHere.current = false;
       return;
     }
     if (savedHere.current) {
@@ -252,9 +264,9 @@ export const FundVersionRow: React.FC<Props> = ({
             onChange={(event) => setPortfolioShares(event.target.value)}
             error={parsedPortfolioShares == null}
             helperText={
-              parsedPortfolioShares == null ? "Enter a number" : undefined
+              parsedPortfolioShares == null ? "Enter a whole number" : undefined
             }
-            slotProps={{ htmlInput: { inputMode: "decimal" } }}
+            slotProps={{ htmlInput: { inputMode: "numeric" } }}
             sx={fieldSx}
           />
           <TextField
@@ -264,14 +276,14 @@ export const FundVersionRow: React.FC<Props> = ({
             onChange={(event) => setModifyShares(event.target.value)}
             error={parsedModifyShares == null}
             helperText={
-              parsedModifyShares == null ? "Enter a number" : undefined
+              parsedModifyShares == null ? "Enter a whole number" : undefined
             }
-            slotProps={{ htmlInput: { inputMode: "decimal" } }}
+            slotProps={{ htmlInput: { inputMode: "numeric" } }}
             sx={fieldSx}
           />
           <Button
             variant="contained"
-            disabled={!sharesValid || saved.isLoading}
+            disabled={!sharesValid || saved.isLoading === true}
             onClick={saveFund}
             sx={{
               minHeight: { xs: 44, sm: 36 },
@@ -280,6 +292,11 @@ export const FundVersionRow: React.FC<Props> = ({
           >
             Save fund
           </Button>
+          {saveError && (
+            <Typography variant="body2" color="error" sx={{ width: "100%" }}>
+              {saveError}
+            </Typography>
+          )}
         </Box>
       )}
     </Box>
