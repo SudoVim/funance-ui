@@ -1,16 +1,22 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { Link as RouterLink } from "react-router";
 import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
 import { actions, selectors } from "features";
 import { getError } from "features/api/request";
 import { terms } from "components/terms";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
+import { fundDashboardPath } from "components/dashboard/paths";
 import { money, percent } from "components/week/format";
 import {
+  ActionTone,
   FUND_ACTIONS,
   VersionFundRow,
+  actionTone,
+  actionUsesShares,
   fundActionPill,
+  holdIndividualPill,
   moneyDelta,
 } from "./versionView";
 
@@ -18,6 +24,7 @@ export type Props = {
   fund: VersionFundRow;
   currentValue: string | null;
   editable: boolean;
+  portfolioId?: string;
   onSaved: () => void;
 };
 
@@ -46,10 +53,47 @@ function toneFor(delta: number | null): "up" | "down" | "flat" {
   return delta > 0 ? "up" : "down";
 }
 
+function actionInk(tone: ActionTone): string {
+  if (tone === "add") {
+    return "secondary.main";
+  }
+  if (tone === "remove") {
+    return "primary.main";
+  }
+  return "text.primary";
+}
+
+function actionPill(action: string, label: string, tone: ActionTone) {
+  const ink = actionInk(tone);
+  return (
+    <Typography
+      variant="body2"
+      data-fund-action={action}
+      data-action-tone={tone}
+      sx={{
+        display: "inline-flex",
+        alignItems: "center",
+        px: 1,
+        py: 0.25,
+        border: 1,
+        borderRadius: 999,
+        borderColor: tone === "flat" ? "divider" : ink,
+        fontWeight: 700,
+        letterSpacing: 0.3,
+        lineHeight: 1.4,
+        color: ink,
+      }}
+    >
+      {label}
+    </Typography>
+  );
+}
+
 export const FundVersionRow: React.FC<Props> = ({
   fund,
   currentValue,
   editable,
+  portfolioId,
   onSaved,
 }) => {
   const dispatch = useDispatch();
@@ -63,7 +107,10 @@ export const FundVersionRow: React.FC<Props> = ({
   );
   const [modifyShares, setModifyShares] = useState(String(fund.modify_shares));
   const parsedPortfolioShares = parseShareInput(portfolioShares);
-  const parsedModifyShares = parseShareInput(modifyShares);
+  const usesModifyShares = actionUsesShares(versionAction);
+  const parsedModifyShares = usesModifyShares
+    ? parseShareInput(modifyShares)
+    : fund.modify_shares;
   const sharesValid =
     parsedPortfolioShares != null && parsedModifyShares != null;
   const saveError =
@@ -95,6 +142,13 @@ export const FundVersionRow: React.FC<Props> = ({
   const change = moneyDelta(currentValue, fund.start_value);
   const gap = editable ? moneyDelta(fund.budget, currentValue) : null;
   const pill = fundActionPill(fund);
+  const individual = holdIndividualPill(
+    versionAction,
+    fund.allocationActions ?? fund.allocations,
+  );
+  const selectedTone = actionTone(versionAction);
+  const fundPath =
+    portfolioId && fund.fund ? fundDashboardPath(portfolioId, fund.fund) : null;
 
   const saveFund = () => {
     if (parsedPortfolioShares == null || parsedModifyShares == null) {
@@ -132,59 +186,59 @@ export const FundVersionRow: React.FC<Props> = ({
           flexWrap: "wrap",
         }}
       >
-        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-          {fund.fund_name}
-        </Typography>
-        {editable ? (
-          <TextField
-            select
-            label={terms.versionAction.label}
-            size="small"
-            value={versionAction}
-            onChange={(event) => setVersionAction(event.target.value)}
-            sx={{
-              minWidth: { xs: 0, sm: 160 },
-              width: { xs: "100%", sm: "auto" },
-              maxWidth: "100%",
-            }}
-          >
-            {FUND_ACTIONS.map((action) => (
-              <MenuItem key={action} value={action}>
-                {action}
-              </MenuItem>
-            ))}
-          </TextField>
-        ) : (
+        {fundPath ? (
           <Typography
-            variant="body2"
-            data-fund-action={fund.version_action ?? ""}
-            data-action-tone={pill.tone}
+            component={RouterLink}
+            to={fundPath}
+            variant="subtitle1"
             sx={{
-              display: "inline-flex",
-              alignItems: "center",
-              px: 1,
-              py: 0.25,
-              border: 1,
-              borderRadius: 999,
-              borderColor:
-                pill.tone === "add"
-                  ? "secondary.main"
-                  : pill.tone === "remove"
-                    ? "primary.main"
-                    : "divider",
               fontWeight: 700,
-              letterSpacing: 0.3,
-              lineHeight: 1.4,
-              color:
-                pill.tone === "add"
-                  ? "secondary.main"
-                  : pill.tone === "remove"
-                    ? "primary.main"
-                    : "text.primary",
+              color: "inherit",
+              textDecoration: "none",
             }}
           >
-            {pill.label}
+            {fund.fund_name}
           </Typography>
+        ) : (
+          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+            {fund.fund_name}
+          </Typography>
+        )}
+        {editable ? (
+          <>
+            <TextField
+              select
+              label={terms.versionAction.label}
+              size="small"
+              value={versionAction}
+              onChange={(event) => setVersionAction(event.target.value)}
+              sx={{
+                minWidth: { xs: 0, sm: 160 },
+                width: { xs: "100%", sm: "auto" },
+                maxWidth: "100%",
+                "& .MuiSelect-select": {
+                  color: actionInk(selectedTone),
+                  fontWeight: 700,
+                },
+                "& .MuiOutlinedInput-notchedOutline": {
+                  borderColor:
+                    selectedTone === "flat"
+                      ? undefined
+                      : actionInk(selectedTone),
+                },
+              }}
+            >
+              {FUND_ACTIONS.map((action) => (
+                <MenuItem key={action} value={action}>
+                  {action}
+                </MenuItem>
+              ))}
+            </TextField>
+            {individual &&
+              actionPill(versionAction, individual.label, individual.tone)}
+          </>
+        ) : (
+          actionPill(fund.version_action ?? "", pill.label, pill.tone)
         )}
       </Box>
       <FigureRow>
@@ -229,22 +283,6 @@ export const FundVersionRow: React.FC<Props> = ({
           }
           marker={`${fund.id}-confidence`}
         />
-        {editable && (
-          <Figure
-            {...terms.suggestedChange}
-            value={
-              fund.suggested_portfolio_change == null
-                ? "—"
-                : String(fund.suggested_portfolio_change)
-            }
-            detail={
-              fund.suggested_portfolio_change_value == null
-                ? undefined
-                : money(fund.suggested_portfolio_change_value)
-            }
-            marker={`${fund.id}-suggested`}
-          />
-        )}
       </FigureRow>
       {editable && (
         <Box
@@ -269,18 +307,22 @@ export const FundVersionRow: React.FC<Props> = ({
             slotProps={{ htmlInput: { inputMode: "numeric" } }}
             sx={fieldSx}
           />
-          <TextField
-            label={terms.modifyShares.label}
-            size="small"
-            value={modifyShares}
-            onChange={(event) => setModifyShares(event.target.value)}
-            error={parsedModifyShares == null}
-            helperText={
-              parsedModifyShares == null ? "Enter a whole number" : undefined
-            }
-            slotProps={{ htmlInput: { inputMode: "numeric" } }}
-            sx={fieldSx}
-          />
+          {usesModifyShares && (
+            <TextField
+              label={terms.modifyShares.label}
+              size="small"
+              value={modifyShares}
+              onChange={(event) => setModifyShares(event.target.value)}
+              error={parseShareInput(modifyShares) == null}
+              helperText={
+                parseShareInput(modifyShares) == null
+                  ? "Enter a whole number"
+                  : undefined
+              }
+              slotProps={{ htmlInput: { inputMode: "numeric" } }}
+              sx={fieldSx}
+            />
+          )}
           <Button
             variant="contained"
             disabled={!sharesValid || saved.isLoading === true}

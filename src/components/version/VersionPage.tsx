@@ -73,14 +73,20 @@ export const VersionPage: React.FC = () => {
 
   useEffect(() => {
     dispatch(actions.week.portfolios.list.fetchPage(PAGE));
+    reload();
+  }, [dispatch, portfolioId, reload]);
+
+  useEffect(() => {
+    if (!versionEndpoint.isFilled || !versionEndpoint.success) {
+      return;
+    }
     dispatch(
       actions.week.versions.list.fetchPage({
         ...PAGE,
         portfolio: portfolioId,
       }),
     );
-    reload();
-  }, [dispatch, portfolioId, reload]);
+  }, [dispatch, portfolioId, versionEndpoint, versionId]);
 
   const portfolios = pageResults<Portfolio>(portfoliosPage);
   const portfolio = portfolios.find((item) => item.id === portfolioId);
@@ -229,6 +235,7 @@ export const VersionPage: React.FC = () => {
             fund={fund}
             currentValue={fundCurrentValue(version, fund)}
             editable={version.active}
+            portfolioId={portfolioId}
             onSaved={reload}
           />
         ))

@@ -152,10 +152,6 @@ export const terms = {
     label: "Confidence",
     hint: "Rolled-up weekly, monthly, and quarterly confidence for this fund. This page shows it and does not edit it.",
   },
-  suggestedChange: {
-    label: "Suggested change",
-    hint: "How many portfolio shares confidence would add or remove. This is a suggestion, not the saved share count.",
-  },
   portfolioShares: {
     label: "Portfolio shares",
     hint: "Allocation units this fund holds in the portfolio. These are not brokerage share counts.",
