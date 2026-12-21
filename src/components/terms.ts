@@ -264,6 +264,22 @@ export const terms = {
     label: "Value change",
     hint: "Market-value change minus cost-basis change. This is the change in unrealized gain, separate from capital added or removed.",
   },
+  shoppingSells: {
+    label: "Total sells",
+    hint: "Estimated dollars from the sell rows on this shopping list.",
+  },
+  shoppingBuys: {
+    label: "Total buys",
+    hint: "Estimated dollars for the buy rows on this shopping list.",
+  },
+  shoppingNetCash: {
+    label: "Net cash delta",
+    hint: "Sell dollars minus buy dollars. A positive number means the sells raise more cash than the buys spend.",
+  },
+  shoppingThreshold: {
+    label: "Minimum threshold",
+    hint: "Hide trades whose estimated amount is below this dollar amount. Close-out sells of an active allocation at a zero budget still appear.",
+  },
   shares: {
     label: "Shares",
     hint: "How many shares you hold.",

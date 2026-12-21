@@ -18,6 +18,8 @@ import { FundVersionRow } from "./FundVersionRow";
 import { useHeldPage, useHeldRetrieve } from "./heldRetrieve";
 import { VersionPageSkeleton } from "./PageSkeletons";
 import { VersionSummary } from "./VersionSummary";
+import { shoppingListPath } from "components/shopping/paths";
+import { tapTargetSx } from "components/utils/tapTarget";
 import { portfolioVersionPath } from "./paths";
 import { overlayFundVersions, overlayNestedFunds } from "./savedRows";
 import {
@@ -180,6 +182,15 @@ export const VersionPage: React.FC = () => {
       <ScopeCrumbs links={[{ to: "/app", label: "Portfolios" }]} />
       <ScopeTitle>{versionLabel(version)}</ScopeTitle>
       <PortfolioName>{portfolio?.name ?? "Portfolio"}</PortfolioName>
+      {version.active && (
+        <Box
+          component={RouterLink}
+          to={shoppingListPath(portfolioId)}
+          sx={tapTargetSx}
+        >
+          Shopping list
+        </Box>
+      )}
       <Box
         sx={{
           display: "flex",

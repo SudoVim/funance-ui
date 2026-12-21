@@ -19,6 +19,7 @@ import {
   portfolioVersionPath,
   portfolioVersionsPath,
 } from "components/version/paths";
+import { shoppingListPath } from "components/shopping/paths";
 import { Link as RouterLink } from "react-router";
 import { tapTargetSx } from "components/utils/tapTarget";
 import { useHoldingRange } from "./range";
@@ -130,17 +131,44 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
   return (
     <ScopeLayout>
       <Divider />
-      <PortfolioName>{portfolio.name}</PortfolioName>
       <Box
-        component={RouterLink}
-        to={
-          portfolio.active_version
-            ? portfolioVersionPath(portfolio.id, portfolio.active_version)
-            : portfolioVersionsPath(portfolio.id)
-        }
-        sx={tapTargetSx}
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          columnGap: 2,
+          rowGap: 1,
+          flexWrap: "wrap",
+        }}
       >
-        {portfolio.active_version ? "Active version" : "Versions"}
+        <PortfolioName>{portfolio.name}</PortfolioName>
+        <Box
+          sx={{
+            display: "flex",
+            columnGap: 2,
+            alignItems: "center",
+            flexWrap: "wrap",
+          }}
+        >
+          <Box
+            component={RouterLink}
+            to={
+              portfolio.active_version
+                ? portfolioVersionPath(portfolio.id, portfolio.active_version)
+                : portfolioVersionsPath(portfolio.id)
+            }
+            sx={tapTargetSx}
+          >
+            {portfolio.active_version ? "Active version" : "Versions"}
+          </Box>
+          <Box
+            component={RouterLink}
+            to={shoppingListPath(portfolio.id)}
+            sx={tapTargetSx}
+          >
+            Shopping list
+          </Box>
+        </Box>
       </Box>
       <HoldingSummary
         before={

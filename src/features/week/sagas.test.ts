@@ -23,6 +23,7 @@ import {
   retrieveFundVersion,
   retrieveVersion,
   listWeeks,
+  loadShoppingList,
   parsePositions,
   syncPerformance,
   updateAccountTickers,
@@ -31,6 +32,7 @@ import {
   updateDocument,
   updateFundVersion,
   updatePortfolioTickers,
+  updateShoppingListCheck,
   uploadDocument,
 } from "./sagas";
 
@@ -575,6 +577,46 @@ describe("week sagas", () => {
         request,
         response,
       })
+      .next()
+      .isDone();
+  });
+
+  it("loads one portfolio shopping list", () => {
+    const request = { id: "p1", threshold: "200" };
+    testSaga(loadShoppingList, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolios/p1/shopping_list/?threshold=200",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.shoppingList.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("saves one shopping list check", () => {
+    const request = {
+      id: "p1",
+      portfolio_version: "v-now",
+      ticker: "AAPL",
+      side: "SELL" as const,
+      checked: true,
+    };
+    testSaga(updateShoppingListCheck, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolios/p1/shopping_list/checks/",
+        method: "PUT",
+        body: {
+          portfolio_version: "v-now",
+          ticker: "AAPL",
+          side: "SELL",
+          checked: true,
+        },
+      })
+      .next(response)
+      .call(endpoints.shoppingListCheck.handleResponse, { request, response })
       .next()
       .isDone();
   });

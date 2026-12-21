@@ -222,6 +222,57 @@ export type QueuedJob = {
   tickers?: number;
 };
 
+export type ShoppingListSide = "BUY" | "SELL";
+
+export type ShoppingListFund = {
+  fund_id: string;
+  fund_name: string;
+  budget: string;
+};
+
+export type ShoppingListItem = {
+  ticker: string;
+  side: ShoppingListSide;
+  shares: number;
+  estimated_amount: string;
+  current_price: string;
+  held_quantity: string;
+  target_budget: string;
+  current_value: string;
+  budget_delta: string;
+  close_out: boolean;
+  checked: boolean;
+  funds: ShoppingListFund[];
+};
+
+export type ShoppingListSkipped = {
+  ticker: string;
+  reason: string;
+};
+
+export type ShoppingListTotals = {
+  sell_amount: string;
+  buy_amount: string;
+  net_cash_delta: string;
+};
+
+export type ShoppingList = {
+  portfolio_id: string;
+  portfolio_version_id: string | null;
+  threshold: string;
+  items: ShoppingListItem[];
+  skipped_no_price: ShoppingListSkipped[];
+  totals: ShoppingListTotals;
+};
+
+export type ShoppingListCheck = {
+  portfolio_version: string;
+  ticker: string;
+  side: ShoppingListSide;
+  checked: boolean;
+  checked_at?: string;
+};
+
 export type UploadedDocument = {
   id: string;
   holding_account: string;
@@ -248,6 +299,8 @@ export type WeekState = {
   fundActivity: IndirectEndpoint<FundActivity>;
   tickerInterest: IndirectEndpoint<TickerInterest>;
   tickerActivity: IndirectEndpoint<FundActivity>;
+  shoppingList: IndirectEndpoint<ShoppingList>;
+  shoppingListCheck: IndirectEndpoint<ShoppingListCheck>;
   actions: {
     parsePositions: IndirectEndpoint<QueuedJob>;
     updateAccountTickers: IndirectEndpoint<QueuedJob>;

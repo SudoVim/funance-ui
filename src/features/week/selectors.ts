@@ -60,6 +60,19 @@ export const selectors = {
         fundId,
         symbol,
       }),
+  shoppingList: (id: string, threshold: string) => (state: WeekRoot) =>
+    endpoints.shoppingList.getEndpoint(state.week.shoppingList, {
+      id,
+      threshold,
+    }),
+  shoppingListChecks: (state: WeekRoot) => state.week.shoppingListCheck,
+  shoppingListCheck:
+    (id: string, ticker: string, side: "BUY" | "SELL") => (state: WeekRoot) =>
+      endpoints.shoppingListCheck.getEndpoint(state.week.shoppingListCheck, {
+        id,
+        ticker,
+        side,
+      }),
   parsePositions: (id: string) => (state: WeekRoot) =>
     endpoints.actions.parsePositions.getEndpoint(
       state.week.actions.parsePositions,

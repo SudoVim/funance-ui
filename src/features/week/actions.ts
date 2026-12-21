@@ -32,6 +32,8 @@ export const actions = {
   fundActivity: endpoints.fundActivity.actions,
   tickerInterest: endpoints.tickerInterest.actions,
   tickerActivity: endpoints.tickerActivity.actions,
+  shoppingList: endpoints.shoppingList.actions,
+  shoppingListCheck: endpoints.shoppingListCheck.actions,
   parsePositions: endpoints.actions.parsePositions.actions,
   updateAccountTickers: endpoints.actions.updateAccountTickers.actions,
   updatePortfolioTickers: endpoints.actions.updatePortfolioTickers.actions,

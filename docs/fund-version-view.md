@@ -186,7 +186,7 @@ Assumptions:
 
 - Editing weekly, monthly, and quarterly confidence. That page is `docs/confidence-update.md`.
 - Candlestick charts and the confidence trend. Those live on the confidence page.
-- Shopping list.
+- Shopping list. That page is `docs/shopping-list.md`.
 - Reset portfolio to value.
 
 ## Purpose and assumptions for version-action preview
@@ -223,7 +223,7 @@ Assumptions:
 ## Later
 
 - Confidence editing lives on `docs/confidence-update.md`.
-- Shopping list.
+- Shopping list. That page is `docs/shopping-list.md`.
 - Optional API refusal of fund-version writes on a closed version.
 - Putting range readings on the fund-version retrieve would drop the per-ticker candle requests.
 
@@ -236,4 +236,4 @@ Assumptions:
 5. Active fund version plan view.
 6. Active position edits and apply.
 7. Entry from the portfolio version page.
-8. Later: confidence editing, shopping list, and reset portfolio to value.
+8. Later: confidence editing and reset portfolio to value. The shopping list is `docs/shopping-list.md`.

@@ -17,6 +17,8 @@ export const state = combineReducers({
   fundActivity: endpoints.fundActivity.reducer,
   tickerInterest: endpoints.tickerInterest.reducer,
   tickerActivity: endpoints.tickerActivity.reducer,
+  shoppingList: endpoints.shoppingList.reducer,
+  shoppingListCheck: endpoints.shoppingListCheck.reducer,
   actions: combineReducers({
     parsePositions: endpoints.actions.parsePositions.reducer,
     updateAccountTickers: endpoints.actions.updateAccountTickers.reducer,
