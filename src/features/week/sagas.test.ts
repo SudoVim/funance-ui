@@ -7,6 +7,7 @@ import {
   applyShareAction,
   applyVersionActions,
   createNewVersions,
+  deleteAllocation,
   listCash,
   listDocuments,
   listAllocationHistory,
@@ -573,6 +574,24 @@ describe("week sagas", () => {
       .call(endpoints.actions.allocateFromPositions.handleResponse, {
         request,
         response,
+      })
+      .next()
+      .isDone();
+  });
+
+  it("deletes one fund version allocation", () => {
+    const request = { id: "alloc-1" };
+    const deleted = { status: 204, success: true };
+    testSaga(deleteAllocation, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_version_allocations/alloc-1/",
+        method: "DELETE",
+      })
+      .next(deleted)
+      .call(endpoints.actions.deleteAllocation.handleResponse, {
+        request,
+        response: deleted,
       })
       .next()
       .isDone();

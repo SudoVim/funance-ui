@@ -41,6 +41,7 @@ export type Props = {
   fundVersionId: string;
   ranges?: RangeReadings;
   onSaved: (saved: AllocationRowData) => void;
+  onRemoved: (removed: AllocationRowData) => void;
 };
 
 const fieldSx = {
@@ -119,9 +120,11 @@ export const AllocationRow: React.FC<Props> = ({
   fundVersionId,
   ranges: rangesProp,
   onSaved,
+  onRemoved,
 }) => {
   const dispatch = useDispatch();
   const saved = useSelector(selectors.week.updateAllocation(allocation.id));
+  const removed = useSelector(selectors.week.deleteAllocation(allocation.id));
   const weekly = useSelector(
     selectors.week.tickerCandles(allocation.ticker, "weekly"),
   );
@@ -132,6 +135,8 @@ export const AllocationRow: React.FC<Props> = ({
     selectors.week.tickerCandles(allocation.ticker, "quarterly"),
   );
   const savedHere = useRef(false);
+  const removedHere = useRef(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const [versionAction, setVersionAction] = useState(
     allocation.version_action || "HOLD",
   );
@@ -146,6 +151,11 @@ export const AllocationRow: React.FC<Props> = ({
     saved.isFilled && !saved.success
       ? (getError(saved.errorData) ?? "Could not save this position.")
       : null;
+  const removeError =
+    removed.isFilled && !removed.success
+      ? (getError(removed.errorData) ?? "Could not remove this position.")
+      : null;
+  const removing = removed.isLoading === true;
 
   useEffect(() => {
     setVersionAction(allocation.version_action || "HOLD");
@@ -168,6 +178,23 @@ export const AllocationRow: React.FC<Props> = ({
     }
     dispatch(actions.week.updateAllocation.clear({ id: allocation.id }));
   }, [saved, onSaved, dispatch, allocation.id]);
+
+  useEffect(() => {
+    if (!removed.isFilled) {
+      return;
+    }
+    if (!removed.success) {
+      removedHere.current = false;
+      return;
+    }
+    if (removedHere.current) {
+      removedHere.current = false;
+      if (editable) {
+        onRemoved(allocation);
+      }
+    }
+    dispatch(actions.week.deleteAllocation.clear({ id: allocation.id }));
+  }, [removed, onRemoved, dispatch, allocation, editable]);
 
   const change = moneyDelta(currentValue, allocation.start_value);
   const gap = editable ? moneyDelta(allocation.budget, currentValue) : null;
@@ -201,6 +228,11 @@ export const AllocationRow: React.FC<Props> = ({
         modify_shares: parsedModifyShares,
       }),
     );
+  };
+
+  const removePosition = () => {
+    removedHere.current = true;
+    dispatch(actions.week.deleteAllocation.request({ id: allocation.id }));
   };
 
   return (
@@ -385,7 +417,9 @@ export const AllocationRow: React.FC<Props> = ({
           )}
           <Button
             variant="contained"
-            disabled={parsedModifyShares == null || saved.isLoading === true}
+            disabled={
+              parsedModifyShares == null || saved.isLoading === true || removing
+            }
             onClick={savePosition}
             sx={{
               minHeight: { xs: 44, sm: 36 },
@@ -394,9 +428,63 @@ export const AllocationRow: React.FC<Props> = ({
           >
             Save position
           </Button>
+          {confirmRemove ? (
+            <>
+              <Button
+                variant="contained"
+                color="error"
+                disabled={removing}
+                onClick={removePosition}
+                sx={{
+                  minHeight: { xs: 44, sm: 36 },
+                  width: { xs: "100%", sm: "auto" },
+                }}
+              >
+                Confirm remove
+              </Button>
+              <Button
+                variant="outlined"
+                disabled={removing}
+                onClick={() => setConfirmRemove(false)}
+                sx={{
+                  minHeight: { xs: 44, sm: 36 },
+                  width: { xs: "100%", sm: "auto" },
+                }}
+              >
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="outlined"
+              color="error"
+              disabled={removing}
+              onClick={() => setConfirmRemove(true)}
+              sx={{
+                minHeight: { xs: 44, sm: 36 },
+                width: { xs: "100%", sm: "auto" },
+              }}
+            >
+              {terms.removePosition.label}
+            </Button>
+          )}
+          {confirmRemove && (
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ width: "100%" }}
+            >
+              {`Remove ${allocation.ticker} from this fund version? The brokerage holding stays in the account.`}
+            </Typography>
+          )}
           {saveError && (
             <Typography variant="body2" color="error" sx={{ width: "100%" }}>
               {saveError}
+            </Typography>
+          )}
+          {removeError && (
+            <Typography variant="body2" color="error" sx={{ width: "100%" }}>
+              {removeError}
             </Typography>
           )}
         </Box>

@@ -104,6 +104,11 @@ export const selectors = {
       state.week.actions.updateAllocation,
       { id },
     ),
+  deleteAllocation: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.deleteAllocation.getEndpoint(
+      state.week.actions.deleteAllocation,
+      { id },
+    ),
   updateFundVersion: (id: string) => (state: WeekRoot) =>
     endpoints.actions.updateFundVersion.getEndpoint(
       state.week.actions.updateFundVersion,

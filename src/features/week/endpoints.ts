@@ -256,6 +256,10 @@ export const endpoints = {
       name: "week.actions.updateAllocation",
       getKeyFromRequest: idFromRequest,
     }),
+    deleteAllocation: createIndirectEndpointSlice<IdRequest>({
+      name: "week.actions.deleteAllocation",
+      getKeyFromRequest: idFromRequest,
+    }),
     updateFundVersion: createIndirectEndpointSlice<
       UpdateFundVersionRequest,
       FundVersion

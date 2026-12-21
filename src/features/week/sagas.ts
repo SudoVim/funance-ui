@@ -357,6 +357,19 @@ export function* updateAllocation({
   });
 }
 
+export function* deleteAllocation({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/fund_version_allocations/${encodeURIComponent(request.id)}/`,
+    method: "DELETE",
+  });
+  yield call(endpoints.actions.deleteAllocation.handleResponse, {
+    request,
+    response,
+  });
+}
+
 export function* updateFundVersion({
   payload: request,
 }: EndpointAction<UpdateFundVersionRequest>) {
@@ -456,6 +469,7 @@ export function* sagas() {
   yield takeEvery("week.actions.updateDocument/request", updateDocument);
   yield takeEvery("week.actions.updateCash/request", updateCash);
   yield takeEvery("week.actions.updateAllocation/request", updateAllocation);
+  yield takeEvery("week.actions.deleteAllocation/request", deleteAllocation);
   yield takeEvery("week.actions.updateFundVersion/request", updateFundVersion);
   yield takeEvery("week.actions.applyShareAction/request", applyShareAction);
   yield takeEvery(

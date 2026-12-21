@@ -60,6 +60,31 @@ export function overlayNestedFunds(
   });
 }
 
+export function dropRemovedAllocations(
+  fund: FundVersion,
+  removed: Record<string, Allocation>,
+): FundVersion {
+  const ids = Object.keys(removed);
+  if (ids.length === 0) {
+    return fund;
+  }
+  const kept = fund.allocations.filter((item) => !removed[item.id]);
+  if (kept.length === fund.allocations.length) {
+    return fund;
+  }
+  const returned = fund.allocations
+    .filter((item) => removed[item.id])
+    .reduce((sum, item) => sum + item.shares, 0);
+  return {
+    ...fund,
+    remaining_shares:
+      fund.remaining_shares == null
+        ? fund.remaining_shares
+        : fund.remaining_shares + returned,
+    allocations: kept,
+  };
+}
+
 export function overlayFundAllocation(
   fund: FundVersion,
   saved: Allocation | null,
