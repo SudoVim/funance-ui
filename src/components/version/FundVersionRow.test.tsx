@@ -329,7 +329,11 @@ describe("fund version row", () => {
 
   it("does not reload when remounting with a prior save success", () => {
     const onSaved = vi.fn();
-    useSelector.mockReturnValue({ isFilled: true, success: true });
+    useSelector.mockReturnValue({
+      isFilled: true,
+      success: true,
+      data: fund,
+    });
     shallow(
       <FundVersionRow
         fund={fund}
@@ -367,7 +371,11 @@ describe("fund version row", () => {
       }),
     );
 
-    useSelector.mockReturnValue({ isFilled: true, success: true });
+    useSelector.mockReturnValue({
+      isFilled: true,
+      success: true,
+      data: fund,
+    });
     useEffect.mockClear();
     component.update(
       <FundVersionRow
@@ -379,6 +387,7 @@ describe("fund version row", () => {
     );
     runEffects();
     expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(onSaved).toHaveBeenCalledWith(fund);
     expect(dispatch).toHaveBeenCalledWith({
       type: "week.actions.updateFundVersion/clear",
       payload: { id: "fv-1" },
@@ -420,7 +429,11 @@ describe("fund version row", () => {
     }
     expect(texts).toContain("Shares must be a whole number.");
 
-    useSelector.mockReturnValue({ isFilled: true, success: true });
+    useSelector.mockReturnValue({
+      isFilled: true,
+      success: true,
+      data: fund,
+    });
     useEffect.mockClear();
     component.update(
       <FundVersionRow

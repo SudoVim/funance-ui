@@ -26,7 +26,10 @@ import {
 } from "components/dashboard/scope";
 import { pageResults } from "components/week/format";
 import { CandleChart } from "./CandleChart";
+import { ConfidencePageSkeleton } from "./PageSkeletons";
 import { ConfidenceTrendChart } from "./ConfidenceTrendChart";
+import { useHeldPage, useHeldRetrieve } from "./heldRetrieve";
+import { overlayFundAllocation } from "./savedRows";
 import {
   CANDLE_CHART_LIMIT,
   CADENCE_LABELS,
@@ -82,12 +85,16 @@ export const ConfidencePage: React.FC = () => {
   const portfoliosPage = useSelector(selectors.week.portfolios(PAGE));
   const versionEndpoint = useSelector(selectors.week.version(versionId));
   const fundEndpoint = useSelector(selectors.week.fundVersion(fundVersionId));
-  const version =
-    versionEndpoint.isFilled && versionEndpoint.success
-      ? versionEndpoint.data
-      : null;
-  const fund =
+  const liveFund =
     fundEndpoint.isFilled && fundEndpoint.success ? fundEndpoint.data : null;
+  const version = useHeldRetrieve(versionEndpoint, versionId);
+  const retrievedFund = useHeldRetrieve(fundEndpoint, fundVersionId);
+  const [savedAllocation, setSavedAllocation] = useState<Allocation | null>(
+    null,
+  );
+  const fund = retrievedFund
+    ? overlayFundAllocation(retrievedFund, savedAllocation)
+    : null;
   const allocation =
     fund?.allocations.find((item) => item.ticker === symbol) ?? null;
   const historyPage = useSelector(
@@ -96,6 +103,10 @@ export const ConfidencePage: React.FC = () => {
       fund: fund?.fund,
       ticker: symbol,
     }),
+  );
+  const heldHistoryPage = useHeldPage(
+    historyPage,
+    `${fund?.fund ?? ""}:${symbol}`,
   );
   const weekly = useSelector(
     selectors.week.tickerCandles(symbol, "weekly", CANDLE_CHART_LIMIT),
@@ -110,6 +121,7 @@ export const ConfidencePage: React.FC = () => {
     selectors.week.updateAllocation(allocation?.id ?? ""),
   );
   const savedHere = useRef(false);
+  const refreshAfterSave = useRef(false);
   const [draft, setDraft] = useState<{
     weekly: string;
     monthly: string;
@@ -149,8 +161,22 @@ export const ConfidencePage: React.FC = () => {
     );
   }, [dispatch, fund?.fund, symbol]);
 
+  const versionActive = Boolean(version?.active);
+  const allocationId = allocation?.id ?? "";
+  const weeklyConfidence = allocation?.weekly_confidence;
+  const monthlyConfidence = allocation?.monthly_confidence;
+  const quarterlyConfidence = allocation?.quarterly_confidence;
+
   useEffect(() => {
-    if (!version?.active || !allocation) {
+    if (!refreshAfterSave.current || !liveFund) {
+      return;
+    }
+    refreshAfterSave.current = false;
+    setSavedAllocation(null);
+  }, [liveFund]);
+
+  useEffect(() => {
+    if (!versionActive || !allocationId) {
       return;
     }
     for (const period of CANDLE_PERIODS) {
@@ -162,11 +188,11 @@ export const ConfidencePage: React.FC = () => {
         }),
       );
     }
-  }, [allocation, dispatch, symbol, version]);
+  }, [allocationId, dispatch, symbol, versionActive]);
 
   useEffect(() => {
     setDraft(null);
-  }, [allocation]);
+  }, [allocationId, monthlyConfidence, quarterlyConfidence, weeklyConfidence]);
 
   useEffect(() => {
     if (!allocation || !saved.isFilled) {
@@ -178,6 +204,8 @@ export const ConfidencePage: React.FC = () => {
     }
     if (savedHere.current) {
       savedHere.current = false;
+      setSavedAllocation(saved.data);
+      refreshAfterSave.current = true;
       reload();
     }
     dispatch(actions.week.updateAllocation.clear({ id: allocation.id }));
@@ -185,7 +213,7 @@ export const ConfidencePage: React.FC = () => {
 
   const portfolios = pageResults<Portfolio>(portfoliosPage);
   const portfolio = portfolios.find((item) => item.id === portfolioId);
-  const history = pageResults<AllocationHistory>(historyPage);
+  const history = pageResults<AllocationHistory>(heldHistoryPage);
   const candles = {
     weekly: candleData(weekly),
     monthly: candleData(monthly),
@@ -222,13 +250,13 @@ export const ConfidencePage: React.FC = () => {
       ? (getError(saved.errorData) ?? "Could not save confidence.")
       : null;
 
-  if (!versionEndpoint.isFilled || !fundEndpoint.isFilled) {
-    return <Typography>Loading confidence…</Typography>;
-  }
-  if (!versionEndpoint.success || !version) {
-    return <Typography>Could not load this version.</Typography>;
-  }
-  if (!fundEndpoint.success || !fund) {
+  if (!version || !fund) {
+    if (!versionEndpoint.isFilled || !fundEndpoint.isFilled) {
+      return <ConfidencePageSkeleton />;
+    }
+    if (!versionEndpoint.success || !version) {
+      return <Typography>Could not load this version.</Typography>;
+    }
     return <Typography>Could not load this fund version.</Typography>;
   }
   if (version.portfolio !== portfolioId) {
@@ -445,9 +473,9 @@ export const ConfidencePage: React.FC = () => {
       <Typography variant="body2" color="text.secondary">
         {terms.confidenceTrend.hint}
       </Typography>
-      {!historyPage.isFilled ? (
+      {!heldHistoryPage.isFilled ? (
         <Typography variant="body2">Loading confidence history…</Typography>
-      ) : !historyPage.success ? (
+      ) : !heldHistoryPage.success ? (
         <Typography variant="body2">
           Confidence history is unavailable.
         </Typography>

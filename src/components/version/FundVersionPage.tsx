@@ -4,7 +4,7 @@ import { Link as RouterLink, useParams } from "react-router";
 import { Box, Button, Typography } from "@mui/material";
 import { actions, selectors } from "features";
 import { getError } from "features/api/request";
-import { Portfolio } from "features/week/types";
+import { Allocation, Portfolio } from "features/week/types";
 import { terms } from "components/terms";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
@@ -24,7 +24,10 @@ import {
   mergeAllocationRows,
   sortAllocationsByShares,
 } from "./fundVersionView";
+import { useHeldRetrieve } from "./heldRetrieve";
+import { FundVersionPageSkeleton } from "./PageSkeletons";
 import { portfolioVersionPath } from "./paths";
+import { allocationTickerKey, overlayAllocations } from "./savedRows";
 import { fundActionPill, moneyDelta, versionLabel } from "./versionView";
 
 const PAGE = { page: 1 };
@@ -92,6 +95,10 @@ export const FundVersionPage: React.FC = () => {
     selectors.week.allocateFromPositions(fundVersionId),
   );
   const appliedHere = useRef(false);
+  const refreshAfterSave = useRef(false);
+  const [savedAllocations, setSavedAllocations] = useState<
+    Record<string, Allocation>
+  >({});
   const [confirmReset, setConfirmReset] = useState(false);
 
   const reload = useCallback(() => {
@@ -99,36 +106,63 @@ export const FundVersionPage: React.FC = () => {
     dispatch(actions.week.fundVersions.retrieve.request({ id: fundVersionId }));
   }, [dispatch, fundVersionId, versionId]);
 
+  const onAllocationSaved = useCallback(
+    (saved: Allocation) => {
+      setSavedAllocations((current) => ({ ...current, [saved.id]: saved }));
+      refreshAfterSave.current = true;
+      reload();
+    },
+    [reload],
+  );
+
   useEffect(() => {
     dispatch(actions.week.portfolios.list.fetchPage(PAGE));
     reload();
   }, [dispatch, portfolioId, reload]);
 
-  const version =
-    versionEndpoint.isFilled && versionEndpoint.success
-      ? versionEndpoint.data
-      : null;
-  const fund =
+  const liveFund =
     fundEndpoint.isFilled && fundEndpoint.success ? fundEndpoint.data : null;
+  const version = useHeldRetrieve(versionEndpoint, versionId);
+  const retrievedFund = useHeldRetrieve(fundEndpoint, fundVersionId);
+  const fund =
+    retrievedFund && Object.keys(savedAllocations).length > 0
+      ? {
+          ...retrievedFund,
+          allocations: overlayAllocations(
+            retrievedFund.allocations,
+            savedAllocations,
+          ),
+        }
+      : retrievedFund;
   const nestedFund = version?.fund_versions.find(
     (item) => item.id === fundVersionId,
   );
+  const versionActive = Boolean(version?.active);
+  const candleTickers = allocationTickerKey(fund?.allocations);
 
   useEffect(() => {
-    if (!version?.active || !fund) {
+    if (!refreshAfterSave.current || !liveFund) {
       return;
     }
-    for (const allocation of fund.allocations) {
+    refreshAfterSave.current = false;
+    setSavedAllocations({});
+  }, [liveFund]);
+
+  useEffect(() => {
+    if (!versionActive || !candleTickers) {
+      return;
+    }
+    for (const symbol of candleTickers.split("\n")) {
       for (const period of CANDLE_PERIODS) {
         dispatch(
           actions.week.tickerCandles.request({
-            symbol: allocation.ticker,
+            symbol,
             period,
           }),
         );
       }
     }
-  }, [dispatch, fund, version]);
+  }, [candleTickers, dispatch, versionActive]);
 
   useEffect(() => {
     const finished =
@@ -147,6 +181,7 @@ export const FundVersionPage: React.FC = () => {
     }
     if (appliedHere.current) {
       appliedHere.current = false;
+      refreshAfterSave.current = true;
       setConfirmReset(false);
       reload();
     }
@@ -171,13 +206,13 @@ export const FundVersionPage: React.FC = () => {
   const portfolios = pageResults<Portfolio>(portfoliosPage);
   const portfolio = portfolios.find((item) => item.id === portfolioId);
 
-  if (!versionEndpoint.isFilled || !fundEndpoint.isFilled) {
-    return <Typography>Loading fund version…</Typography>;
-  }
-  if (!versionEndpoint.success || !version) {
-    return <Typography>Could not load this version.</Typography>;
-  }
-  if (!fundEndpoint.success || !fund) {
+  if (!version || !fund) {
+    if (!versionEndpoint.isFilled || !fundEndpoint.isFilled) {
+      return <FundVersionPageSkeleton />;
+    }
+    if (!versionEndpoint.success || !version) {
+      return <Typography>Could not load this version.</Typography>;
+    }
     return <Typography>Could not load this fund version.</Typography>;
   }
   if (version.portfolio !== portfolioId) {
@@ -409,7 +444,7 @@ export const FundVersionPage: React.FC = () => {
             fundId={fund.fund}
             versionId={versionId}
             fundVersionId={fundVersionId}
-            onSaved={reload}
+            onSaved={onAllocationSaved}
           />
         ))
       )}
