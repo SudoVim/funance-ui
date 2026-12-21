@@ -188,6 +188,16 @@ describe("portfolio version page", () => {
       "Value change",
     );
     expect(component.find("Figure").at(6).props().value).toEqual("$0.00");
+    const shopping = [];
+    const boxes = component.find("Box");
+    for (let index = 0; index < boxes.length; index += 1) {
+      const props = boxes.at(index).props();
+      if (props.to === "/app/portfolios/p1/shopping-list") {
+        shopping.push(props);
+      }
+    }
+    expect(shopping).toHaveLength(1);
+    expect(shopping[0].children).toEqual("Shopping list");
     expect(component.find("FundVersionRow").at(0).props().editable).toEqual(
       true,
     );
@@ -224,6 +234,15 @@ describe("portfolio version page", () => {
     expect(component.find("Figure").at(4).props().value).toEqual("$1.25");
     expect(component.find("Figure").at(5).props().tone).toEqual("up");
     expect(component.find("Figure").at(6).props().tone).toEqual("flat");
+    const closedShopping = [];
+    const closedBoxes = component.find("Box");
+    for (let index = 0; index < closedBoxes.length; index += 1) {
+      const props = closedBoxes.at(index).props();
+      if (props.to === "/app/portfolios/p1/shopping-list") {
+        closedShopping.push(props);
+      }
+    }
+    expect(closedShopping).toHaveLength(0);
     expect(component.find("FundVersionRow").at(0).props().editable).toEqual(
       false,
     );

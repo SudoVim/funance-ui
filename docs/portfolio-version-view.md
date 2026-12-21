@@ -110,7 +110,7 @@ The fund version page owns allocation actions, range readings used while plannin
 ## Out of scope for this first page
 
 - Fund version page: allocation actions, range readings, apply. Confidence edits stay issue #69.
-- Shopping list.
+- Shopping list. That page is `docs/shopping-list.md`.
 - Creating a new version (already on the week wizard Version step).
 - Dashboard charts.
 
@@ -159,7 +159,7 @@ Whether a later backend change should refuse writes to a closed version is still
 - Computing the new figures on every row of `GET /api/v1/portfolio_versions/` is already slow. The version page only needs them on retrieve. Leaving them off the list would keep Previous and Next from waiting on that list.
 - `GET /api/v1/fund_versions/?portfolio_version=` is also slow, so confidence and the HOLD individual pill appear after the figure cards.
 - Fund version page: `docs/fund-version-view.md`.
-- Shopping list and fund adjustments.
+- Fund adjustments. The shopping list is `docs/shopping-list.md`.
 - Optional API refusal of fund-version writes on a closed version.
 - Confidence editing: `docs/confidence-update.md`.
 
@@ -186,6 +186,6 @@ Assumptions:
 5. Active version plan view.
 6. Active version edits.
 7. Entry points from the dashboard and the week wizard.
-8. Later: fund version page, shopping list, and an optional API refusal of writes to a closed version.
+8. Later: fund version page and an optional API refusal of writes to a closed version. The shopping list is `docs/shopping-list.md`.
 
 Steps 1 through 7 are on the portfolio version page. The fund version page is `docs/fund-version-view.md`. The four figure cards read the deployed portfolio-version fields.

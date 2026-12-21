@@ -168,7 +168,7 @@ Those range readings leave confidence unchanged. Issue #125 asked whether confid
 - Editing more than one fund or more than one ticker at once.
 - Writing confidence from break probabilities or from the Monday look note.
 - Fund `portfolio_shares`, fund or allocation `version_action`, `modify_shares`, and apply. Those stay on the portfolio version page or the fund version page.
-- Shopping list and the rest of fund adjustments.
+- Fund adjustments. The shopping list is `docs/shopping-list.md`.
 - Rolled-up fund `confidence_percentage` as an editable field. That figure is computed from the allocations.
 - Portfolio-version cash, sale revenue, dividend revenue, cost-basis change, and value change. Those figures stay on the version page.
 

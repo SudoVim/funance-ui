@@ -18,6 +18,9 @@ import {
   PortfolioVersion,
   Position,
   QueuedJob,
+  ShoppingList,
+  ShoppingListCheck,
+  ShoppingListSide,
   UploadedDocument,
   WeeklyResult,
 } from "./types";
@@ -131,6 +134,33 @@ export type UpdateAllocationRequest = EndpointRequest & {
   modify_shares?: number;
 };
 
+export type ShoppingListRequest = EndpointRequest & {
+  id: string;
+  threshold: string;
+};
+
+export function shoppingListKey({ id, threshold }: ShoppingListRequest) {
+  return `${id}:${threshold}`;
+}
+
+export type ShoppingListCheckRequest = EndpointRequest & {
+  id: string;
+  portfolio_version: string;
+  ticker: string;
+  side: ShoppingListSide;
+  checked: boolean;
+  sequence: number;
+};
+
+export function shoppingListCheckKey({
+  id,
+  ticker,
+  side,
+  sequence,
+}: Pick<ShoppingListCheckRequest, "id" | "ticker" | "side" | "sequence">) {
+  return `${id}:${ticker}:${side}:${sequence}`;
+}
+
 export const endpoints = {
   portfolios: {
     list: createPaginatedEndpointSlice<PaginatedEndpointRequest, Portfolio>({
@@ -207,6 +237,17 @@ export const endpoints = {
   tickerActivity: createIndirectEndpointSlice<TickerRequest, FundActivity>({
     name: "week.tickerActivity",
     getKeyFromRequest: tickerKey,
+  }),
+  shoppingList: createIndirectEndpointSlice<ShoppingListRequest, ShoppingList>({
+    name: "week.shoppingList",
+    getKeyFromRequest: shoppingListKey,
+  }),
+  shoppingListCheck: createIndirectEndpointSlice<
+    ShoppingListCheckRequest,
+    ShoppingListCheck
+  >({
+    name: "week.shoppingListCheck",
+    getKeyFromRequest: shoppingListCheckKey,
   }),
   actions: {
     parsePositions: createIndirectEndpointSlice<IdRequest, QueuedJob>({

@@ -18,6 +18,8 @@ import {
   UpdateAllocationRequest,
   UpdateCashRequest,
   UpdateDocumentRequest,
+  ShoppingListCheckRequest,
+  ShoppingListRequest,
   UpdateFundVersionRequest,
   UploadDocumentRequest,
 } from "./endpoints";
@@ -420,6 +422,38 @@ export function* applyVersionActions({
   });
 }
 
+export function* loadShoppingList({
+  payload: request,
+}: EndpointAction<ShoppingListRequest>) {
+  const searchParams = new URLSearchParams({
+    threshold: request.threshold,
+  });
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolios/${encodeURIComponent(request.id)}/shopping_list/?${searchParams.toString()}`,
+    method: "GET",
+  });
+  yield call(endpoints.shoppingList.handleResponse, { request, response });
+}
+
+export function* updateShoppingListCheck({
+  payload: request,
+}: EndpointAction<ShoppingListCheckRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolios/${encodeURIComponent(request.id)}/shopping_list/checks/`,
+    method: "PUT",
+    body: {
+      portfolio_version: request.portfolio_version,
+      ticker: request.ticker,
+      side: request.side,
+      checked: request.checked,
+    },
+  });
+  yield call(endpoints.shoppingListCheck.handleResponse, {
+    request,
+    response,
+  });
+}
+
 export function* allocateFromPositions({
   payload: request,
 }: EndpointAction<IdRequest>) {
@@ -454,6 +488,8 @@ export function* sagas() {
   yield takeEvery("week.fundActivity/request", loadFundActivity);
   yield takeEvery("week.tickerActivity/request", loadTickerActivity);
   yield takeEvery("week.tickerInterest/request", loadTickerInterest);
+  yield takeEvery("week.shoppingList/request", loadShoppingList);
+  yield takeEvery("week.shoppingListCheck/request", updateShoppingListCheck);
   yield takeEvery("week.actions.parsePositions/request", parsePositions);
   yield takeEvery(
     "week.actions.updateAccountTickers/request",

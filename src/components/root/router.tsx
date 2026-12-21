@@ -13,6 +13,7 @@ import {
   VersionPage,
   VersionRedirect,
 } from "components/version";
+import { ShoppingListPage } from "components/shopping";
 
 export const router = createBrowserRouter([
   {
@@ -34,6 +35,10 @@ export const router = createBrowserRouter([
           {
             index: true,
             element: <Dashboard />,
+          },
+          {
+            path: "portfolios/:portfolioId/shopping-list",
+            element: <ShoppingListPage />,
           },
           {
             path: "portfolios/:portfolioId/versions",
