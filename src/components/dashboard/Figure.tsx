@@ -65,7 +65,10 @@ export const Figure: React.FC<Props> = ({
         {value}
       </Typography>
       {detail && (
-        <Typography variant="caption" sx={{ color: "text.secondary" }}>
+        <Typography
+          variant="caption"
+          sx={{ color: "text.secondary", whiteSpace: "pre-line" }}
+        >
           {detail}
         </Typography>
       )}

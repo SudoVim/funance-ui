@@ -273,6 +273,10 @@ describe("fund version page", () => {
     expect(component.find("AllocationRow").at(0).props().currentValue).toEqual(
       "75",
     );
+    expect(
+      component.find("AllocationRow").at(0).props().onDraftChange,
+    ).toBeUndefined();
+    expect(component.find("Figure").at(2).props().detail).toEqual("505 shares");
   });
 
   it("shows skeleton cards while the fund version loads", () => {
