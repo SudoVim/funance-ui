@@ -44,4 +44,5 @@ export const actions = {
   updateFundVersion: endpoints.actions.updateFundVersion.actions,
   applyShareAction: endpoints.actions.applyShareAction.actions,
   applyVersionActions: endpoints.actions.applyVersionActions.actions,
+  allocateFromPositions: endpoints.actions.allocateFromPositions.actions,
 };

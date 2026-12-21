@@ -22,7 +22,7 @@ import {
   allocationCurrentValue,
   fundVersionCurrentValue,
   mergeAllocationRows,
-  sortAllocationsByGap,
+  sortAllocationsByShares,
 } from "./fundVersionView";
 import { useHeldRetrieve } from "./heldRetrieve";
 import { FundVersionPageSkeleton } from "./PageSkeletons";
@@ -91,11 +91,15 @@ export const FundVersionPage: React.FC = () => {
   const versionActions = useSelector(
     selectors.week.applyVersionActions(fundVersionId),
   );
+  const allocatePositions = useSelector(
+    selectors.week.allocateFromPositions(fundVersionId),
+  );
   const appliedHere = useRef(false);
   const refreshAfterSave = useRef(false);
   const [savedAllocations, setSavedAllocations] = useState<
     Record<string, Allocation>
   >({});
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const reload = useCallback(() => {
     dispatch(actions.week.versions.retrieve.request({ id: versionId }));
@@ -163,11 +167,13 @@ export const FundVersionPage: React.FC = () => {
   useEffect(() => {
     const finished =
       (shareAction.isFilled && shareAction.success) ||
-      (versionActions.isFilled && versionActions.success);
+      (versionActions.isFilled && versionActions.success) ||
+      (allocatePositions.isFilled && allocatePositions.success);
     if (!finished) {
       if (
         (shareAction.isFilled && !shareAction.success) ||
-        (versionActions.isFilled && !versionActions.success)
+        (versionActions.isFilled && !versionActions.success) ||
+        (allocatePositions.isFilled && !allocatePositions.success)
       ) {
         appliedHere.current = false;
       }
@@ -176,6 +182,7 @@ export const FundVersionPage: React.FC = () => {
     if (appliedHere.current) {
       appliedHere.current = false;
       refreshAfterSave.current = true;
+      setConfirmReset(false);
       reload();
     }
     if (shareAction.isFilled && shareAction.success) {
@@ -184,7 +191,17 @@ export const FundVersionPage: React.FC = () => {
     if (versionActions.isFilled && versionActions.success) {
       dispatch(actions.week.applyVersionActions.clear({ id: fundVersionId }));
     }
-  }, [shareAction, versionActions, reload, dispatch, fundVersionId]);
+    if (allocatePositions.isFilled && allocatePositions.success) {
+      dispatch(actions.week.allocateFromPositions.clear({ id: fundVersionId }));
+    }
+  }, [
+    shareAction,
+    versionActions,
+    allocatePositions,
+    reload,
+    dispatch,
+    fundVersionId,
+  ]);
 
   const portfolios = pageResults<Portfolio>(portfoliosPage);
   const portfolio = portfolios.find((item) => item.id === portfolioId);
@@ -216,7 +233,7 @@ export const FundVersionPage: React.FC = () => {
   const gap = version.active
     ? moneyDelta(fund.budget ?? nestedFund?.budget, currentValue)
     : null;
-  const allocations = sortAllocationsByGap(
+  const allocations = sortAllocationsByShares(
     mergeAllocationRows(fund.allocations, nestedFund?.allocations),
   );
   const pill = fundActionPill({
@@ -240,9 +257,14 @@ export const FundVersionPage: React.FC = () => {
       : versionActions.isFilled && !versionActions.success
         ? (getError(versionActions.errorData) ??
           "Could not apply the position actions.")
-        : null;
+        : allocatePositions.isFilled && !allocatePositions.success
+          ? (getError(allocatePositions.errorData) ??
+            "Could not reset positions to value.")
+          : null;
   const applying =
-    shareAction.isLoading === true || versionActions.isLoading === true;
+    shareAction.isLoading === true ||
+    versionActions.isLoading === true ||
+    allocatePositions.isLoading === true;
 
   return (
     <ScopeLayout>
@@ -356,8 +378,50 @@ export const FundVersionPage: React.FC = () => {
           >
             {terms.applyPositionActions.label}
           </Button>
-          <Typography variant="body2" color="text.secondary">
-            Apply uses the saved plan and does not place a brokerage order.
+          {confirmReset ? (
+            <>
+              <Button
+                variant="contained"
+                disabled={applying}
+                onClick={() => {
+                  appliedHere.current = true;
+                  dispatch(
+                    actions.week.allocateFromPositions.request({
+                      id: fundVersionId,
+                    }),
+                  );
+                }}
+                sx={{ minHeight: { xs: 44, sm: 36 } }}
+              >
+                Confirm reset
+              </Button>
+              <Button
+                variant="outlined"
+                disabled={applying}
+                onClick={() => setConfirmReset(false)}
+                sx={{ minHeight: { xs: 44, sm: 36 } }}
+              >
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="outlined"
+              disabled={applying}
+              onClick={() => setConfirmReset(true)}
+              sx={{ minHeight: { xs: 44, sm: 36 } }}
+            >
+              {terms.resetPositionsToValue.label}
+            </Button>
+          )}
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ width: "100%" }}
+          >
+            {confirmReset
+              ? "Rewrite fund shares from current position values. This does not place a brokerage order."
+              : "Apply uses the saved plan and does not place a brokerage order."}
           </Typography>
           {applyError && (
             <Typography variant="body2" color="error" sx={{ width: "100%" }}>

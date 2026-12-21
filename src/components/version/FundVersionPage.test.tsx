@@ -1,9 +1,17 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { describe, beforeEach, it, expect, vi } from "vitest";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router";
 import { shallow } from "test/shallow";
 import { FundVersionPage } from "./FundVersionPage";
+
+vi.mock("react", async (importOriginal) => {
+  const original = await importOriginal<typeof import("react")>();
+  return {
+    ...original,
+    useEffect: vi.fn(),
+  };
+});
 
 vi.mock("react-redux", () => {
   return {
@@ -11,6 +19,13 @@ vi.mock("react-redux", () => {
     useSelector: vi.fn(),
   };
 });
+
+function runEffects() {
+  const effects = useEffect.mock.calls.map(([effect]) => effect);
+  effects.forEach((effect) => {
+    effect();
+  });
+}
 
 vi.mock("react-router", async (importOriginal) => {
   const original = await importOriginal<typeof import("react-router")>();
@@ -46,8 +61,17 @@ const allocation = {
   budget: "90",
   budget_delta: "10",
   budget_delta_shares: "1.77",
+  position_confidence_percentage: "0.42",
   suggested_shares: 1000,
   suggested_change: "0",
+};
+
+const silverAllocation = {
+  ...allocation,
+  id: "a2",
+  ticker: "SLV",
+  shares: 1800,
+  budget_delta: "40",
 };
 
 const fundVersion = {
@@ -143,29 +167,40 @@ const closedVersion = {
 function mockPage({
   version,
   fund,
+  shareAction = { isFilled: false },
+  versionActions = { isFilled: false },
+  allocatePositions = { isFilled: false },
 }: {
   version: typeof activeVersion;
   fund: typeof fundVersion;
+  shareAction?: Record<string, unknown>;
+  versionActions?: Record<string, unknown>;
+  allocatePositions?: Record<string, unknown>;
 }) {
   const values = [
     filled([portfolio]),
     retrieved(version),
     retrieved(fund),
-    { isFilled: false },
-    { isFilled: false },
+    shareAction,
+    versionActions,
+    allocatePositions,
   ];
   let call = 0;
   useSelector.mockImplementation(() => {
-    const value = values[Math.min(call, values.length - 1)];
+    const value = values[call % values.length];
     call += 1;
     return value;
   });
 }
 
 describe("fund version page", () => {
+  const dispatch = vi.fn();
+
   beforeEach(() => {
+    dispatch.mockReset();
+    useEffect.mockReset();
     useDispatch.mockReset();
-    useDispatch.mockReturnValue(vi.fn());
+    useDispatch.mockReturnValue(dispatch);
     useSelector.mockReset();
     useParams.mockReset();
     useParams.mockReturnValue({
@@ -189,6 +224,12 @@ describe("fund version page", () => {
     expect(component.find("Button").at(1).props().children).toEqual(
       "Apply position actions",
     );
+    expect(component.find("Button").at(2).props().children).toEqual(
+      "Reset positions to value",
+    );
+    expect(component.find("Button").at(2).props().sx).toEqual({
+      minHeight: { xs: 44, sm: 36 },
+    });
     expect(component.find("AllocationRow").at(0).props().editable).toEqual(
       true,
     );
@@ -241,6 +282,7 @@ describe("fund version page", () => {
       { isFilled: false },
       { isFilled: false },
       { isFilled: false },
+      { isFilled: false },
     ];
     let call = 0;
     useSelector.mockImplementation(() => {
@@ -273,5 +315,110 @@ describe("fund version page", () => {
       component.find("AllocationRow").at(0).props().allocation.modify_shares,
     ).toEqual(4);
     expect(component.find("Skeleton").length).toEqual(0);
+  });
+
+  it("orders positions by reverse fund shares", () => {
+    mockPage({
+      version: activeVersion,
+      fund: {
+        ...fundVersion,
+        allocations: [allocation, silverAllocation],
+      },
+    });
+    const component = shallow(<FundVersionPage />);
+    expect(
+      component.find("AllocationRow").at(0).props().allocation.ticker,
+    ).toEqual("SLV");
+    expect(
+      component.find("AllocationRow").at(1).props().allocation.ticker,
+    ).toEqual("GLDM");
+  });
+
+  it("asks for confirmation before resetting positions to value", () => {
+    mockPage({ version: activeVersion, fund: fundVersion });
+    const component = shallow(<FundVersionPage />);
+    component.find("Button").at(2).props().onClick();
+    expect(component.find("Button").at(2).props().children).toEqual(
+      "Confirm reset",
+    );
+    expect(component.find("Button").at(3).props().children).toEqual("Cancel");
+    expect(dispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "week.actions.allocateFromPositions/request",
+      }),
+    );
+    component.find("Button").at(3).props().onClick();
+    expect(component.find("Button").at(2).props().children).toEqual(
+      "Reset positions to value",
+    );
+    component.find("Button").at(2).props().onClick();
+    component.find("Button").at(2).props().onClick();
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.allocateFromPositions/request",
+      payload: { id: "fv-1" },
+    });
+  });
+
+  it("shows a failed reset and does not hide the confirm step", () => {
+    mockPage({
+      version: activeVersion,
+      fund: fundVersion,
+      allocatePositions: {
+        isFilled: true,
+        success: false,
+        errorData: { detail: "Cannot apply this action." },
+      },
+    });
+    const component = shallow(<FundVersionPage />);
+    const lines = component.find("Typography");
+    let error: unknown = null;
+    for (let index = 0; index < lines.length; index += 1) {
+      const props = lines.at(index).props();
+      if (props.color === "error") {
+        error = props.children;
+      }
+    }
+    expect(error).toEqual("Cannot apply this action.");
+  });
+
+  it("does not reload when remounting with a prior reset success", () => {
+    mockPage({
+      version: activeVersion,
+      fund: fundVersion,
+      allocatePositions: { isFilled: true, success: true },
+    });
+    shallow(<FundVersionPage />);
+    runEffects();
+    const retrieves = dispatch.mock.calls.filter(
+      ([action]) => action.type === "week.fundVersions.retrieve/request",
+    );
+    expect(retrieves.length).toEqual(1);
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.allocateFromPositions/clear",
+      payload: { id: "fv-1" },
+    });
+  });
+
+  it("reloads once after a reset on this mount", () => {
+    mockPage({ version: activeVersion, fund: fundVersion });
+    const component = shallow(<FundVersionPage />);
+    component.find("Button").at(2).props().onClick();
+    component.find("Button").at(2).props().onClick();
+    mockPage({
+      version: activeVersion,
+      fund: fundVersion,
+      allocatePositions: { isFilled: true, success: true },
+    });
+    useEffect.mockClear();
+    component.update(<FundVersionPage />);
+    runEffects();
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.fundVersions.retrieve/request",
+      payload: { id: "fv-1" },
+    });
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.allocateFromPositions/clear",
+      payload: { id: "fv-1" },
+    });
   });
 });

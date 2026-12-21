@@ -62,7 +62,7 @@ The API still allows fund-version updates on a closed version. Allocation confid
 - Apply buttons: allocate from positions, reset portfolio to value, apply portfolio share action, apply version actions.
 - Allocation inline: ticker, weekly/monthly/quarterly confidence, a range reading beside each cadence, rolled-up position confidence, position value and percent, allocation shares, budget, budget delta, budget delta shares, version action, modify shares.
 
-The UI keeps the facts and the active-version position edits. It does not keep that stacked-table layout. Fund portfolio-share edits stay on the portfolio version page. Allocate-from-positions and reset-portfolio-to-value stay later admin jobs unless a later page needs them.
+The UI keeps the facts and the active-version position edits. It does not keep that stacked-table layout. Fund portfolio-share edits stay on the portfolio version page. Reset positions to value is the allocate-from-positions job. Reset-portfolio-to-value stays a later admin job unless a later page needs it.
 
 ## Page layout
 
@@ -70,9 +70,9 @@ Use the existing dashboard language: Figure cards, dotted `TermLabel` hints, and
 
 The page has two jobs, chosen by whether the portfolio version is active:
 
-**Active: this fund's plan.** Lead with the fund name, the version label, and a link back to the portfolio version. Then Start, Market value, Budget, Budget gap, and rolled-up Confidence. The fund action sits beside the fund name as a bordered pill, including the HOLD individual pill when a position is still `BUY` or `SELL_REMOVE_SHARES`. Then each position. Each position shows the ticker, the planned action, start, market value, budget, held brokerage shares, and the three confidence integers with their range readings. The ticker name links to that ticker's dashboard page. Positions are ordered by the largest absolute budget gap. Apply fund shares and apply position actions sit under the fund figures. Apply uses the saved plan and does not place a brokerage order.
+**Active: this fund's plan.** Lead with the fund name, the version label, and a link back to the portfolio version. Then Start, Market value, Budget, Budget gap, and rolled-up Confidence. The fund action sits beside the fund name as a bordered pill, including the HOLD individual pill when a position is still `BUY` or `SELL_REMOVE_SHARES`. Then each position. Each position shows the ticker, the planned action, start, market value, budget, held brokerage shares, budget gap, signed `budget_delta_shares`, fund `shares`, rolled-up `position_confidence_percentage`, and the three confidence integers with their range readings. The ticker name links to that ticker's dashboard page. Positions are ordered by reverse fund `shares`, highest first, with ticker symbol as the tie-breaker. Apply fund shares, apply position actions, and Reset positions to value sit under the fund figures. Apply uses the saved plan and does not place a brokerage order. Reset positions to value asks for confirmation, then rewrites allocation `shares` from current position values.
 
-**Closed: what this fund version did.** The same figures use frozen end values. Position actions are read-only pills. No apply.
+**Closed: what this fund version did.** The same figures use frozen end values. Each position still shows fund `shares` and rolled-up `position_confidence_percentage`. Live budget gap and `budget_delta_shares` stay off a closed version. Position actions are read-only pills. No apply and no reset.
 
 Shared chrome: crumbs back to Portfolios and to the portfolio version. The fund name also links to that fund's dashboard page. The portfolio version page keeps the fund-name dashboard link and adds a Positions link to this page.
 
@@ -86,11 +86,72 @@ Shared chrome: crumbs back to Portfolios and to the portfolio version. The fund 
 
 - Position edits use `PATCH /api/v1/fund_version_allocations/{id}/` with `version_action` and `modify_shares`. That save leaves the confidence integers unchanged. The page writes the patch response onto that position at once.
 - Apply uses `POST /api/v1/fund_versions/{id}/apply_portfolio_share_action/` and `POST /api/v1/fund_versions/{id}/apply_version_actions/`.
+- Reset positions to value uses `POST /api/v1/fund_versions/{id}/allocate_from_positions/`.
 - The page does not list `GET /api/v1/fund_versions/?portfolio_version=`. That list is slow, and retrieve already returns the one fund.
 
 Closed allocation `position_value` stays live after the version closes. Closed market value comes from the nested portfolio-version allocation `end_value`.
 
-Allocation confidence integers are 0 to 100. Do not pass them through `percent()`. Rolled-up fund `confidence_percentage` is a fraction, and `percent()` is the right formatter for that figure.
+Allocation confidence integers are 0 to 100. Do not pass them through `percent()`. Rolled-up fund `confidence_percentage` and allocation `position_confidence_percentage` are fractions, and `percent()` is the right formatter for those figures. `budget_delta_shares` is a signed brokerage-share count with two decimal places.
+
+## Purpose and assumptions
+
+These are the claims this page relies on for the extra position figures, the sort, and the reset button. Challenge them here if the product meaning changes.
+
+### `budget_delta_shares`
+
+Purpose: show how many brokerage shares need to be bought or sold to bridge that position's budget gap, next to the dollar gap.
+
+Assumptions:
+
+- The API field is `budget_delta_shares` on `FundVersionAllocation`. It is `budget_delta / current_price`, quantized to two decimal places.
+- A positive number is a buy. A negative number is a sell. That matches Budget gap: budget minus live market value.
+- These are brokerage shares, not fund allocation units and not `modify_shares`.
+- The figure is live. It belongs on an active version with Budget gap. A closed version hides both.
+- Display is signed and rounded to two decimals, such as `+1.77` or `-2.50`. A missing value is an em dash.
+
+### `position_confidence_percentage`
+
+Purpose: show the rolled-up weekly, monthly, and quarterly confidence for that one position, the same kind of figure as fund `confidence_percentage`.
+
+Assumptions:
+
+- The API field is `position_confidence_percentage`. It is a fraction: confidence shares divided by max confidence shares.
+- `percent()` is the formatter. The three cadence integers stay 0 to 100 and do not go through `percent()`.
+- This page shows the rolled-up value and does not edit it. Cadence edits stay on the confidence page.
+- A missing value is an em dash. The figure stays visible on a closed version.
+
+### Fund `shares`
+
+Purpose: show the allocation's fund shares for that position, the units this page and apply rewrite.
+
+Assumptions:
+
+- The API field is `shares` on the allocation. It is already on the UI `Allocation` type.
+- Fund `shares` are allocation units. `position_shares` and `budget_delta_shares` are brokerage shares. The Budget card still shows held brokerage shares as its subtitle.
+- The count is an integer. It stays visible on a closed version as the shares left on that plan.
+
+### Reverse fund-shares sort
+
+Purpose: list the largest positions first, matching `GET /api/v1/fund_version_allocations/?version=` and the admin inline, which already order by `-shares`.
+
+Assumptions:
+
+- Sort key is allocation `shares`, descending.
+- Equal share counts break the tie by ticker symbol, ascending, so the order stays stable when prices move.
+- Budget gap is still shown. It is no longer the sort key, because a live gap jumps as prices change and hid the working mix.
+
+### Reset positions to value
+
+Purpose: give an active fund version the admin allocate-from-positions job, so the plan can start from the current mix.
+
+Assumptions:
+
+- The button calls `POST /api/v1/fund_versions/{id}/allocate_from_positions/`. That action rewrites each allocation's `shares` from current position values. It does not place a brokerage order.
+- The button is on an active fund version only. A closed version is history and does not offer it.
+- The first click asks for confirmation. Confirm sends the request. Cancel leaves shares unchanged.
+- A failed request shows the API error and does not pretend the reset succeeded.
+- After a reset started on this page succeeds, the fund version reloads. A leftover success from an earlier visit is cleared and does not reload again. The same `appliedHere` ref used by the apply buttons owns that distinction.
+- Reset-portfolio-to-value is a different job. It rewrites fund `portfolio_shares` and stays off this page.
 
 ## Route and entry
 
@@ -103,7 +164,7 @@ Allocation confidence integers are 0 to 100. Do not pass them through `percent()
 - Editing weekly, monthly, and quarterly confidence. That page is `docs/confidence-update.md`.
 - Candlestick charts and the confidence trend. Those live on the confidence page.
 - Shopping list.
-- Allocate from positions, and reset portfolio to value.
+- Reset portfolio to value.
 
 ## Purpose and assumptions for refresh and loading
 
@@ -133,4 +194,4 @@ Assumptions:
 5. Active fund version plan view.
 6. Active position edits and apply.
 7. Entry from the portfolio version page.
-8. Later: confidence editing, shopping list, and the leftover admin apply jobs.
+8. Later: confidence editing, shopping list, and reset portfolio to value.

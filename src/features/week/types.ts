@@ -261,5 +261,6 @@ export type WeekState = {
     updateFundVersion: IndirectEndpoint<FundVersion>;
     applyShareAction: IndirectEndpoint<FundVersion>;
     applyVersionActions: IndirectEndpoint<FundVersion>;
+    allocateFromPositions: IndirectEndpoint<FundVersion>;
   };
 };
