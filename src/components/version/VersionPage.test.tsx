@@ -316,6 +316,60 @@ describe("portfolio version page", () => {
       "Active 2026-12-08",
     );
   });
+
+  it("keeps fund confidence and the HOLD pill while the fund list refetches", () => {
+    const listedFund = {
+      id: "fv-1",
+      fund: "f1",
+      fund_name: "Income",
+      portfolio_version: "v-now",
+      active: true,
+      portfolio_shares: 1000,
+      version_action: "HOLD",
+      modify_shares: 0,
+      position_value: "80",
+      start_value: "70",
+      end_value: null,
+      budget: "90",
+      budget_delta: "10",
+      suggested_portfolio_shares: 1100,
+      suggested_portfolio_change: 100,
+      suggested_portfolio_change_value: "-4",
+      confidence_percentage: "0.62",
+      allocations: [{ version_action: "BUY", modify_shares: 3 }],
+    };
+    const values = [
+      filled([portfolio]),
+      retrieved(activeVersion),
+      filled([closedVersion, activeVersion]),
+      filled([listedFund]),
+    ];
+    let call = 0;
+    useSelector.mockImplementation(() => {
+      const value = values[call % values.length];
+      call += 1;
+      return value;
+    });
+    const component = shallow(<VersionPage />);
+    expect(
+      component.find("FundVersionRow").at(0).props().fund.confidence_percentage,
+    ).toEqual("0.62");
+    expect(
+      component.find("FundVersionRow").at(0).props().fund.allocationActions[0]
+        .version_action,
+    ).toEqual("BUY");
+
+    values[3] = { isFilled: false };
+    call = 0;
+    component.update(<VersionPage />);
+    expect(
+      component.find("FundVersionRow").at(0).props().fund.confidence_percentage,
+    ).toEqual("0.62");
+    expect(
+      component.find("FundVersionRow").at(0).props().fund.allocationActions[0]
+        .version_action,
+    ).toEqual("BUY");
+  });
 });
 
 describe("portfolio versions redirect", () => {

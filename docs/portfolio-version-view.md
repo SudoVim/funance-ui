@@ -155,6 +155,13 @@ Whether a later backend change should refuse writes to a closed version is still
 
 - The versions list and the fund-versions list both request page 1 only. Page size is 100. Previous and Next, and the HOLD pill, use that first page.
 - The versions list now starts after the version retrieve succeeds. It is still the slow list, so Next on a closed version can stay disabled until that list returns. Saving a fund row refreshes the version retrieve and the fund-versions list. It does not fetch the versions list again.
+- Putting `confidence_percentage` and allocation `version_action` on the nested portfolio-version payload would drop the second request. The page works without that change.
+- Computing the new figures on every row of `GET /api/v1/portfolio_versions/` is already slow. The version page only needs them on retrieve. Leaving them off the list would keep Previous and Next from waiting on that list.
+- `GET /api/v1/fund_versions/?portfolio_version=` is also slow, so confidence and the HOLD individual pill appear after the figure cards.
+- Fund version page: `docs/fund-version-view.md`.
+- Shopping list and fund adjustments.
+- Optional API refusal of fund-version writes on a closed version.
+- Confidence editing: `docs/confidence-update.md`.
 
 ## Purpose and assumptions for refresh and loading
 
@@ -164,16 +171,11 @@ Assumptions:
 
 - `PATCH /api/v1/fund_versions/{id}/` returns the saved fund version. The page writes that payload onto the matching fund row at once.
 - Retrieve still goes empty of `isFilled` while a refresh is in flight. The page keeps the last successful retrieve for this version id and continues to render it.
+- Refetching `GET /api/v1/fund_versions/?portfolio_version=` sets that list page to loading. The page keeps the last filled fund-versions list for this version id, so confidence and the HOLD pill stay on the fund rows until the list returns.
+- Saved fund overlays clear when that background refresh lands, and whenever the version id changes.
 - The versions list used by Previous and Next loads after this version is ready. Readiness is a boolean for the current version, not the retrieve endpoint object, so a save does not start that slow list again.
 - While the first retrieve has not succeeded, the page shows MUI `Skeleton` cards that follow the title, Previous and Next, figure rows, and fund rows. Those cards wrap on a phone the same way the real figures do.
 - Position figures, fund sort order, and reset-to-value stay as they are.
-- Putting `confidence_percentage` and allocation `version_action` on the nested portfolio-version payload would drop the second request. The page works without that change.
-- Computing the new figures on every row of `GET /api/v1/portfolio_versions/` is already slow. The version page only needs them on retrieve. Leaving them off the list would keep Previous and Next from waiting on that list.
-- `GET /api/v1/fund_versions/?portfolio_version=` is also slow, so confidence and the HOLD individual pill appear after the figure cards.
-- Fund version page: `docs/fund-version-view.md`.
-- Shopping list and fund adjustments.
-- Optional API refusal of fund-version writes on a closed version.
-- Confidence editing: `docs/confidence-update.md`.
 
 ## Ordered steps
 

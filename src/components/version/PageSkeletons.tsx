@@ -102,6 +102,7 @@ export function VersionPageSkeleton() {
     <ScopeLayout>
       <Box
         data-page-skeleton="version"
+        role="status"
         aria-busy="true"
         aria-label="Loading version"
         sx={{ display: "flex", flexDirection: "column", rowGap: 1.5 }}
@@ -141,6 +142,7 @@ export function FundVersionPageSkeleton() {
     <ScopeLayout>
       <Box
         data-page-skeleton="fund-version"
+        role="status"
         aria-busy="true"
         aria-label="Loading fund version"
         sx={{ display: "flex", flexDirection: "column", rowGap: 1.5 }}
@@ -184,6 +186,7 @@ export function ConfidencePageSkeleton() {
     <ScopeLayout>
       <Box
         data-page-skeleton="confidence"
+        role="status"
         aria-busy="true"
         aria-label="Loading confidence"
         sx={{ display: "flex", flexDirection: "column", rowGap: 1.5 }}

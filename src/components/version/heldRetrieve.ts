@@ -20,3 +20,26 @@ export function useHeldRetrieve<T extends { id: string }>(
   }
   return live ?? (held && held.id === id ? held : null);
 }
+
+type PageLike<T> = {
+  isFilled: boolean;
+  success?: boolean;
+  data?: { results: T[] };
+};
+
+export function useHeldPage<T>(page: PageLike<T>, key: string): PageLike<T> {
+  const live = page.isFilled && page.success && page.data ? page : null;
+  const [held, setHeld] = useState<{ key: string; page: PageLike<T> } | null>(
+    live ? { key, page: live } : null,
+  );
+  if (live && (held?.page !== live || held.key !== key)) {
+    setHeld({ key, page: live });
+  }
+  if (live) {
+    return live;
+  }
+  if (held && held.key === key) {
+    return held.page;
+  }
+  return page;
+}

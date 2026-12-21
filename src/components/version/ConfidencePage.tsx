@@ -28,7 +28,7 @@ import { pageResults } from "components/week/format";
 import { CandleChart } from "./CandleChart";
 import { ConfidencePageSkeleton } from "./PageSkeletons";
 import { ConfidenceTrendChart } from "./ConfidenceTrendChart";
-import { useHeldRetrieve } from "./heldRetrieve";
+import { useHeldPage, useHeldRetrieve } from "./heldRetrieve";
 import { overlayFundAllocation } from "./savedRows";
 import {
   CANDLE_CHART_LIMIT,
@@ -103,6 +103,10 @@ export const ConfidencePage: React.FC = () => {
       fund: fund?.fund,
       ticker: symbol,
     }),
+  );
+  const heldHistoryPage = useHeldPage(
+    historyPage,
+    `${fund?.fund ?? ""}:${symbol}`,
   );
   const weekly = useSelector(
     selectors.week.tickerCandles(symbol, "weekly", CANDLE_CHART_LIMIT),
@@ -209,7 +213,7 @@ export const ConfidencePage: React.FC = () => {
 
   const portfolios = pageResults<Portfolio>(portfoliosPage);
   const portfolio = portfolios.find((item) => item.id === portfolioId);
-  const history = pageResults<AllocationHistory>(historyPage);
+  const history = pageResults<AllocationHistory>(heldHistoryPage);
   const candles = {
     weekly: candleData(weekly),
     monthly: candleData(monthly),
@@ -469,9 +473,9 @@ export const ConfidencePage: React.FC = () => {
       <Typography variant="body2" color="text.secondary">
         {terms.confidenceTrend.hint}
       </Typography>
-      {!historyPage.isFilled ? (
+      {!heldHistoryPage.isFilled ? (
         <Typography variant="body2">Loading confidence history…</Typography>
-      ) : !historyPage.success ? (
+      ) : !heldHistoryPage.success ? (
         <Typography variant="body2">
           Confidence history is unavailable.
         </Typography>

@@ -9,9 +9,9 @@ import {
 
 describe("page skeletons", () => {
   it("renders version, fund version, and confidence skeleton cards", () => {
-    expect(
-      shallow(<VersionPageSkeleton />).find("Skeleton").length,
-    ).toBeGreaterThan(0);
+    const version = shallow(<VersionPageSkeleton />);
+    expect(version.find("Skeleton").length).toBeGreaterThan(0);
+    expect(version.find("Box").at(0).props().role).toEqual("status");
     expect(
       shallow(<FundVersionPageSkeleton />).find("Skeleton").length,
     ).toBeGreaterThan(0);

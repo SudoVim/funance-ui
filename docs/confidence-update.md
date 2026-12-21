@@ -148,7 +148,7 @@ Assumptions:
 - `PATCH /api/v1/fund_version_allocations/{id}/` returns the saved allocation. The page writes those confidence integers onto the current allocation at once.
 - Retrieve sets `isFilled` to false while a refresh is in flight. The page keeps the last successful version and fund version for the current ids and continues to render them.
 - Candle requests stay keyed by ticker symbol and whether the version is active. A save does not refetch the three cadence charts when those stay the same.
-- History list refetch keeps the previous filled history on screen, matching the paginated list lifecycle.
+- Refetching allocation history sets that list page to loading. The page keeps the last filled history for this fund and ticker, so the trend chart stays on screen until the list returns.
 
 ## Current tools
 

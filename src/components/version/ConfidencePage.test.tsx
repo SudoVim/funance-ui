@@ -271,4 +271,31 @@ describe("confidence page", () => {
     expect(component.text()).not.toContain("Loading confidence");
     expect(component.find("CandleChart").length).toEqual(0);
   });
+
+  it("keeps the trend chart on screen while history refetches", () => {
+    const values = [
+      filled([portfolio]),
+      retrieved(activeVersion),
+      retrieved(fundVersion),
+      filled(history),
+      retrieved(candles),
+      retrieved({ ...candles, period: "monthly" }),
+      retrieved({ ...candles, period: "quarterly" }),
+      { isFilled: false },
+    ];
+    let call = 0;
+    useSelector.mockImplementation(() => {
+      const value = values[call % values.length];
+      call += 1;
+      return value;
+    });
+    const component = shallow(<ConfidencePage />);
+    expect(component.find("ConfidenceTrendChart").length).toEqual(1);
+
+    values[3] = { isFilled: false };
+    call = 0;
+    component.update(<ConfidencePage />);
+    expect(component.find("ConfidenceTrendChart").length).toEqual(1);
+    expect(component.text()).not.toContain("Loading confidence history");
+  });
 });

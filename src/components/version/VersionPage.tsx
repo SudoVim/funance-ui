@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link as RouterLink, useParams } from "react-router";
 import { Box, Button, Typography } from "@mui/material";
@@ -15,7 +15,7 @@ import {
 } from "components/dashboard/scope";
 import { money, pageResults } from "components/week/format";
 import { FundVersionRow } from "./FundVersionRow";
-import { useHeldRetrieve } from "./heldRetrieve";
+import { useHeldPage, useHeldRetrieve } from "./heldRetrieve";
 import { VersionPageSkeleton } from "./PageSkeletons";
 import { VersionSummary } from "./VersionSummary";
 import { portfolioVersionPath } from "./paths";
@@ -64,6 +64,7 @@ export const VersionPage: React.FC = () => {
     }),
   );
 
+  const refreshAfterSave = useRef(false);
   const [savedFunds, setSavedFunds] = useState<Record<string, FundVersion>>({});
 
   const reload = useCallback(() => {
@@ -79,6 +80,7 @@ export const VersionPage: React.FC = () => {
   const onFundSaved = useCallback(
     (saved: FundVersion) => {
       setSavedFunds((current) => ({ ...current, [saved.id]: saved }));
+      refreshAfterSave.current = true;
       reload();
     },
     [reload],
@@ -89,8 +91,30 @@ export const VersionPage: React.FC = () => {
     reload();
   }, [dispatch, portfolioId, reload]);
 
+  const liveVersion =
+    versionEndpoint.isFilled && versionEndpoint.success
+      ? versionEndpoint.data
+      : null;
+  const liveFundVersions =
+    fundVersionsPage.isFilled && fundVersionsPage.success
+      ? fundVersionsPage
+      : null;
   const version = useHeldRetrieve(versionEndpoint, versionId);
+  const heldFundVersionsPage = useHeldPage(fundVersionsPage, versionId);
   const versionReady = version != null && version.portfolio === portfolioId;
+
+  useEffect(() => {
+    setSavedFunds({});
+    refreshAfterSave.current = false;
+  }, [versionId]);
+
+  useEffect(() => {
+    if (!refreshAfterSave.current || !liveVersion || !liveFundVersions) {
+      return;
+    }
+    refreshAfterSave.current = false;
+    setSavedFunds({});
+  }, [liveFundVersions, liveVersion]);
 
   useEffect(() => {
     if (!versionReady) {
@@ -110,7 +134,7 @@ export const VersionPage: React.FC = () => {
     (item) => item.portfolio === portfolioId,
   );
   const listedFunds = overlayFundVersions(
-    pageResults<FundVersion>(fundVersionsPage).filter(
+    pageResults<FundVersion>(heldFundVersionsPage).filter(
       (fund) => fund.portfolio_version === versionId,
     ),
     savedFunds,
