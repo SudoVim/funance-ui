@@ -149,14 +149,16 @@ export type ShoppingListCheckRequest = EndpointRequest & {
   ticker: string;
   side: ShoppingListSide;
   checked: boolean;
+  sequence: number;
 };
 
 export function shoppingListCheckKey({
   id,
   ticker,
   side,
-}: Pick<ShoppingListCheckRequest, "id" | "ticker" | "side">) {
-  return `${id}:${ticker}:${side}`;
+  sequence,
+}: Pick<ShoppingListCheckRequest, "id" | "ticker" | "side" | "sequence">) {
+  return `${id}:${ticker}:${side}:${sequence}`;
 }
 
 export const endpoints = {

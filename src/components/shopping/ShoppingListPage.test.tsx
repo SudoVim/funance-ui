@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
-import { describe, beforeEach, it, expect, vi } from "vitest";
+import { describe, beforeEach, afterEach, it, expect, vi } from "vitest";
+import { THRESHOLD_DEBOUNCE_MS } from "./shoppingListView";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router";
 import { shallow } from "test/shallow";
@@ -143,6 +144,10 @@ describe("shopping list page", () => {
     mockPage();
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("renders sells before buys with progress, totals, and a close-out badge", () => {
     const component = shallow(<ShoppingListPage />);
     expect(component.find("ScopeTitle").at(0).props().children).toEqual(
@@ -195,8 +200,22 @@ describe("shopping list page", () => {
         ticker: "AAPL",
         side: "SELL",
         checked: true,
+        sequence: 1,
       },
     });
+    expect(component.find("ShoppingListRow").at(0).props().disabled).toEqual(
+      true,
+    );
+  });
+
+  it("ignores a second toggle on the same row while the save is in flight", () => {
+    const component = shallow(<ShoppingListPage />);
+    component.find("ShoppingListRow").at(0).props().onToggle(true);
+    component.find("ShoppingListRow").at(0).props().onToggle(false);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(
+      component.find("ShoppingListRow").at(0).props().item.checked,
+    ).toEqual(true);
   });
 
   it("unchecks a row immediately", () => {
@@ -213,6 +232,7 @@ describe("shopping list page", () => {
         ticker: "MSFT",
         side: "BUY",
         checked: false,
+        sequence: 1,
       },
     });
   });
@@ -222,7 +242,7 @@ describe("shopping list page", () => {
     component.find("ShoppingListRow").at(0).props().onToggle(true);
     mockPage({
       checks: {
-        "p1:AAPL:SELL": {
+        "p1:AAPL:SELL:1": {
           isEmpty: false,
           isLoading: false,
           isFilled: true,
@@ -241,7 +261,76 @@ describe("shopping list page", () => {
     ).toEqual(false);
   });
 
-  it("refetches when the minimum threshold changes", () => {
+  it("clears the save error after a later check succeeds", () => {
+    const component = shallow(<ShoppingListPage />);
+    component.find("ShoppingListRow").at(0).props().onToggle(true);
+    mockPage({
+      checks: {
+        "p1:AAPL:SELL:1": {
+          isEmpty: false,
+          isLoading: false,
+          isFilled: true,
+          success: false,
+          errorData: { detail: "Could not save the check." },
+        },
+      },
+    });
+    component.update(<ShoppingListPage />);
+    expect(component.find("EndpointAlert").length).toEqual(1);
+    component.find("ShoppingListRow").at(0).props().onToggle(true);
+    mockPage({
+      checks: {
+        "p1:AAPL:SELL:1": {
+          isEmpty: false,
+          isLoading: false,
+          isFilled: true,
+          success: false,
+          errorData: { detail: "Could not save the check." },
+        },
+        "p1:AAPL:SELL:2": {
+          isEmpty: false,
+          isLoading: false,
+          isFilled: true,
+          success: true,
+          data: {
+            portfolio_version: "v-now",
+            ticker: "AAPL",
+            side: "SELL",
+            checked: true,
+          },
+        },
+      },
+    });
+    component.update(<ShoppingListPage />);
+    expect(component.find("EndpointAlert").length).toEqual(0);
+    expect(
+      component.find("ShoppingListRow").at(0).props().item.checked,
+    ).toEqual(true);
+  });
+
+  it("shows helper text for an invalid threshold and does not refetch", () => {
+    vi.useFakeTimers();
+    const component = shallow(<ShoppingListPage />);
+    component
+      .find("TextField")
+      .props()
+      .onChange({
+        target: { value: "" },
+      });
+    expect(component.find("TextField").props().error).toEqual(true);
+    expect(component.find("TextField").props().helperText).toEqual(
+      "Enter a minimum dollar amount.",
+    );
+    runEffects();
+    vi.advanceTimersByTime(THRESHOLD_DEBOUNCE_MS);
+    expect(dispatch).not.toHaveBeenCalledWith({
+      type: "week.shoppingList/request",
+      payload: { id: "p1", threshold: "" },
+    });
+  });
+
+  it("debounces a valid threshold change before refetching", () => {
+    vi.useFakeTimers();
     const component = shallow(<ShoppingListPage />);
     component
       .find("TextField")
@@ -251,10 +340,35 @@ describe("shopping list page", () => {
       });
     expect(component.find("TextField").props().value).toEqual("500");
     runEffects();
+    expect(dispatch).not.toHaveBeenCalledWith({
+      type: "week.shoppingList/request",
+      payload: { id: "p1", threshold: "500" },
+    });
+    vi.advanceTimersByTime(THRESHOLD_DEBOUNCE_MS);
+    runEffects();
     expect(dispatch).toHaveBeenCalledWith({
       type: "week.shoppingList/request",
       payload: { id: "p1", threshold: "500" },
     });
+  });
+
+  it("keeps the last list and shows an error when a refetch fails", () => {
+    const component = shallow(<ShoppingListPage />);
+    mockPage({
+      list: {
+        isFilled: true,
+        success: false,
+        errorData: { detail: "Could not refresh the shopping list." },
+      },
+    });
+    component.update(<ShoppingListPage />);
+    expect(component.find("ShoppingListRow").length).toEqual(2);
+    const alerts = component.find("Alert");
+    const messages: string[] = [];
+    for (let index = 0; index < alerts.length; index += 1) {
+      messages.push(String(alerts.at(index).props().children));
+    }
+    expect(messages).toContain("Could not refresh the shopping list.");
   });
 
   it("loads the default threshold on open", () => {

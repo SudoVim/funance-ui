@@ -67,11 +67,13 @@ export const selectors = {
     }),
   shoppingListChecks: (state: WeekRoot) => state.week.shoppingListCheck,
   shoppingListCheck:
-    (id: string, ticker: string, side: "BUY" | "SELL") => (state: WeekRoot) =>
+    (id: string, ticker: string, side: "BUY" | "SELL", sequence: number) =>
+    (state: WeekRoot) =>
       endpoints.shoppingListCheck.getEndpoint(state.week.shoppingListCheck, {
         id,
         ticker,
         side,
+        sequence,
       }),
   parsePositions: (id: string) => (state: WeekRoot) =>
     endpoints.actions.parsePositions.getEndpoint(

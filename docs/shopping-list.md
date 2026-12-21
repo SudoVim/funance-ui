@@ -21,11 +21,14 @@ Assumptions:
 - The list is netted per ticker across the active funds. One ticker is one sell row or one buy row, not one row per fund. When more than one fund contributes, the row names those funds.
 - Sells come first. The page lists the Sells section before Buys, even if the API returns the items in another order. Michael raises cash before he spends it.
 - Share counts are whole shares, rounded toward zero. The page shows the integer `shares` from the API. It does not invent a fractional order.
-- The default minimum threshold is `$200`. A trade whose estimated amount is below that threshold stays off the list. The threshold is editable. Changing it refetches `GET /api/v1/portfolios/{id}/shopping_list/?threshold=`.
-- Close-out is the exception to that threshold. An active allocation whose budget is 0 still appears as a sell of the held shares, even when the estimated amount is under `$200`. Those rows show a Close out badge.
+- The default minimum threshold is `$200`. A trade whose budget gap is below that threshold stays off the list. The gap is the absolute value of `budget_delta`, not the rounded estimated amount. The threshold is editable. Changing it refetches `GET /api/v1/portfolios/{id}/shopping_list/?threshold=` after a short pause, so typing `250` does not fire a request for `2`, then `25`, then `250`. An empty, negative, or non-numeric threshold stays on the last valid list and shows a field error.
+- Close-out is the exception to that threshold. An active allocation whose budget is 0 still appears as a sell of the held shares, even when the budget gap is under `$200`. Those rows show a Close out badge.
 - Share counts and dollar amounts are clamped so they stay non-negative. The page displays the API figures and does not show a negative share quantity.
 - Checks are stored on the server. A check is keyed by the active portfolio version, the ticker, and the side. `PUT /api/v1/portfolios/{id}/shopping_list/checks/` writes `{portfolio_version, ticker, side, checked}`. A later visit to the same active version still shows those checks.
 - Checking a row updates the page immediately. If the save fails, the checkbox returns to the last saved value and the page shows the error.
+- A row's checkbox stays disabled while that row's save is in flight. Each save also carries a sequence number, and only the latest in-flight save for that ticker and side can settle the row. Two overlapping PUTs for the same row can finish out of order, and an older response would otherwise undo the later check. Leaving the page drops local check overrides so a later visit starts from the server.
+- The save error stays until a later save succeeds, the user dismisses it, or the page is left. An older failed save does not keep showing after a later save succeeds.
+- If a threshold refetch fails, the page keeps the last successful list and shows that refresh error.
 - Checked rows stay on the list, struck through and dimmed, so a finished trade can be unchecked.
 - A ticker with no current price is omitted from the trades and listed in `skipped_no_price`. The page shows a notice naming those tickers.
 - No active version means there is no working plan to shop. The page says so and does not offer checks.
@@ -44,7 +47,7 @@ Each item carries the ticker, side, whole shares, estimated amount, current pric
 
 Use the existing dashboard language: Figure cards, crumbs, and a phone tap target of about 44px.
 
-Lead with progress, such as `3 of 7 done`, then Total sells, Total buys, and Net cash delta. The minimum threshold sits beside that progress. Then the skipped-price notice when there is one. Then Sells, with a count and subtotal, then Buys.
+Lead with progress, such as `3 of 7 done`, then Total sells, Total buys, and Net cash delta. The minimum threshold sits beside that progress and compares against the absolute budget gap. Then the skipped-price notice when there is one. Then Sells, with a count and subtotal, then Buys.
 
 Desktop rows stay on one line: checkbox, ticker and badges, share action, estimated amount, and the price, held, budget, and fund context. A phone stacks that same row as a card. The page does not use a horizontal scroll.
 

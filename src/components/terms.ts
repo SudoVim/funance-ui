@@ -278,7 +278,7 @@ export const terms = {
   },
   shoppingThreshold: {
     label: "Minimum threshold",
-    hint: "Hide trades whose estimated amount is below this dollar amount. Close-out sells of an active allocation at a zero budget still appear.",
+    hint: "Hide trades whose budget gap is below this dollar amount. The gap is the absolute budget delta. Close-out sells of an active allocation at a zero budget still appear.",
   },
   shares: {
     label: "Shares",

@@ -8,6 +8,7 @@ import {
   shareActionLabel,
   skippedTickerNotice,
   splitShoppingItems,
+  thresholdInputError,
 } from "./shoppingListView";
 
 const sell: ShoppingListItem = {
@@ -50,6 +51,12 @@ describe("shopping list view", () => {
     expect(parseThreshold("$200")).toEqual("200");
     expect(parseThreshold("50.5")).toEqual("50.5");
     expect(parseThreshold("-1")).toBeNull();
+    expect(thresholdInputError("")).toEqual("Enter a minimum dollar amount.");
+    expect(thresholdInputError("-5")).toEqual("Threshold cannot be negative.");
+    expect(thresholdInputError("abc")).toEqual(
+      "Enter a dollar amount, such as 200.",
+    );
+    expect(thresholdInputError("200")).toBeNull();
     expect(overlayChecks([sell], { "AAPL:SELL": true })[0].checked).toEqual(
       true,
     );
@@ -58,9 +65,9 @@ describe("shopping list view", () => {
   it("reverts an in-flight check when the save fails", () => {
     const settled = settleCheckOverrides({
       overrides: { "AAPL:SELL": true },
-      inFlight: { "AAPL:SELL": true },
+      inFlight: { "AAPL:SELL": 1 },
       checks: {
-        "p1:AAPL:SELL": {
+        "p1:AAPL:SELL:1": {
           isEmpty: false,
           isLoading: false,
           isFilled: true,
@@ -73,6 +80,31 @@ describe("shopping list view", () => {
     expect(settled.overrides).toEqual({});
     expect(settled.inFlight).toEqual({});
     expect(settled.failed?.success).toEqual(false);
+  });
+
+  it("ignores a stale save for an earlier sequence", () => {
+    const settled = settleCheckOverrides({
+      overrides: { "AAPL:SELL": false },
+      inFlight: { "AAPL:SELL": 2 },
+      checks: {
+        "p1:AAPL:SELL:1": {
+          isEmpty: false,
+          isLoading: false,
+          isFilled: true,
+          success: true,
+          data: {
+            portfolio_version: "v-now",
+            ticker: "AAPL",
+            side: "SELL",
+            checked: true,
+          },
+        },
+      },
+      portfolioId: "p1",
+    });
+    expect(settled.inFlight).toEqual({ "AAPL:SELL": 2 });
+    expect(settled.overrides).toEqual({ "AAPL:SELL": false });
+    expect(settled.succeeded).toEqual(false);
   });
 
   it("names skipped tickers", () => {

@@ -7,9 +7,10 @@ import {
 } from "features/week/types";
 
 export const DEFAULT_THRESHOLD = "200";
+export const THRESHOLD_DEBOUNCE_MS = 300;
 
 export type CheckOverrides = Record<string, boolean>;
-export type CheckInFlight = Record<string, boolean>;
+export type CheckInFlight = Record<string, number>;
 
 export function shoppingItemKey(
   item: Pick<ShoppingListItem, "ticker" | "side">,
@@ -27,6 +28,20 @@ export function parseThreshold(value: string): string | null {
     return null;
   }
   return trimmed;
+}
+
+export function thresholdInputError(value: string): string | null {
+  const trimmed = value.trim().replace(/^\$/, "");
+  if (trimmed === "") {
+    return "Enter a minimum dollar amount.";
+  }
+  if (trimmed.startsWith("-") || Number(trimmed) < 0) {
+    return "Threshold cannot be negative.";
+  }
+  if (parseThreshold(value) == null) {
+    return "Enter a dollar amount, such as 200.";
+  }
+  return null;
 }
 
 export function shareActionLabel(side: ShoppingListSide, shares: number) {
@@ -111,14 +126,16 @@ export function settleCheckOverrides({
   overrides: CheckOverrides;
   inFlight: CheckInFlight;
   failed: CheckEndpoint | null;
+  succeeded: boolean;
 } {
   let nextOverrides = overrides;
   let nextInFlight = inFlight;
   let failed: CheckEndpoint | null = null;
+  let succeeded = false;
   let changed = false;
 
-  for (const key of Object.keys(inFlight)) {
-    const endpoint = checks[`${portfolioId}:${key}`];
+  for (const [key, sequence] of Object.entries(inFlight)) {
+    const endpoint = checks[`${portfolioId}:${key}:${sequence}`];
     if (!endpoint?.isFilled) {
       continue;
     }
@@ -131,19 +148,15 @@ export function settleCheckOverrides({
     if (!endpoint.success) {
       delete nextOverrides[key];
       failed = endpoint;
+    } else {
+      succeeded = true;
     }
   }
 
-  return { overrides: nextOverrides, inFlight: nextInFlight, failed };
-}
-
-export function latestFailedCheck(
-  checks: IndirectEndpoint<ShoppingListCheck>,
-): CheckEndpoint | null {
-  for (const endpoint of Object.values(checks)) {
-    if (endpoint.isFilled && !endpoint.success) {
-      return endpoint;
-    }
-  }
-  return null;
+  return {
+    overrides: nextOverrides,
+    inFlight: nextInFlight,
+    failed,
+    succeeded,
+  };
 }

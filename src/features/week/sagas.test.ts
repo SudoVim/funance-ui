@@ -602,6 +602,7 @@ describe("week sagas", () => {
       ticker: "AAPL",
       side: "SELL" as const,
       checked: true,
+      sequence: 1,
     };
     testSaga(updateShoppingListCheck, { payload: request })
       .next()

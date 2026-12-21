@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router";
 import {
@@ -9,7 +9,14 @@ import {
   Typography,
 } from "@mui/material";
 import { actions, selectors } from "features";
-import { Portfolio, ShoppingList, ShoppingListItem } from "features/week/types";
+import { getError } from "features/api/request";
+import { Endpoint } from "features/api/endpoint";
+import {
+  Portfolio,
+  ShoppingList,
+  ShoppingListCheck,
+  ShoppingListItem,
+} from "features/week/types";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
 import {
@@ -28,7 +35,7 @@ import {
   CheckInFlight,
   CheckOverrides,
   DEFAULT_THRESHOLD,
-  latestFailedCheck,
+  THRESHOLD_DEBOUNCE_MS,
   overlayChecks,
   parseThreshold,
   progressLabel,
@@ -37,6 +44,7 @@ import {
   shoppingItemKey,
   skippedTickerNotice,
   splitShoppingItems,
+  thresholdInputError,
 } from "./shoppingListView";
 
 const PAGE = { page: 1 };
@@ -75,6 +83,7 @@ function shoppingSection(
   title: string,
   items: ShoppingListItem[],
   disabled: boolean,
+  inFlight: CheckInFlight,
   onToggle: (item: ShoppingListItem, checked: boolean) => void,
 ) {
   if (items.length === 0) {
@@ -99,14 +108,17 @@ function shoppingSection(
           {money(sectionSubtotal(items))}
         </Typography>
       </Box>
-      {items.map((item) => (
-        <ShoppingListRow
-          key={shoppingItemKey(item)}
-          item={item}
-          disabled={disabled}
-          onToggle={(checked) => onToggle(item, checked)}
-        />
-      ))}
+      {items.map((item) => {
+        const key = shoppingItemKey(item);
+        return (
+          <ShoppingListRow
+            key={key}
+            item={item}
+            disabled={disabled || key in inFlight}
+            onToggle={(checked) => onToggle(item, checked)}
+          />
+        );
+      })}
     </Box>
   );
 }
@@ -123,6 +135,10 @@ export const ShoppingListPage: React.FC = () => {
   const checkEndpoints = useSelector(selectors.week.shoppingListChecks);
   const [overrides, setOverrides] = useState<CheckOverrides>({});
   const [inFlight, setInFlight] = useState<CheckInFlight>({});
+  const [checkError, setCheckError] =
+    useState<Endpoint<ShoppingListCheck> | null>(null);
+  const nextSequence = useRef<Record<string, number>>({});
+  const inFlightRef = useRef<CheckInFlight>({});
 
   const settled = settleCheckOverrides({
     overrides,
@@ -134,12 +150,29 @@ export const ShoppingListPage: React.FC = () => {
     setOverrides(settled.overrides);
   }
   if (settled.inFlight !== inFlight) {
+    inFlightRef.current = settled.inFlight;
     setInFlight(settled.inFlight);
+  }
+  if (settled.failed && checkError !== settled.failed) {
+    setCheckError(settled.failed);
+  } else if (settled.succeeded && checkError) {
+    setCheckError(null);
   }
 
   useEffect(() => {
     dispatch(actions.week.portfolios.list.fetchPage(PAGE));
   }, [dispatch]);
+
+  useEffect(() => {
+    const parsed = parseThreshold(thresholdInput);
+    if (parsed == null || parsed === appliedThreshold) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setAppliedThreshold(parsed);
+    }, THRESHOLD_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [appliedThreshold, thresholdInput]);
 
   useEffect(() => {
     if (!portfolioId) {
@@ -154,14 +187,29 @@ export const ShoppingListPage: React.FC = () => {
   }, [appliedThreshold, dispatch, portfolioId]);
 
   useEffect(() => {
+    inFlightRef.current = {};
     setOverrides({});
     setInFlight({});
+    setCheckError(null);
   }, [appliedThreshold, portfolioId]);
+
+  useEffect(() => {
+    return () => {
+      setOverrides({});
+      setInFlight({});
+      setCheckError(null);
+    };
+  }, []);
 
   const portfolios = pageResults<Portfolio>(portfoliosPage);
   const portfolio = portfolios.find((item) => item.id === portfolioId);
   const shoppingList = useHeldShoppingList(shoppingEndpoint, portfolioId);
-  const failedCheck = settled.failed ?? latestFailedCheck(checkEndpoints);
+  const thresholdError = thresholdInputError(thresholdInput);
+  const refetchError =
+    shoppingList && shoppingEndpoint.isFilled && !shoppingEndpoint.success
+      ? (getError(shoppingEndpoint.errorData) ??
+        "Could not refresh the shopping list.")
+      : null;
 
   if (!shoppingList) {
     if (!shoppingEndpoint.isFilled) {
@@ -191,8 +239,14 @@ export const ShoppingListPage: React.FC = () => {
       return;
     }
     const key = shoppingItemKey(item);
+    if (key in inFlightRef.current) {
+      return;
+    }
+    const sequence = (nextSequence.current[key] ?? 0) + 1;
+    nextSequence.current[key] = sequence;
+    inFlightRef.current = { ...inFlightRef.current, [key]: sequence };
     setOverrides((current) => ({ ...current, [key]: checked }));
-    setInFlight((current) => ({ ...current, [key]: checked }));
+    setInFlight((current) => ({ ...current, [key]: sequence }));
     dispatch(
       actions.week.shoppingListCheck.request({
         id: portfolioId,
@@ -200,6 +254,7 @@ export const ShoppingListPage: React.FC = () => {
         ticker: item.ticker,
         side: item.side,
         checked,
+        sequence,
       }),
     );
   };
@@ -228,14 +283,9 @@ export const ShoppingListPage: React.FC = () => {
               label={terms.shoppingThreshold.label}
               size="small"
               value={thresholdInput}
-              onChange={(event) => {
-                const next = event.target.value;
-                setThresholdInput(next);
-                const parsed = parseThreshold(next);
-                if (parsed != null) {
-                  setAppliedThreshold(parsed);
-                }
-              }}
+              error={thresholdError != null}
+              helperText={thresholdError ?? undefined}
+              onChange={(event) => setThresholdInput(event.target.value)}
               slotProps={{
                 input: {
                   startAdornment: (
@@ -271,6 +321,7 @@ export const ShoppingListPage: React.FC = () => {
             />
           </FigureRow>
           {skipped && <Alert severity="info">{skipped}</Alert>}
+          {refetchError && <Alert severity="error">{refetchError}</Alert>}
           {items.length === 0 ? (
             <Typography>No trades meet this threshold.</Typography>
           ) : (
@@ -279,14 +330,15 @@ export const ShoppingListPage: React.FC = () => {
                 "Sells — do these first",
                 sells,
                 !versionId,
+                inFlight,
                 toggleItem,
               )}
-              {shoppingSection("Buys", buys, !versionId, toggleItem)}
+              {shoppingSection("Buys", buys, !versionId, inFlight, toggleItem)}
             </>
           )}
         </>
       )}
-      {failedCheck && <EndpointAlert endpoint={failedCheck} />}
+      {checkError && <EndpointAlert endpoint={checkError} />}
     </ScopeLayout>
   );
 };
