@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   allocationTickerKey,
+  dropRemovedAllocations,
   overlayAllocations,
   overlayFundAllocation,
   overlayFundVersions,
@@ -53,6 +54,22 @@ describe("saved rows", () => {
     expect(
       overlayFundAllocation(fund, saved).allocations[0].version_action,
     ).toEqual("BUY");
+  });
+
+  it("drops a removed allocation and returns its fund shares", () => {
+    const withPool = { ...fund, remaining_shares: 50 };
+    expect(dropRemovedAllocations(withPool, { a1: allocation })).toEqual({
+      ...withPool,
+      remaining_shares: 1050,
+      allocations: [],
+    });
+    expect(dropRemovedAllocations(withPool, {})).toEqual(withPool);
+    expect(
+      dropRemovedAllocations(
+        { ...withPool, allocations: [] },
+        { a1: allocation },
+      ),
+    ).toEqual({ ...withPool, allocations: [] });
   });
 
   it("replaces one fund row from a patch response", () => {

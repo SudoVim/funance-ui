@@ -27,6 +27,7 @@ export const state = combineReducers({
     updateDocument: endpoints.actions.updateDocument.reducer,
     updateCash: endpoints.actions.updateCash.reducer,
     updateAllocation: endpoints.actions.updateAllocation.reducer,
+    deleteAllocation: endpoints.actions.deleteAllocation.reducer,
     updateFundVersion: endpoints.actions.updateFundVersion.reducer,
     applyShareAction: endpoints.actions.applyShareAction.reducer,
     applyVersionActions: endpoints.actions.applyVersionActions.reducer,

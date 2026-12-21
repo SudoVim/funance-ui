@@ -236,6 +236,14 @@ export const terms = {
     label: "Reset positions to value",
     hint: "Rewrite each position's fund shares from current market values. This does not place a brokerage order.",
   },
+  remainingShares: {
+    label: "Remaining shares",
+    hint: "Fund allocation units that are not assigned to a position. Removing a position returns that row's fund shares here. These are not brokerage share counts.",
+  },
+  removePosition: {
+    label: "Remove position",
+    hint: "Drop this ticker from the active fund version. The brokerage holding stays in the account.",
+  },
   versionSummary: {
     label: "Version summary",
     hint: "The stored prose for a closed version. It stays empty while the version is active.",
