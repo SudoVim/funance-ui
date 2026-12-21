@@ -190,19 +190,19 @@ export const terms = {
   },
   allocationConfidence: {
     label: "Confidence",
-    hint: "Weekly, monthly, and quarterly confidence for this ticker, from 0 to 100. They are a position-size opinion. Break probabilities do not write them.",
+    hint: "Weekly, monthly, and quarterly confidence for this ticker, from 0 to 100. They are a position-size opinion.",
   },
   breakUp: {
     label: "Break up",
-    hint: "How often a later finished bar closed above the last finished range. This reading does not write confidence.",
+    hint: "How often a later finished bar closed above the last finished range.",
   },
   breakDown: {
     label: "Break down",
-    hint: "How often a later finished bar closed below the last finished range. This reading does not write confidence.",
+    hint: "How often a later finished bar closed below the last finished range.",
   },
   breakInside: {
     label: "Inside",
-    hint: "How often a later finished bar closed inside the last finished range. This reading does not write confidence.",
+    hint: "How often a later finished bar closed inside the last finished range.",
   },
   confidenceTrend: {
     label: "Confidence trend",
@@ -210,7 +210,7 @@ export const terms = {
   },
   rangeReading: {
     label: "Range",
-    hint: "The last finished range for this cadence: the chance of closing above it, the top of the range, the chance of closing below it, the bottom of the range, and the chance of closing inside it. The reading does not write confidence.",
+    hint: "The last finished range for this cadence: the chance of closing above it, the top of the range, the chance of closing below it, the bottom of the range, and the chance of closing inside it.",
   },
   applyFundShares: {
     label: "Apply fund shares",
