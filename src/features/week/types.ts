@@ -258,6 +258,7 @@ export type WeekState = {
     updateDocument: IndirectEndpoint<UploadedDocument>;
     updateCash: IndirectEndpoint<CashRow>;
     updateAllocation: IndirectEndpoint<Allocation>;
+    deleteAllocation: IndirectEndpoint;
     updateFundVersion: IndirectEndpoint<FundVersion>;
     applyShareAction: IndirectEndpoint<FundVersion>;
     applyVersionActions: IndirectEndpoint<FundVersion>;

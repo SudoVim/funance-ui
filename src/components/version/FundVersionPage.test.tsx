@@ -89,6 +89,7 @@ const fundVersion = {
   budget: "90",
   budget_delta: "10",
   confidence_percentage: "0.10",
+  remaining_shares: 50,
   suggested_portfolio_change: -52,
   suggested_portfolio_change_value: "-4",
   allocations: [allocation],
@@ -218,6 +219,10 @@ describe("fund version page", () => {
     ).toEqual("Gold");
     expect(component.find("Figure").at(1).props().value).toEqual("$80.00");
     expect(component.find("Figure").at(4).props().value).toEqual("10.00%");
+    expect(component.find("Figure").at(5).props().label).toEqual(
+      "Remaining shares",
+    );
+    expect(component.find("Figure").at(5).props().value).toEqual("50");
     expect(component.find("Button").at(0).props().children).toEqual(
       "Apply fund shares",
     );
@@ -277,6 +282,9 @@ describe("fund version page", () => {
       component.find("AllocationRow").at(0).props().onDraftChange,
     ).toBeUndefined();
     expect(component.find("Figure").at(2).props().detail).toEqual("505 shares");
+    expect(component.find("Figure").at(4).props().label).toEqual(
+      "Remaining shares",
+    );
   });
 
   it("shows skeleton cards while the fund version loads", () => {
@@ -319,6 +327,61 @@ describe("fund version page", () => {
       component.find("AllocationRow").at(0).props().allocation.modify_shares,
     ).toEqual(4);
     expect(component.find("Skeleton").length).toEqual(0);
+  });
+
+  it("clears a removed position's unsaved preview draft", () => {
+    mockPage({
+      version: activeVersion,
+      fund: {
+        ...fundVersion,
+        remaining_shares: 50,
+        allocations: [allocation, silverAllocation],
+      },
+    });
+    const component = shallow(<FundVersionPage />);
+    component
+      .find("AllocationRow")
+      .at(1)
+      .props()
+      .onDraftChange("a1", {
+        overlay: { id: "a1", version_action: "BUY", modify_shares: 7 },
+        invalid: false,
+      });
+    expect(component.find("AllocationRow").at(1).props().previewEdited).toEqual(
+      true,
+    );
+    component.find("AllocationRow").at(1).props().onRemoved(allocation);
+    expect(component.find("AllocationRow").length).toEqual(1);
+    expect(
+      component.find("AllocationRow").at(0).props().allocation.ticker,
+    ).toEqual("SLV");
+    expect(component.find("AllocationRow").at(0).props().previewEdited).toEqual(
+      false,
+    );
+  });
+
+  it("removes a position in place and raises remaining shares", () => {
+    mockPage({
+      version: activeVersion,
+      fund: {
+        ...fundVersion,
+        remaining_shares: 50,
+        allocations: [allocation, silverAllocation],
+      },
+    });
+    const component = shallow(<FundVersionPage />);
+    expect(component.find("Figure").at(5).props().value).toEqual("50");
+    expect(
+      component.find("AllocationRow").at(0).props().allocation.ticker,
+    ).toEqual("SLV");
+    component.find("AllocationRow").at(1).props().onRemoved(allocation);
+    expect(component.find("AllocationRow").length).toEqual(1);
+    expect(
+      component.find("AllocationRow").at(0).props().allocation.ticker,
+    ).toEqual("SLV");
+    expect(component.find("Figure").at(5).props().value).toEqual("1050");
+    expect(component.find("Skeleton").length).toEqual(0);
+    expect(component.find("ScopeTitle").length).toEqual(1);
   });
 
   it("orders positions by reverse fund shares", () => {

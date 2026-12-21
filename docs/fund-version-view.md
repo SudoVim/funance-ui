@@ -41,18 +41,20 @@ A fund and a position do not share one action list. Mixing the names is the usua
 - Current market value is live `position_value` on the fund and on each allocation.
 - Each position can edit `version_action`, and `modify_shares` when the selected action uses it.
 - Unsaved position edits preview the budget, budget gap, and gap shares that apply would write.
+- Each position can be removed from this fund version. Remove asks for confirmation, then calls `DELETE`. The brokerage holding stays in the account.
 - Weekly, monthly, and quarterly confidence integers are shown. Each position links to the confidence page, which edits those integers.
 - The last finished weekly, monthly, and quarterly range is shown beside those integers. The reading does not write confidence.
 - Apply fund shares and apply position actions are available after the plan is saved.
+- Remaining shares is the unallocated fund-share pool: `FundVersion.shares` minus the sum of allocation `shares`.
 
 **Closed fund version** is history:
 
 - Current market value is the frozen `end_value` on the fund and on each allocation.
-- Show the shares and actions as they were left. No editors and no apply.
+- Show the shares and actions as they were left. No editors, no apply, and no remove.
 - Confidence integers stay visible as the values stored on that version.
 - Live range readings stay off a closed version. Those readings are today's market, not that week's plan.
 
-The API still allows fund-version updates on a closed version. Allocation confidence writes on a closed fund version return 400. This UI does not offer those edits.
+The API still allows fund-version updates on a closed version. Allocation confidence writes and allocation deletes on a closed fund version return 400. This UI does not offer those edits.
 
 ## Admin is a field inventory, not a layout
 
@@ -71,9 +73,9 @@ Use the existing dashboard language: Figure cards, dotted `TermLabel` hints, and
 
 The page has two jobs, chosen by whether the portfolio version is active:
 
-**Active: this fund's plan.** Lead with the fund name, the version label, and a link back to the portfolio version. Then Start, Market value, Budget, Budget gap, and rolled-up Confidence. The fund action sits beside the fund name as a bordered pill, including the HOLD individual pill when a position is still `BUY` or `SELL_REMOVE_SHARES`. Then each position. Each position shows the ticker, the planned action, start, market value, budget, held brokerage shares, budget gap, signed `budget_delta_shares`, fund `shares`, rolled-up `position_confidence_percentage`, and the three confidence integers with their range readings. While a position action or `modify_shares` is unsaved, the fund Budget and Budget gap cards keep the current values and add a Preview subtitle. The edited position does the same on Budget, Budget gap, and Gap shares. Another position shows that Preview subtitle only when its projected figures changed. The ticker name links to that ticker's dashboard page. Positions are ordered by reverse fund `shares`, highest first, with ticker symbol as the tie-breaker. Apply fund shares, apply position actions, and Reset positions to value sit under the fund figures. Apply uses the saved plan and does not place a brokerage order. Reset positions to value asks for confirmation, then rewrites allocation `shares` from current position values.
+**Active: this fund's plan.** Lead with the fund name, the version label, and a link back to the portfolio version. Then Start, Market value, Budget, Budget gap, rolled-up Confidence, and Remaining shares. The fund action sits beside the fund name as a bordered pill, including the HOLD individual pill when a position is still `BUY` or `SELL_REMOVE_SHARES`. Then each position. Each position shows the ticker, the planned action, start, market value, budget, held brokerage shares, budget gap, signed `budget_delta_shares`, fund `shares`, rolled-up `position_confidence_percentage`, and the three confidence integers with their range readings. While a position action or `modify_shares` is unsaved, the fund Budget and Budget gap cards keep the current values and add a Preview subtitle. The edited position does the same on Budget, Budget gap, and Gap shares. Another position shows that Preview subtitle only when its projected figures changed. The ticker name links to that ticker's dashboard page. Positions are ordered by reverse fund `shares`, highest first, with ticker symbol as the tie-breaker. Apply fund shares, apply position actions, and Reset positions to value sit under the fund figures. Apply uses the saved plan and does not place a brokerage order. Reset positions to value asks for confirmation, then rewrites allocation `shares` from current position values. Each active position also has Remove position. The first click asks for confirmation that names the ticker and says the brokerage holding stays. Confirm sends `DELETE`. Cancel leaves the row.
 
-**Closed: what this fund version did.** The same figures use frozen end values. Each position still shows fund `shares` and rolled-up `position_confidence_percentage`. Live budget gap and `budget_delta_shares` stay off a closed version. Position actions are read-only pills. No apply and no reset.
+**Closed: what this fund version did.** The same figures use frozen end values, including Remaining shares. Each position still shows fund `shares` and rolled-up `position_confidence_percentage`. Live budget gap and `budget_delta_shares` stay off a closed version. Position actions are read-only pills. No apply, no reset, and no remove.
 
 Shared chrome: crumbs back to Portfolios and to the portfolio version. The fund name also links to that fund's dashboard page. The portfolio version page keeps the fund-name dashboard link and adds a Positions link to this page.
 
@@ -88,6 +90,7 @@ Shared chrome: crumbs back to Portfolios and to the portfolio version. The fund 
 
 - Position edits use `PATCH /api/v1/fund_version_allocations/{id}/` with `version_action` and `modify_shares`. That save leaves the confidence integers unchanged. The page writes the patch response onto that position at once.
 - Unsaved edits preview with `POST /api/v1/fund_versions/{id}/preview_version_actions/`. The body lists only the rows whose action or share count differs from the saved plan.
+- Remove position uses `DELETE /api/v1/fund_version_allocations/{id}/`. Success is 204. The page drops that row at once and raises Remaining shares by the deleted row's fund `shares`. A background retrieve then refreshes fund market value, confidence, and remaining shares without blanking the page.
 - Apply uses `POST /api/v1/fund_versions/{id}/apply_portfolio_share_action/` and `POST /api/v1/fund_versions/{id}/apply_version_actions/`.
 - Reset positions to value uses `POST /api/v1/fund_versions/{id}/allocate_from_positions/`.
 - The page does not list `GET /api/v1/fund_versions/?portfolio_version=`. That list is slow, and retrieve already returns the one fund.
@@ -156,6 +159,23 @@ Assumptions:
 - After a reset started on this page succeeds, the fund version reloads. A leftover success from an earlier visit is cleared and does not reload again. The same `appliedHere` ref used by the apply buttons owns that distinction.
 - Reset-portfolio-to-value is a different job. It rewrites fund `portfolio_shares` and stays off this page.
 
+### Remove position
+
+Purpose: drop a ticker from an active fund version without opening Django admin, so the working plan can stop tracking a name the fund no longer intends to hold.
+
+Assumptions:
+
+- The button calls `DELETE /api/v1/fund_version_allocations/{id}/`. Success is 204 No Content. The allocation row is gone. The brokerage holding stays on the holding account. This does not place a sell order.
+- Deleting the row returns that row's fund `shares` to the unallocated pool. `remaining_shares` rises by that amount. Remaining allocations keep their stored `shares`. `FundVersion.shares` and `portfolio_shares` do not change.
+- Fund `position_value`, cost basis, and confidence walk the remaining allocations. The removed ticker drops out of those live figures even while the brokerage account still holds it. The page shows Remaining shares, and a background retrieve refreshes the other fund figures.
+- The button is on an active fund version only. A closed version is history. `DELETE` on a closed version returns 400 with `Cannot delete an allocation on a closed fund version.` Another owner's allocation returns 404.
+- The first click asks for confirmation that names the ticker and says the remove is from this fund version, not the brokerage holding. Confirm sends the request. Cancel leaves the row.
+- A failed request shows the API `detail` on that row and leaves the row in place.
+- After a remove started on this page succeeds, the row disappears and Remaining shares updates in place. The page does not blank or reload as a whole. A leftover success from an earlier visit is cleared and does not remove the row again.
+- `apply_version_actions` later hands the unallocated pool to remaining `FLOAT` names. If every remaining allocation is an explicit action, the pool stays unallocated until a later apply or reset.
+- `create_new_versions` copies the allocations that still exist. A ticker removed from the active version is absent from the next version.
+- The control is a comfortable tap target on a phone, about 44px, and sits with Save position on the row.
+
 ## Route and entry
 
 - The page is `/app/portfolios/:portfolioId/versions/:versionId/funds/:fundVersionId`.
@@ -185,6 +205,7 @@ Assumptions:
 - A closed fund version is history. The page does not offer editors and does not call the preview endpoint.
 - A failed preview shows the API `detail` when there is one, and a short fallback otherwise. Saving and editing stay available. Apply still uses the saved plan.
 - An incomplete `modify_shares` value pauses the preview until the field is a whole number. The last successful preview stays on screen.
+- Removing a position drops that row's unsaved draft. If no unsaved edits remain, the preview clears. If another row still has an unsaved edit, the preview continues with the remaining overlays.
 - Preview does not write the database and does not place a brokerage order.
 
 ## Purpose and assumptions for refresh and loading
@@ -197,7 +218,7 @@ Assumptions:
 - A background retrieve may still run after a save or apply. Retrieve sets `isFilled` to false while it is in flight. The page keeps the last successful version and fund version for the current ids and continues to render them.
 - Candle requests for range readings are keyed by the list of ticker symbols and whether the version is active. Saving or applying does not change that key when the tickers stay the same, so the page does not fire the three candle requests per position again.
 - While the first retrieve has not succeeded, the page shows MUI `Skeleton` cards that follow the crumbs, fund figures, apply buttons, and position rows. Those cards go full width on a phone.
-- Position figures, position sort order, and reset-to-value stay as they are.
+- Position figures, position sort order, reset-to-value, and remove-position stay as they are. A successful remove drops the row from the held fund version at once, then a background retrieve refreshes the fund figures.
 
 ## Later
 

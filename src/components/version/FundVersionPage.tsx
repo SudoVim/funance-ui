@@ -28,7 +28,11 @@ import {
 import { useHeldRetrieve } from "./heldRetrieve";
 import { FundVersionPageSkeleton } from "./PageSkeletons";
 import { portfolioVersionPath } from "./paths";
-import { allocationTickerKey, overlayAllocations } from "./savedRows";
+import {
+  allocationTickerKey,
+  dropRemovedAllocations,
+  overlayAllocations,
+} from "./savedRows";
 import { useVersionActionPreview } from "./useVersionActionPreview";
 import {
   AllocationDraftReport,
@@ -106,6 +110,9 @@ export const FundVersionPage: React.FC = () => {
   const [savedAllocations, setSavedAllocations] = useState<
     Record<string, Allocation>
   >({});
+  const [removedAllocations, setRemovedAllocations] = useState<
+    Record<string, Allocation>
+  >({});
   const [confirmReset, setConfirmReset] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, AllocationDraftReport>>(
     {},
@@ -160,6 +167,26 @@ export const FundVersionPage: React.FC = () => {
     [],
   );
 
+  const onAllocationRemoved = useCallback(
+    (removed: Allocation) => {
+      setRemovedAllocations((current) => ({
+        ...current,
+        [removed.id]: removed,
+      }));
+      setDrafts((current) => {
+        if (!(removed.id in current)) {
+          return current;
+        }
+        const next = { ...current };
+        delete next[removed.id];
+        return next;
+      });
+      refreshAfterSave.current = true;
+      reload();
+    },
+    [reload],
+  );
+
   useEffect(() => {
     dispatch(actions.week.portfolios.list.fetchPage(PAGE));
     reload();
@@ -169,7 +196,7 @@ export const FundVersionPage: React.FC = () => {
     fundEndpoint.isFilled && fundEndpoint.success ? fundEndpoint.data : null;
   const version = useHeldRetrieve(versionEndpoint, versionId);
   const retrievedFund = useHeldRetrieve(fundEndpoint, fundVersionId);
-  const fund =
+  const overlaidFund =
     retrievedFund && Object.keys(savedAllocations).length > 0
       ? {
           ...retrievedFund,
@@ -179,12 +206,20 @@ export const FundVersionPage: React.FC = () => {
           ),
         }
       : retrievedFund;
+  const fund = overlaidFund
+    ? dropRemovedAllocations(overlaidFund, removedAllocations)
+    : overlaidFund;
   const nestedFund = version?.fund_versions.find(
     (item) => item.id === fundVersionId,
   );
   const versionActive = Boolean(version?.active);
   const candleTickers = allocationTickerKey(fund?.allocations);
-  const draftReports = Object.values(drafts);
+  const remainingAllocationIds = new Set(
+    (fund?.allocations ?? []).map((allocation) => allocation.id),
+  );
+  const draftReports = Object.entries(drafts)
+    .filter(([id]) => remainingAllocationIds.has(id))
+    .map(([, draft]) => draft);
   const previewPaused = draftReports.some((draft) => draft.invalid);
   const previewOverlays: PreviewAllocationOverlay[] = draftReports
     .map((draft) => draft.overlay)
@@ -207,6 +242,7 @@ export const FundVersionPage: React.FC = () => {
     }
     refreshAfterSave.current = false;
     setSavedAllocations({});
+    setRemovedAllocations({});
   }, [liveFund]);
 
   useEffect(() => {
@@ -416,6 +452,13 @@ export const FundVersionPage: React.FC = () => {
           }
           marker="fund-confidence"
         />
+        <Figure
+          {...terms.remainingShares}
+          value={
+            fund.remaining_shares == null ? "—" : String(fund.remaining_shares)
+          }
+          marker="fund-remaining"
+        />
       </FigureRow>
       {version.active && (
         <Box
@@ -538,6 +581,7 @@ export const FundVersionPage: React.FC = () => {
             previewEdited={Boolean(drafts[allocation.id]?.overlay)}
             onDraftChange={version.active ? onDraftChange : undefined}
             onSaved={onAllocationSaved}
+            onRemoved={onAllocationRemoved}
           />
         ))
       )}

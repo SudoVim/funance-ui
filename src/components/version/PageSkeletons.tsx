@@ -153,7 +153,7 @@ export function FundVersionPageSkeleton() {
           height={28}
           sx={{ width: { xs: "64%", sm: 180 } }}
         />
-        <FigureSkeletons count={5} />
+        <FigureSkeletons count={6} />
         <Box
           sx={{
             display: "flex",

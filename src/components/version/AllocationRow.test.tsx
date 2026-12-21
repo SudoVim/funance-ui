@@ -88,6 +88,7 @@ describe("allocation row", () => {
           },
         }}
         onSaved={() => undefined}
+        onRemoved={() => undefined}
       />,
     );
     expect(component.find("Typography").at(0).props().to).toEqual(
@@ -124,6 +125,13 @@ describe("allocation row", () => {
       }),
     );
     expect(dispatch.mock.calls[0][0].payload.weekly_confidence).toBeUndefined();
+    expect(component.find("Button").at(1).props().children).toEqual(
+      "Remove position",
+    );
+    expect(component.find("Button").at(1).props().sx).toEqual({
+      minHeight: { xs: 44, sm: 36 },
+      width: { xs: "100%", sm: "auto" },
+    });
   });
 
   it("asks for modify shares only when the action uses them", () => {
@@ -141,6 +149,7 @@ describe("allocation row", () => {
         versionId="v-now"
         fundVersionId="fv-1"
         onSaved={() => undefined}
+        onRemoved={() => undefined}
       />,
     );
     expect(component.find("TextField").length).toEqual(2);
@@ -169,6 +178,7 @@ describe("allocation row", () => {
         versionId="v-old"
         fundVersionId="fv-1"
         onSaved={() => undefined}
+        onRemoved={() => undefined}
       />,
     );
     expect(component.find("TextField").length).toEqual(0);
@@ -176,6 +186,7 @@ describe("allocation row", () => {
       "Confidence",
     );
     expect(component.find("Button").length).toEqual(0);
+    expect(component.text()).not.toContain("Remove position");
     expect(component.find("Figure").at(1).props().value).toEqual("$75.00");
     expect(component.find("Figure").at(3).props().label).toEqual("Fund shares");
     expect(component.find("Figure").at(3).props().value).toEqual("1000");
@@ -216,6 +227,7 @@ describe("allocation row", () => {
         versionId="v-now"
         fundVersionId="fv-1"
         onSaved={() => undefined}
+        onRemoved={() => undefined}
       />,
     );
     expect(component.find("Figure").at(4).props().value).toEqual("-2.50");
@@ -241,6 +253,7 @@ describe("allocation row", () => {
         }}
         previewEdited
         onSaved={() => undefined}
+        onRemoved={() => undefined}
       />,
     );
     expect(component.find("Figure").at(2).props().value).toEqual("$90.00");
@@ -275,6 +288,7 @@ describe("allocation row", () => {
           budget_delta_shares: "1.77",
         }}
         onSaved={() => undefined}
+        onRemoved={() => undefined}
       />,
     );
     expect(component.find("Figure").at(2).props().detail).toEqual("484 held");
@@ -300,6 +314,7 @@ describe("allocation row", () => {
         }}
         previewEdited
         onSaved={() => undefined}
+        onRemoved={() => undefined}
       />,
     );
     expect(component.find("Figure").at(2).props().detail).toEqual("484 held");
@@ -323,12 +338,201 @@ describe("allocation row", () => {
         versionId="v-now"
         fundVersionId="fv-1"
         onSaved={onSaved}
+        onRemoved={() => undefined}
       />,
     );
     runEffects();
     expect(onSaved).not.toHaveBeenCalled();
     expect(dispatch).toHaveBeenCalledWith({
       type: "week.actions.updateAllocation/clear",
+      payload: { id: "a1" },
+    });
+  });
+
+  it("asks for confirmation before removing a position", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        onSaved={() => undefined}
+        onRemoved={() => undefined}
+      />,
+    );
+    component.find("Button").at(1).props().onClick();
+    expect(component.find("Button").at(1).props().children).toEqual(
+      "Confirm remove",
+    );
+    expect(component.find("Button").at(2).props().children).toEqual("Cancel");
+    const confirmLines = component.find("Typography");
+    let confirmText: unknown = null;
+    for (let index = 0; index < confirmLines.length; index += 1) {
+      const children = confirmLines.at(index).props().children;
+      if (
+        typeof children === "string" &&
+        children.includes("from this fund version")
+      ) {
+        confirmText = children;
+      }
+    }
+    expect(confirmText).toEqual(
+      "Remove GLDM from this fund version? The brokerage holding stays in the account.",
+    );
+    expect(dispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "week.actions.deleteAllocation/request",
+      }),
+    );
+    component.find("Button").at(2).props().onClick();
+    expect(component.find("Button").at(1).props().children).toEqual(
+      "Remove position",
+    );
+    component.find("Button").at(1).props().onClick();
+    component.find("Button").at(1).props().onClick();
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.deleteAllocation/request",
+      payload: { id: "a1" },
+    });
+  });
+
+  it("shows a failed remove and leaves the row in place", () => {
+    const values = [
+      { isFilled: false },
+      {
+        isFilled: true,
+        success: false,
+        errorData: {
+          detail: "Cannot delete an allocation on a closed fund version.",
+        },
+      },
+      { isFilled: false },
+      { isFilled: false },
+      { isFilled: false },
+    ];
+    let call = 0;
+    useSelector.mockImplementation(() => {
+      const value = values[call % values.length];
+      call += 1;
+      return value;
+    });
+    const onRemoved = vi.fn();
+    const component = shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        onSaved={() => undefined}
+        onRemoved={onRemoved}
+      />,
+    );
+    runEffects();
+    expect(onRemoved).not.toHaveBeenCalled();
+    const lines = component.find("Typography");
+    let error: unknown = null;
+    for (let index = 0; index < lines.length; index += 1) {
+      const props = lines.at(index).props();
+      if (props.color === "error") {
+        error = props.children;
+      }
+    }
+    expect(error).toEqual(
+      "Cannot delete an allocation on a closed fund version.",
+    );
+    expect(component.find("Typography").at(0).props().children).toEqual("GLDM");
+  });
+
+  it("reports a successful remove started on this mount", () => {
+    const onRemoved = vi.fn();
+    const component = shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        onSaved={() => undefined}
+        onRemoved={onRemoved}
+      />,
+    );
+    component.find("Button").at(1).props().onClick();
+    component.find("Button").at(1).props().onClick();
+    const values = [
+      { isFilled: false },
+      { isFilled: true, success: true },
+      { isFilled: false },
+      { isFilled: false },
+      { isFilled: false },
+    ];
+    let call = 0;
+    useSelector.mockImplementation(() => {
+      const value = values[call % values.length];
+      call += 1;
+      return value;
+    });
+    useEffect.mockClear();
+    component.update(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        onSaved={() => undefined}
+        onRemoved={onRemoved}
+      />,
+    );
+    runEffects();
+    expect(onRemoved).toHaveBeenCalledWith(allocation);
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.deleteAllocation/clear",
+      payload: { id: "a1" },
+    });
+  });
+
+  it("does not remove when remounting with a prior delete success", () => {
+    const onRemoved = vi.fn();
+    const values = [
+      { isFilled: false },
+      { isFilled: true, success: true },
+      { isFilled: false },
+      { isFilled: false },
+      { isFilled: false },
+    ];
+    let call = 0;
+    useSelector.mockImplementation(() => {
+      const value = values[call % values.length];
+      call += 1;
+      return value;
+    });
+    shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        onSaved={() => undefined}
+        onRemoved={onRemoved}
+      />,
+    );
+    runEffects();
+    expect(onRemoved).not.toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.deleteAllocation/clear",
       payload: { id: "a1" },
     });
   });

@@ -41,6 +41,7 @@ export const actions = {
   updateDocument: endpoints.actions.updateDocument.actions,
   updateCash: endpoints.actions.updateCash.actions,
   updateAllocation: endpoints.actions.updateAllocation.actions,
+  deleteAllocation: endpoints.actions.deleteAllocation.actions,
   updateFundVersion: endpoints.actions.updateFundVersion.actions,
   applyShareAction: endpoints.actions.applyShareAction.actions,
   applyVersionActions: endpoints.actions.applyVersionActions.actions,
