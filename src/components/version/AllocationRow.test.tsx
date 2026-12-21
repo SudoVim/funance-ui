@@ -181,6 +181,7 @@ describe("allocation row", () => {
     expect(component.find("Figure").at(3).props().value).toEqual("1000");
     expect(component.find("Figure").at(4).props().label).toEqual("Confidence");
     expect(component.find("Figure").at(4).props().value).toEqual("42.00%");
+    expect(component.find("Figure").at(5).props().label).toEqual("Week");
     const closedLabels = [];
     const closedFigures = component.find("Figure");
     for (let index = 0; index < closedFigures.length; index += 1) {

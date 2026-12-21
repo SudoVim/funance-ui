@@ -368,10 +368,6 @@ export const FundVersionPage: React.FC = () => {
               >
                 Cancel
               </Button>
-              <Typography variant="body2" color="text.secondary">
-                Rewrite fund shares from current position values. This does not
-                place a brokerage order.
-              </Typography>
             </>
           ) : (
             <Button
@@ -383,8 +379,14 @@ export const FundVersionPage: React.FC = () => {
               {terms.resetPositionsToValue.label}
             </Button>
           )}
-          <Typography variant="body2" color="text.secondary">
-            Apply uses the saved plan and does not place a brokerage order.
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ width: "100%" }}
+          >
+            {confirmReset
+              ? "Rewrite fund shares from current position values. This does not place a brokerage order."
+              : "Apply uses the saved plan and does not place a brokerage order."}
           </Typography>
           {applyError && (
             <Typography variant="body2" color="error" sx={{ width: "100%" }}>

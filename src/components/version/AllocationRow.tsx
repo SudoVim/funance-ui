@@ -318,6 +318,8 @@ export const AllocationRow: React.FC<Props> = ({
             marker={`${allocation.id}-gap-shares`}
           />
         )}
+      </FigureRow>
+      <FigureRow>
         <Figure
           {...terms.fundShares}
           value={String(allocation.shares)}
