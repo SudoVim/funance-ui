@@ -5,6 +5,7 @@ import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
 import { actions, selectors } from "features";
 import { getError } from "features/api/request";
 import { TickerCandles } from "features/week/types";
+import { PreviewAllocationBudget } from "features/week/previewVersionActions";
 import { terms } from "components/terms";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
@@ -23,6 +24,13 @@ import {
   positionActionUsesShares,
   rangeReadingText,
 } from "./fundVersionView";
+import {
+  AllocationDraftReport,
+  allocationPreviewChanged,
+  allocationPreviewOverlay,
+  previewGapSharesDetail,
+  previewMoneyDetail,
+} from "./versionActionPreview";
 import { ActionTone, moneyDelta } from "./versionView";
 
 export type RangeReadings = {
@@ -40,6 +48,9 @@ export type Props = {
   versionId: string;
   fundVersionId: string;
   ranges?: RangeReadings;
+  preview?: PreviewAllocationBudget | null;
+  previewEdited?: boolean;
+  onDraftChange?: (id: string, draft: AllocationDraftReport) => void;
   onSaved: (saved: AllocationRowData) => void;
   onRemoved: (removed: AllocationRowData) => void;
 };
@@ -119,6 +130,9 @@ export const AllocationRow: React.FC<Props> = ({
   versionId,
   fundVersionId,
   ranges: rangesProp,
+  preview = null,
+  previewEdited = false,
+  onDraftChange,
   onSaved,
   onRemoved,
 }) => {
@@ -151,6 +165,13 @@ export const AllocationRow: React.FC<Props> = ({
     saved.isFilled && !saved.success
       ? (getError(saved.errorData) ?? "Could not save this position.")
       : null;
+  const draft = editable
+    ? allocationPreviewOverlay(allocation, versionAction, modifyShares)
+    : { overlay: null, invalid: false };
+  const showPreview =
+    editable &&
+    Boolean(preview) &&
+    (previewEdited || allocationPreviewChanged(allocation, preview));
   const removeError =
     removed.isFilled && !removed.success
       ? (getError(removed.errorData) ?? "Could not remove this position.")
@@ -160,7 +181,18 @@ export const AllocationRow: React.FC<Props> = ({
   useEffect(() => {
     setVersionAction(allocation.version_action || "HOLD");
     setModifyShares(String(allocation.modify_shares));
-  }, [allocation]);
+  }, [allocation.id, allocation.version_action, allocation.modify_shares]);
+
+  useEffect(() => {
+    onDraftChange?.(allocation.id, draft);
+  }, [
+    allocation.id,
+    draft.invalid,
+    draft.overlay?.id,
+    draft.overlay?.modify_shares,
+    draft.overlay?.version_action,
+    onDraftChange,
+  ]);
 
   useEffect(() => {
     if (!saved.isFilled) {
@@ -334,13 +366,25 @@ export const AllocationRow: React.FC<Props> = ({
         <Figure
           {...terms.budget}
           value={money(allocation.budget)}
-          detail={`${allocation.position_shares} held`}
+          detail={
+            showPreview
+              ? previewMoneyDetail(
+                  `${allocation.position_shares} held`,
+                  preview?.budget,
+                )
+              : `${allocation.position_shares} held`
+          }
           marker={`${allocation.id}-budget`}
         />
         {editable && (
           <Figure
             {...terms.budgetGap}
             value={gap == null ? "—" : money(gap)}
+            detail={
+              showPreview
+                ? previewMoneyDetail(undefined, preview?.budget_delta)
+                : undefined
+            }
             tone="flat"
             marker={`${allocation.id}-gap`}
           />
@@ -349,6 +393,11 @@ export const AllocationRow: React.FC<Props> = ({
           <Figure
             {...terms.budgetDeltaShares}
             value={budgetDeltaSharesText(allocation.budget_delta_shares)}
+            detail={
+              showPreview
+                ? previewGapSharesDetail(preview?.budget_delta_shares)
+                : undefined
+            }
             marker={`${allocation.id}-gap-shares`}
           />
         )}

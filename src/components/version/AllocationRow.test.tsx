@@ -234,6 +234,93 @@ describe("allocation row", () => {
     expect(component.find("Figure").at(6).props().value).toEqual("—");
   });
 
+  it("shows projected budget figures beside the current values", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        preview={{
+          id: "a1",
+          ticker: "GLDM",
+          budget: "110",
+          budget_delta: "30",
+          budget_delta_shares: "10.00",
+        }}
+        previewEdited
+        onSaved={() => undefined}
+        onRemoved={() => undefined}
+      />,
+    );
+    expect(component.find("Figure").at(2).props().value).toEqual("$90.00");
+    expect(component.find("Figure").at(2).props().detail).toEqual(
+      "484 held\nPreview\u00a0$110.00",
+    );
+    expect(component.find("Figure").at(3).props().value).toEqual("$10.00");
+    expect(component.find("Figure").at(3).props().detail).toEqual(
+      "Preview\u00a0$30.00",
+    );
+    expect(component.find("Figure").at(4).props().value).toEqual("+1.77");
+    expect(component.find("Figure").at(4).props().detail).toEqual(
+      "Preview\u00a0+10.00",
+    );
+  });
+
+  it("keeps an unchanged knock-on row quiet", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        preview={{
+          id: "a1",
+          ticker: "GLDM",
+          budget: "90.00000000",
+          budget_delta: "10.00000000",
+          budget_delta_shares: "1.77",
+        }}
+        onSaved={() => undefined}
+        onRemoved={() => undefined}
+      />,
+    );
+    expect(component.find("Figure").at(2).props().detail).toEqual("484 held");
+    expect(component.find("Figure").at(3).props().detail).toBeUndefined();
+  });
+
+  it("does not show preview figures on a closed position", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="75"
+        editable={false}
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-old"
+        fundVersionId="fv-1"
+        preview={{
+          id: "a1",
+          ticker: "GLDM",
+          budget: "110",
+          budget_delta: "30",
+          budget_delta_shares: "10.00",
+        }}
+        previewEdited
+        onSaved={() => undefined}
+        onRemoved={() => undefined}
+      />,
+    );
+    expect(component.find("Figure").at(2).props().detail).toEqual("484 held");
+    expect(component.find("TextField").length).toEqual(0);
+  });
+
   it("does not reload when remounting with a prior save success", () => {
     const onSaved = vi.fn();
     useSelector.mockImplementation(() => ({

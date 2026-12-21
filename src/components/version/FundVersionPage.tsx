@@ -5,6 +5,7 @@ import { Box, Button, Typography } from "@mui/material";
 import { actions, selectors } from "features";
 import { getError } from "features/api/request";
 import { Allocation, Portfolio } from "features/week/types";
+import { PreviewAllocationOverlay } from "features/week/previewVersionActions";
 import { terms } from "components/terms";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
@@ -32,6 +33,12 @@ import {
   dropRemovedAllocations,
   overlayAllocations,
 } from "./savedRows";
+import { useVersionActionPreview } from "./useVersionActionPreview";
+import {
+  AllocationDraftReport,
+  previewByAllocationId,
+  previewMoneyDetail,
+} from "./versionActionPreview";
 import { fundActionPill, moneyDelta, versionLabel } from "./versionView";
 
 const PAGE = { page: 1 };
@@ -107,6 +114,9 @@ export const FundVersionPage: React.FC = () => {
     Record<string, Allocation>
   >({});
   const [confirmReset, setConfirmReset] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, AllocationDraftReport>>(
+    {},
+  );
 
   const reload = useCallback(() => {
     dispatch(actions.week.versions.retrieve.request({ id: versionId }));
@@ -116,10 +126,45 @@ export const FundVersionPage: React.FC = () => {
   const onAllocationSaved = useCallback(
     (saved: Allocation) => {
       setSavedAllocations((current) => ({ ...current, [saved.id]: saved }));
+      setDrafts((current) => {
+        if (!(saved.id in current)) {
+          return current;
+        }
+        const next = { ...current };
+        delete next[saved.id];
+        return next;
+      });
       refreshAfterSave.current = true;
       reload();
     },
     [reload],
+  );
+
+  const onDraftChange = useCallback(
+    (id: string, draft: AllocationDraftReport) => {
+      setDrafts((current) => {
+        const previous = current[id];
+        if (
+          previous &&
+          previous.invalid === draft.invalid &&
+          previous.overlay?.version_action === draft.overlay?.version_action &&
+          previous.overlay?.modify_shares === draft.overlay?.modify_shares &&
+          Boolean(previous.overlay) === Boolean(draft.overlay)
+        ) {
+          return current;
+        }
+        if (!draft.overlay && !draft.invalid) {
+          if (!(id in current)) {
+            return current;
+          }
+          const next = { ...current };
+          delete next[id];
+          return next;
+        }
+        return { ...current, [id]: draft };
+      });
+    },
+    [],
   );
 
   const onAllocationRemoved = useCallback(
@@ -128,6 +173,14 @@ export const FundVersionPage: React.FC = () => {
         ...current,
         [removed.id]: removed,
       }));
+      setDrafts((current) => {
+        if (!(removed.id in current)) {
+          return current;
+        }
+        const next = { ...current };
+        delete next[removed.id];
+        return next;
+      });
       refreshAfterSave.current = true;
       reload();
     },
@@ -161,6 +214,27 @@ export const FundVersionPage: React.FC = () => {
   );
   const versionActive = Boolean(version?.active);
   const candleTickers = allocationTickerKey(fund?.allocations);
+  const remainingAllocationIds = new Set(
+    (fund?.allocations ?? []).map((allocation) => allocation.id),
+  );
+  const draftReports = Object.entries(drafts)
+    .filter(([id]) => remainingAllocationIds.has(id))
+    .map(([, draft]) => draft);
+  const previewPaused = draftReports.some((draft) => draft.invalid);
+  const previewOverlays: PreviewAllocationOverlay[] = draftReports
+    .map((draft) => draft.overlay)
+    .filter((overlay): overlay is PreviewAllocationOverlay => overlay != null);
+  const {
+    preview,
+    error: previewError,
+    pending: previewPending,
+  } = useVersionActionPreview({
+    fundVersionId,
+    active: versionActive,
+    overlays: previewOverlays,
+    paused: previewPaused,
+  });
+  const previewAllocations = previewByAllocationId(preview?.allocations);
 
   useEffect(() => {
     if (!refreshAfterSave.current || !liveFund) {
@@ -342,15 +416,29 @@ export const FundVersionPage: React.FC = () => {
         <Figure
           {...terms.budget}
           value={money(fund.budget ?? nestedFund?.budget)}
-          detail={`${fund.portfolio_shares} ${
-            fund.portfolio_shares === 1 ? "share" : "shares"
-          }`}
+          detail={
+            preview
+              ? previewMoneyDetail(
+                  `${fund.portfolio_shares} ${
+                    fund.portfolio_shares === 1 ? "share" : "shares"
+                  }`,
+                  preview.budget,
+                )
+              : `${fund.portfolio_shares} ${
+                  fund.portfolio_shares === 1 ? "share" : "shares"
+                }`
+          }
           marker="fund-budget"
         />
         {version.active && (
           <Figure
             {...terms.budgetGap}
             value={gap == null ? "—" : money(gap)}
+            detail={
+              preview
+                ? previewMoneyDetail(undefined, preview.budget_delta)
+                : undefined
+            }
             tone="flat"
             marker="fund-gap"
           />
@@ -460,6 +548,21 @@ export const FundVersionPage: React.FC = () => {
           )}
         </Box>
       )}
+      {version.active && (previewPending || previewError || previewPaused) && (
+        <Typography
+          variant="body2"
+          color={previewError ? "error" : "text.secondary"}
+          data-preview-status={
+            previewError ? "error" : previewPaused ? "paused" : "pending"
+          }
+        >
+          {previewError
+            ? `${previewError} Editing and saving still work.`
+            : previewPaused
+              ? "Enter a whole number of shares to preview the new budget."
+              : "Previewing the new budget…"}
+        </Typography>
+      )}
       <Typography variant="h6">Positions</Typography>
       {allocations.length === 0 ? (
         <Typography variant="body2">No positions on this fund.</Typography>
@@ -474,6 +577,9 @@ export const FundVersionPage: React.FC = () => {
             fundId={fund.fund}
             versionId={versionId}
             fundVersionId={fundVersionId}
+            preview={previewAllocations[allocation.id] ?? null}
+            previewEdited={Boolean(drafts[allocation.id]?.overlay)}
+            onDraftChange={version.active ? onDraftChange : undefined}
             onSaved={onAllocationSaved}
             onRemoved={onAllocationRemoved}
           />
