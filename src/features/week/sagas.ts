@@ -407,6 +407,21 @@ export function* applyVersionActions({
   });
 }
 
+export function* allocateFromPositions({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/fund_versions/${encodeURIComponent(
+      request.id,
+    )}/allocate_from_positions/`,
+    method: "POST",
+  });
+  yield call(endpoints.actions.allocateFromPositions.handleResponse, {
+    request,
+    response,
+  });
+}
+
 export function* sagas() {
   yield takeEvery("week.portfolios.list/fetchPage", listPortfolios);
   yield takeEvery("week.cash.list/fetchPage", listCash);
@@ -446,5 +461,9 @@ export function* sagas() {
   yield takeEvery(
     "week.actions.applyVersionActions/request",
     applyVersionActions,
+  );
+  yield takeEvery(
+    "week.actions.allocateFromPositions/request",
+    allocateFromPositions,
   );
 }

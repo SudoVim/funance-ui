@@ -42,6 +42,7 @@ const allocation = {
   budget: "90",
   budget_delta: "10",
   budget_delta_shares: "1.77",
+  position_confidence_percentage: "0.42",
   suggested_shares: 1000,
   suggested_change: "0",
   start_value: "70",
@@ -100,9 +101,16 @@ describe("allocation row", () => {
     );
     expect(component.find("TextField").length).toEqual(1);
     expect(component.find("Figure").at(1).props().value).toEqual("$80.00");
-    expect(component.find("Figure").at(4).props().label).toEqual("Week");
-    expect(component.find("Figure").at(4).props().value).toEqual("10");
-    expect(component.find("Figure").at(4).props().detail).toEqual(
+    expect(component.find("Figure").at(3).props().marker).toEqual("a1-gap");
+    expect(component.find("Figure").at(4).props().label).toEqual("Gap shares");
+    expect(component.find("Figure").at(4).props().value).toEqual("+1.77");
+    expect(component.find("Figure").at(5).props().label).toEqual("Fund shares");
+    expect(component.find("Figure").at(5).props().value).toEqual("1000");
+    expect(component.find("Figure").at(6).props().label).toEqual("Confidence");
+    expect(component.find("Figure").at(6).props().value).toEqual("42.00%");
+    expect(component.find("Figure").at(7).props().label).toEqual("Week");
+    expect(component.find("Figure").at(7).props().value).toEqual("10");
+    expect(component.find("Figure").at(7).props().detail).toEqual(
       "↑ 40% · 80.50 · ↓ 20% · 70.25 · 40% inside",
     );
     component.find("Button").at(0).props().onClick();
@@ -169,6 +177,17 @@ describe("allocation row", () => {
     );
     expect(component.find("Button").length).toEqual(0);
     expect(component.find("Figure").at(1).props().value).toEqual("$75.00");
+    expect(component.find("Figure").at(3).props().label).toEqual("Fund shares");
+    expect(component.find("Figure").at(3).props().value).toEqual("1000");
+    expect(component.find("Figure").at(4).props().label).toEqual("Confidence");
+    expect(component.find("Figure").at(4).props().value).toEqual("42.00%");
+    const closedLabels = [];
+    const closedFigures = component.find("Figure");
+    for (let index = 0; index < closedFigures.length; index += 1) {
+      closedLabels.push(closedFigures.at(index).props().label);
+    }
+    expect(closedLabels).not.toContain("Gap shares");
+    expect(closedLabels).not.toContain("Budget gap");
     const lines = component.find("Typography");
     let action: Record<string, unknown> | null = null;
     for (let index = 0; index < lines.length; index += 1) {
@@ -179,6 +198,27 @@ describe("allocation row", () => {
     }
     expect(action?.children).toEqual("SELL_REMOVE_SHARES · 7 shares");
     expect(action?.["data-action-tone"]).toEqual("remove");
+  });
+
+  it("shows a negative gap-share count and a missing rolled-up confidence", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={{
+          ...allocation,
+          budget_delta_shares: "-2.5",
+          position_confidence_percentage: null,
+        }}
+        currentValue="80"
+        editable
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        onSaved={() => undefined}
+      />,
+    );
+    expect(component.find("Figure").at(4).props().value).toEqual("-2.50");
+    expect(component.find("Figure").at(6).props().value).toEqual("—");
   });
 
   it("does not reload when remounting with a prior save success", () => {

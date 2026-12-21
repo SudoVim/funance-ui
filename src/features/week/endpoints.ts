@@ -271,6 +271,10 @@ export const endpoints = {
       name: "week.actions.applyVersionActions",
       getKeyFromRequest: idFromRequest,
     }),
+    allocateFromPositions: createIndirectEndpointSlice<IdRequest, FundVersion>({
+      name: "week.actions.allocateFromPositions",
+      getKeyFromRequest: idFromRequest,
+    }),
   },
 };
 

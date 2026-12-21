@@ -119,4 +119,9 @@ export const selectors = {
       state.week.actions.applyVersionActions,
       { id },
     ),
+  allocateFromPositions: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.allocateFromPositions.getEndpoint(
+      state.week.actions.allocateFromPositions,
+      { id },
+    ),
 };
