@@ -148,6 +148,18 @@ export const terms = {
     label: "Budget gap",
     hint: "Budget minus live market value. A positive number means the fund is below its target.",
   },
+  budgetDeltaShares: {
+    label: "Gap shares",
+    hint: "Brokerage shares to buy or sell to close this position's budget gap at the latest price. A positive number is a buy. These are not fund allocation units.",
+  },
+  fundShares: {
+    label: "Fund shares",
+    hint: "Allocation units this position holds in the fund. These are not brokerage share counts.",
+  },
+  positionConfidence: {
+    label: "Confidence",
+    hint: "Rolled-up weekly, monthly, and quarterly confidence for this ticker. This page shows it and does not edit it.",
+  },
   confidence: {
     label: "Confidence",
     hint: "Rolled-up weekly, monthly, and quarterly confidence for this fund. This page shows it and does not edit it.",
@@ -219,6 +231,10 @@ export const terms = {
   applyPositionActions: {
     label: "Apply position actions",
     hint: "Rewrite allocation shares from the saved position actions. BUY and SELL_REMOVE_SHARES also change portfolio shares. This does not place a brokerage order.",
+  },
+  resetPositionsToValue: {
+    label: "Reset positions to value",
+    hint: "Rewrite each position's fund shares from current market values. This does not place a brokerage order.",
   },
   versionSummary: {
     label: "Version summary",

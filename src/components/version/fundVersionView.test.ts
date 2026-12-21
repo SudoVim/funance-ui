@@ -6,8 +6,9 @@ import {
   positionActionLabel,
   positionActionTone,
   positionActionUsesShares,
+  budgetDeltaSharesText,
   rangeReadingText,
-  sortAllocationsByGap,
+  sortAllocationsByShares,
 } from "./fundVersionView";
 
 const allocation = {
@@ -74,12 +75,20 @@ describe("fund version view", () => {
     expect(rows[0].position_value).toEqual("34906");
   });
 
-  it("orders positions by the largest budget gap", () => {
-    const ordered = sortAllocationsByGap([
-      { ...allocation, id: "a1", ticker: "GLDM", budget_delta: "10" },
-      { ...allocation, id: "a2", ticker: "SLV", budget_delta: "-40" },
+  it("orders positions by reverse fund shares, then ticker", () => {
+    const ordered = sortAllocationsByShares([
+      { ...allocation, id: "a1", ticker: "GLDM", shares: 400 },
+      { ...allocation, id: "a2", ticker: "SLV", shares: 900 },
+      { ...allocation, id: "a3", ticker: "IAU", shares: 900 },
     ]);
-    expect(ordered.map((row) => row.ticker)).toEqual(["SLV", "GLDM"]);
+    expect(ordered.map((row) => row.ticker)).toEqual(["IAU", "SLV", "GLDM"]);
+  });
+
+  it("formats signed budget delta shares to two decimals", () => {
+    expect(budgetDeltaSharesText("1.77")).toEqual("+1.77");
+    expect(budgetDeltaSharesText("-2.5")).toEqual("-2.50");
+    expect(budgetDeltaSharesText("0")).toEqual("0.00");
+    expect(budgetDeltaSharesText(null)).toEqual("—");
   });
 
   it("formats a range reading and a confidence integer", () => {

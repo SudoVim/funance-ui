@@ -6,7 +6,7 @@ import {
   TickerCandles,
   VersionAllocation,
 } from "features/week/types";
-import { ActionTone, moneyDelta } from "./versionView";
+import { ActionTone } from "./versionView";
 
 export const POSITION_ACTIONS = [
   "FLOAT",
@@ -91,30 +91,30 @@ export function mergeAllocationRows(
   });
 }
 
-export function allocationGapMagnitude(
-  allocation: Pick<
-    AllocationRowData,
-    "budget_delta" | "budget" | "position_value"
-  >,
-): number {
-  if (allocation.budget_delta != null && allocation.budget_delta !== "") {
-    const gap = Number(allocation.budget_delta);
-    return Number.isNaN(gap) ? 0 : Math.abs(gap);
-  }
-  const delta = moneyDelta(allocation.budget, allocation.position_value);
-  return delta == null ? 0 : Math.abs(delta);
-}
-
-export function sortAllocationsByGap(
+export function sortAllocationsByShares(
   allocations: AllocationRowData[],
 ): AllocationRowData[] {
   return [...allocations].sort((left, right) => {
-    const byGap = allocationGapMagnitude(right) - allocationGapMagnitude(left);
-    if (byGap !== 0) {
-      return byGap;
+    const byShares = right.shares - left.shares;
+    if (byShares !== 0) {
+      return byShares;
     }
     return left.ticker.localeCompare(right.ticker);
   });
+}
+
+export function budgetDeltaSharesText(
+  value: string | number | null | undefined,
+): string {
+  if (value == null || value === "") {
+    return "—";
+  }
+  const parsed = Number(value);
+  if (Number.isNaN(parsed)) {
+    return String(value);
+  }
+  const rounded = parsed.toFixed(2);
+  return parsed > 0 ? `+${rounded}` : rounded;
 }
 
 export function fundVersionCurrentValue(

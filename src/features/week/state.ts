@@ -30,5 +30,6 @@ export const state = combineReducers({
     updateFundVersion: endpoints.actions.updateFundVersion.reducer,
     applyShareAction: endpoints.actions.applyShareAction.reducer,
     applyVersionActions: endpoints.actions.applyVersionActions.reducer,
+    allocateFromPositions: endpoints.actions.allocateFromPositions.reducer,
   }),
 });

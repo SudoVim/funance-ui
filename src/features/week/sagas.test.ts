@@ -3,6 +3,7 @@ import { testSaga } from "redux-saga-test-plan";
 import { authRequest } from "features/api";
 import { documentForm, endpoints, replacementForm } from "./endpoints";
 import {
+  allocateFromPositions,
   applyShareAction,
   applyVersionActions,
   createNewVersions,
@@ -557,6 +558,19 @@ describe("week sagas", () => {
       })
       .next(response)
       .call(endpoints.actions.applyVersionActions.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+    testSaga(allocateFromPositions, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_versions/fv-1/allocate_from_positions/",
+        method: "POST",
+      })
+      .next(response)
+      .call(endpoints.actions.allocateFromPositions.handleResponse, {
         request,
         response,
       })

@@ -9,13 +9,14 @@ import { terms } from "components/terms";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
 import { tickerDashboardPath } from "components/dashboard/paths";
-import { money } from "components/week/format";
+import { money, percent } from "components/week/format";
 import { parseShareInput } from "./FundVersionRow";
 import { allocationConfidencePath } from "./paths";
 import {
   AllocationRowData,
   CANDLE_PERIODS,
   POSITION_ACTIONS,
+  budgetDeltaSharesText,
   confidenceInteger,
   positionActionLabel,
   positionActionTone,
@@ -310,6 +311,29 @@ export const AllocationRow: React.FC<Props> = ({
             marker={`${allocation.id}-gap`}
           />
         )}
+        {editable && (
+          <Figure
+            {...terms.budgetDeltaShares}
+            value={budgetDeltaSharesText(allocation.budget_delta_shares)}
+            marker={`${allocation.id}-gap-shares`}
+          />
+        )}
+      </FigureRow>
+      <FigureRow>
+        <Figure
+          {...terms.fundShares}
+          value={String(allocation.shares)}
+          marker={`${allocation.id}-shares`}
+        />
+        <Figure
+          {...terms.positionConfidence}
+          value={
+            allocation.position_confidence_percentage == null
+              ? "—"
+              : percent(allocation.position_confidence_percentage)
+          }
+          marker={`${allocation.id}-confidence`}
+        />
       </FigureRow>
       <FigureRow>
         {CANDLE_PERIODS.map((period) => (
