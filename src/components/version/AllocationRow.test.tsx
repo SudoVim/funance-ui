@@ -183,7 +183,11 @@ describe("allocation row", () => {
 
   it("does not reload when remounting with a prior save success", () => {
     const onSaved = vi.fn();
-    useSelector.mockImplementation(() => ({ isFilled: true, success: true }));
+    useSelector.mockImplementation(() => ({
+      isFilled: true,
+      success: true,
+      data: allocation,
+    }));
     shallow(
       <AllocationRow
         allocation={allocation}

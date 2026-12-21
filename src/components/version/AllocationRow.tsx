@@ -39,7 +39,7 @@ export type Props = {
   versionId: string;
   fundVersionId: string;
   ranges?: RangeReadings;
-  onSaved: () => void;
+  onSaved: (saved: AllocationRowData) => void;
 };
 
 const fieldSx = {
@@ -161,7 +161,9 @@ export const AllocationRow: React.FC<Props> = ({
     }
     if (savedHere.current) {
       savedHere.current = false;
-      onSaved();
+      if (saved.success) {
+        onSaved(saved.data);
+      }
     }
     dispatch(actions.week.updateAllocation.clear({ id: allocation.id }));
   }, [saved, onSaved, dispatch, allocation.id]);

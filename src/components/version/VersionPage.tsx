@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link as RouterLink, useParams } from "react-router";
 import { Box, Button, Typography } from "@mui/material";
@@ -15,8 +15,11 @@ import {
 } from "components/dashboard/scope";
 import { money, pageResults } from "components/week/format";
 import { FundVersionRow } from "./FundVersionRow";
+import { useHeldRetrieve } from "./heldRetrieve";
+import { VersionPageSkeleton } from "./PageSkeletons";
 import { VersionSummary } from "./VersionSummary";
 import { portfolioVersionPath } from "./paths";
+import { overlayFundVersions, overlayNestedFunds } from "./savedRows";
 import {
   fundCurrentValue,
   mergeFundRows,
@@ -61,6 +64,8 @@ export const VersionPage: React.FC = () => {
     }),
   );
 
+  const [savedFunds, setSavedFunds] = useState<Record<string, FundVersion>>({});
+
   const reload = useCallback(() => {
     dispatch(actions.week.versions.retrieve.request({ id: versionId }));
     dispatch(
@@ -71,13 +76,24 @@ export const VersionPage: React.FC = () => {
     );
   }, [dispatch, versionId]);
 
+  const onFundSaved = useCallback(
+    (saved: FundVersion) => {
+      setSavedFunds((current) => ({ ...current, [saved.id]: saved }));
+      reload();
+    },
+    [reload],
+  );
+
   useEffect(() => {
     dispatch(actions.week.portfolios.list.fetchPage(PAGE));
     reload();
   }, [dispatch, portfolioId, reload]);
 
+  const version = useHeldRetrieve(versionEndpoint, versionId);
+  const versionReady = version != null && version.portfolio === portfolioId;
+
   useEffect(() => {
-    if (!versionEndpoint.isFilled || !versionEndpoint.success) {
+    if (!versionReady) {
       return;
     }
     dispatch(
@@ -86,31 +102,33 @@ export const VersionPage: React.FC = () => {
         portfolio: portfolioId,
       }),
     );
-  }, [dispatch, portfolioId, versionEndpoint, versionId]);
+  }, [dispatch, portfolioId, versionReady]);
 
   const portfolios = pageResults<Portfolio>(portfoliosPage);
   const portfolio = portfolios.find((item) => item.id === portfolioId);
   const versions = pageResults<PortfolioVersion>(versionsPage).filter(
-    (version) => version.portfolio === portfolioId,
+    (item) => item.portfolio === portfolioId,
   );
-  const version =
-    versionEndpoint.isFilled && versionEndpoint.success
-      ? versionEndpoint.data
-      : null;
-  const listedFunds = pageResults<FundVersion>(fundVersionsPage).filter(
-    (fund) => fund.portfolio_version === versionId,
+  const listedFunds = overlayFundVersions(
+    pageResults<FundVersion>(fundVersionsPage).filter(
+      (fund) => fund.portfolio_version === versionId,
+    ),
+    savedFunds,
   );
   const funds = version
     ? sortFundsByChange(
         version,
-        mergeFundRows(version.fund_versions, listedFunds),
+        mergeFundRows(
+          overlayNestedFunds(version.fund_versions, savedFunds),
+          listedFunds,
+        ),
       )
     : [];
 
-  if (!versionEndpoint.isFilled) {
-    return <Typography>Loading version…</Typography>;
-  }
-  if (!versionEndpoint.success || !version) {
+  if (!version) {
+    if (!versionEndpoint.isFilled) {
+      return <VersionPageSkeleton />;
+    }
     return <Typography>Could not load this version.</Typography>;
   }
   if (version.portfolio !== portfolioId) {
@@ -237,7 +255,7 @@ export const VersionPage: React.FC = () => {
             editable={version.active}
             portfolioId={portfolioId}
             versionId={versionId}
-            onSaved={reload}
+            onSaved={onFundSaved}
           />
         ))
       )}

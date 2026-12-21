@@ -115,7 +115,7 @@ Challenge these directly. They are the current reading of the requirements, the 
 - Each cadence has its own value. Changing weekly leaves monthly and quarterly unchanged.
 - Saving writes the active allocation. The existing write is `PATCH /api/v1/fund_version_allocations/{id}/`.
 - A confidence save sends only the three confidence integers. It leaves `version_action` and `modify_shares` as they already are.
-- After a save started on this page, reload the fund version and the history. Clear leftover save success from earlier in the session, matching `FundVersionRow`. A failed save shows the error on the page.
+- After a save started on this page, write the patch response onto the allocation, then reload the fund version and the history in the background. Clear leftover save success from earlier in the session, matching `FundVersionRow`. A failed save shows the error on the page. The reload does not blank the page.
 
 ### Scope and history
 
@@ -137,6 +137,18 @@ Challenge these directly. They are the current reading of the requirements, the 
 - Custom input can use a numeric keypad (`inputMode: "numeric"`), matching the version-page share fields.
 - Candlesticks and the trend graph stay readable at phone width and at desktop width.
 - Version-page fund fields already go full width on a phone. Confidence presets and the custom field wrap the same way.
+- While the first retrieve has not succeeded, the page shows MUI `Skeleton` cards for the crumbs, each cadence chart, the presets, and the trend graph. Those cards stay readable at phone width and at desktop width.
+
+## Purpose and assumptions for refresh and loading
+
+Purpose: saving confidence should update the three integers immediately and leave the candlesticks and trend on screen. A background refresh may follow. The first load may show skeleton cards. A save must not blank the page to `Loading confidence…`.
+
+Assumptions:
+
+- `PATCH /api/v1/fund_version_allocations/{id}/` returns the saved allocation. The page writes those confidence integers onto the current allocation at once.
+- Retrieve sets `isFilled` to false while a refresh is in flight. The page keeps the last successful version and fund version for the current ids and continues to render them.
+- Candle requests stay keyed by ticker symbol and whether the version is active. A save does not refetch the three cadence charts when those stay the same.
+- History list refetch keeps the previous filled history on screen, matching the paginated list lifecycle.
 
 ## Current tools
 

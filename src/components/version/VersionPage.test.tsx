@@ -275,6 +275,47 @@ describe("portfolio version page", () => {
     expect(component.find("Figure").at(2).props().tone).toEqual("down");
     expect(component.find("VersionSummary").at(0).props().tone).toEqual("down");
   });
+
+  it("shows skeleton cards while the version loads", () => {
+    mockPage({ version: { isFilled: false } });
+    const component = shallow(<VersionPage />);
+    expect(component.find("VersionPageSkeleton").length).toEqual(1);
+    expect(component.text()).not.toContain("Loading version");
+    expect(component.find("FundVersionRow").length).toEqual(0);
+  });
+
+  it("updates a saved fund row in place from the patch response", () => {
+    mockPage({ version: activeVersion });
+    const component = shallow(<VersionPage />);
+    component.find("FundVersionRow").at(0).props().onSaved({
+      id: "fv-1",
+      fund: "f1",
+      fund_name: "Income",
+      portfolio_version: "v-now",
+      active: true,
+      portfolio_shares: 12,
+      version_action: "ADD",
+      modify_shares: 2,
+      start_value: "70",
+      end_value: null,
+      position_value: "80",
+      budget: "90",
+      budget_delta: "10",
+      suggested_portfolio_change: 100,
+      suggested_portfolio_change_value: "-4",
+      allocations: [],
+    });
+    expect(
+      component.find("FundVersionRow").at(0).props().fund.portfolio_shares,
+    ).toEqual(12);
+    expect(
+      component.find("FundVersionRow").at(0).props().fund.version_action,
+    ).toEqual("ADD");
+    expect(component.find("Skeleton").length).toEqual(0);
+    expect(component.find("ScopeTitle").at(0).props().children).toEqual(
+      "Active 2026-12-08",
+    );
+  });
 });
 
 describe("portfolio versions redirect", () => {

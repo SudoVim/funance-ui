@@ -233,4 +233,45 @@ describe("fund version page", () => {
       "75",
     );
   });
+
+  it("shows skeleton cards while the fund version loads", () => {
+    const values = [
+      filled([portfolio]),
+      { isFilled: false },
+      { isFilled: false },
+      { isFilled: false },
+      { isFilled: false },
+    ];
+    let call = 0;
+    useSelector.mockImplementation(() => {
+      const value = values[Math.min(call, values.length - 1)];
+      call += 1;
+      return value;
+    });
+    const component = shallow(<FundVersionPage />);
+    expect(component.find("FundVersionPageSkeleton").length).toEqual(1);
+    expect(component.text()).not.toContain("Loading fund version");
+    expect(component.find("AllocationRow").length).toEqual(0);
+  });
+
+  it("updates a saved position in place from the patch response", () => {
+    mockPage({ version: activeVersion, fund: fundVersion });
+    const component = shallow(<FundVersionPage />);
+    component
+      .find("AllocationRow")
+      .at(0)
+      .props()
+      .onSaved({
+        ...allocation,
+        version_action: "BUY",
+        modify_shares: 4,
+      });
+    expect(
+      component.find("AllocationRow").at(0).props().allocation.version_action,
+    ).toEqual("BUY");
+    expect(
+      component.find("AllocationRow").at(0).props().allocation.modify_shares,
+    ).toEqual(4);
+    expect(component.find("Skeleton").length).toEqual(0);
+  });
 });

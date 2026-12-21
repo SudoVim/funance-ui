@@ -4,6 +4,7 @@ import { Link as RouterLink } from "react-router";
 import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
 import { actions, selectors } from "features";
 import { getError } from "features/api/request";
+import { FundVersion } from "features/week/types";
 import { terms } from "components/terms";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
@@ -27,7 +28,7 @@ export type Props = {
   editable: boolean;
   portfolioId?: string;
   versionId?: string;
-  onSaved: () => void;
+  onSaved: (saved: FundVersion) => void;
 };
 
 const fieldSx = {
@@ -137,7 +138,9 @@ export const FundVersionRow: React.FC<Props> = ({
     }
     if (savedHere.current) {
       savedHere.current = false;
-      onSaved();
+      if (saved.success) {
+        onSaved(saved.data);
+      }
     }
     dispatch(actions.week.updateFundVersion.clear({ id: fund.id }));
   }, [saved, onSaved, dispatch, fund.id]);

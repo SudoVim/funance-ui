@@ -248,4 +248,27 @@ describe("confidence page", () => {
     expect(component.find("Figure").at(1).props().value).toEqual("50");
     expect(component.find("Figure").at(2).props().value).toEqual("100");
   });
+
+  it("shows skeleton cards while confidence loads", () => {
+    const values = [
+      filled([portfolio]),
+      { isFilled: false },
+      { isFilled: false },
+      filled([]),
+      { isFilled: false },
+      { isFilled: false },
+      { isFilled: false },
+      { isFilled: false },
+    ];
+    let call = 0;
+    useSelector.mockImplementation(() => {
+      const value = values[call % values.length];
+      call += 1;
+      return value;
+    });
+    const component = shallow(<ConfidencePage />);
+    expect(component.find("ConfidencePageSkeleton").length).toEqual(1);
+    expect(component.text()).not.toContain("Loading confidence");
+    expect(component.find("CandleChart").length).toEqual(0);
+  });
 });

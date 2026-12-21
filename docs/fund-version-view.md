@@ -84,7 +84,7 @@ Shared chrome: crumbs back to Portfolios and to the portfolio version. The fund 
 | `GET /api/v1/fund_versions/{id}/`                       | One fund version: confidence, actions, budgets, and nested allocations with the three confidence integers, position actions, and brokerage share counts. |
 | `GET /api/v1/tickers/{symbol}/candles/?period=&limit=1` | Last finished range and break probabilities for one ticker and cadence. Active versions only.                                                            |
 
-- Position edits use `PATCH /api/v1/fund_version_allocations/{id}/` with `version_action` and `modify_shares`. That save leaves the confidence integers unchanged.
+- Position edits use `PATCH /api/v1/fund_version_allocations/{id}/` with `version_action` and `modify_shares`. That save leaves the confidence integers unchanged. The page writes the patch response onto that position at once.
 - Apply uses `POST /api/v1/fund_versions/{id}/apply_portfolio_share_action/` and `POST /api/v1/fund_versions/{id}/apply_version_actions/`.
 - The page does not list `GET /api/v1/fund_versions/?portfolio_version=`. That list is slow, and retrieve already returns the one fund.
 
@@ -104,6 +104,18 @@ Allocation confidence integers are 0 to 100. Do not pass them through `percent()
 - Candlestick charts and the confidence trend. Those live on the confidence page.
 - Shopping list.
 - Allocate from positions, and reset portfolio to value.
+
+## Purpose and assumptions for refresh and loading
+
+Purpose: saving one position should feel instant. The page updates that allocation from the patch response, keeps the current fund version on screen, and does not flash `Loading fund version…`. Apply may refresh in the background. The first load may show skeleton cards.
+
+Assumptions:
+
+- `PATCH /api/v1/fund_version_allocations/{id}/` returns the saved allocation. The page merges that allocation into the current fund version immediately.
+- A background retrieve may still run after a save or apply. Retrieve sets `isFilled` to false while it is in flight. The page keeps the last successful version and fund version for the current ids and continues to render them.
+- Candle requests for range readings are keyed by the list of ticker symbols and whether the version is active. Saving or applying does not change that key when the tickers stay the same, so the page does not fire the three candle requests per position again.
+- While the first retrieve has not succeeded, the page shows MUI `Skeleton` cards that follow the crumbs, fund figures, apply buttons, and position rows. Those cards go full width on a phone.
+- Position figures, position sort order, and reset-to-value stay as they are.
 
 ## Later
 
