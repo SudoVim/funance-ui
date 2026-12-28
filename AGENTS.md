@@ -4,6 +4,8 @@ Funance UI (`SudoVim/funance-ui`) is the React app for a personal portfolio trac
 
 Read this file before a multi-step change. Update **Progress** when work lands on `master` or a direction changes. Keep that section short; git history holds the detail.
 
+Documentation index: `docs/README.md` (living page notes, patterns, planning).
+
 For non-obvious behavior, read `docs/patterns/` and only rely on notes with `status: verified`. Ask a human to verify a `proposed` note before a change depends on it.
 
 ## Open issues
@@ -99,4 +101,5 @@ Not built yet:
 
 - A page for fund adjustments. `FundAdjustments.tsx` is the leftover component.
 - `README.md` still describes Create React App.
-- The portfolio version page is on `feature/portfolio-version-view` and is not on `master` yet. The living note is `docs/portfolio-version-view.md`.
+
+Planning gaps for requested UX improvements: `docs/planning/improvement-areas-gap-analysis-2026-12-27.md`.
