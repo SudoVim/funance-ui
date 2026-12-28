@@ -16,12 +16,14 @@ Give Michael and future agents a single, code-grounded map from each requested i
 
 The UI distinguishes three share counts (see `docs/fund-version-view.md` and `src/components/terms.ts`):
 
-| Name in UI | API field | Meaning |
-| ---------- | --------- | ------- |
+| Name in UI | API / UI type field | Meaning |
+| ---------- | ------------------- | ------- |
 | Portfolio shares | `FundVersion.portfolio_shares` | Fund’s allocation units inside the portfolio |
-| Fund shares | `FundVersionAllocation.shares` | Ticker’s allocation units inside the fund |
+| Fund shares | `Allocation.shares` (funance model `FundVersionAllocation`) | Ticker’s allocation units inside the fund |
 | Total fund shares | `FundVersion.shares` | Cap on fund allocation units for that fund version (`remaining_shares` = total minus sum of allocation `shares`) |
-| Held / brokerage shares | `FundVersionAllocation.position_shares` | Shares held in the brokerage account |
+| Held / brokerage shares | `Allocation.position_shares` | Shares held in the brokerage account |
+
+In this repo, allocation rows use the `Allocation` type in `src/features/week/types.ts`, not the Django model name.
 
 ---
 
@@ -47,8 +49,9 @@ The UI distinguishes three share counts (see `docs/fund-version-view.md` and `sr
 
 ### Proposed PR slice (optional second): **Total fund shares on portfolio version row**
 
-- **Scope:** If Michael wants total at portfolio level too, add subtitle or small figure on `FundVersionRow` when `shares` is present on merged fund row (requires merged list payload to include `shares` from `GET fund_versions/?portfolio_version=`).
-- **Backend:** Confirm list serializer includes `shares` (detail retrieve already does).
+- **Scope:** If Michael wants total at portfolio level too, add subtitle or small figure on `FundVersionRow` when `shares` is on the merged fund row. `VersionPage` builds rows with `mergeFundRows()` in `versionView.ts` (`VersionFundRow`). Today that merge copies portfolio-share fields and `allocationActions` from the list retrieve but **not** `shares` or `remaining_shares`, even though `GET /api/v1/fund_versions/?portfolio_version=` uses `FundVersionSerializer` and already returns `shares`.
+- **Components:** Extend `VersionFundRow` + `mergeFundRows()` to pass `shares` / `remaining_shares` through, then show them on `FundVersionRow.tsx`.
+- **Backend:** **None** for list payload (field already serialized); UI merge only.
 
 ### Assumptions
 
@@ -73,7 +76,7 @@ The UI distinguishes three share counts (see `docs/fund-version-view.md` and `sr
 ### Proposed PR slice: **Wash-sale window badge on fund version positions** (blocked on backend)
 
 - **Scope:** When `last_buy_at` / `last_sell_at` (or a single `recent_trade_at` + side) is inside 30 calendar days, show a compact warning on `AllocationRow` (badge + `TermLabel` tooltip). On mobile: badge on the ticker title line; on desktop: same line before action select.
-- **Components:** New helper `tradeWindowWarning.ts`, `AllocationRow.tsx`, optional reuse on `ConfidencePage.tsx` header, `terms.ts`.
+- **Components:** New helper alongside `fundVersionView.ts` / `confidenceView.ts` (e.g. `tradeWindowWarning.ts` using `calendarDay` per `date-slice-before-dayjs`), `AllocationRow.tsx`, optional reuse on `ConfidencePage.tsx` header, `terms.ts`.
 - **Backend (funance):** Expose per-ticker trade timestamps for the portfolio’s holding accounts, scoped to the version window or “as of today”, e.g. fields on `FundVersionAllocationSerializer` or `GET …/tickers/{symbol}/recent_trades/?days=30`. UI cannot ship without this.
 - **Tests:** Unit tests for date math (30-day window, timezone: use `calendarDay` / local date consistent with `date-slice-before-dayjs`).
 
@@ -93,11 +96,12 @@ The UI distinguishes three share counts (see `docs/fund-version-view.md` and `sr
 | ------- | -------------- | -------------- | --------- |
 | **Position actions** (planned) | Editable selects + pills on fund version | Read-only pills | `AllocationRow.tsx`, `fundVersionView.ts` (`POSITION_ACTIONS`) |
 | **Fund actions** | Portfolio version row | Read-only pill | `FundVersionRow.tsx` |
-| **Sales (realized)** | Not on version pages | Parsed **Actions** list inside `version_summary` prose only | `VersionSummary.tsx`, `formatVersionSummary` in `versionView.ts` |
-| **Generations** (dividends, etc.) | Not on version pages | Parsed **Generations** list in summary only | Same |
+| **Sale / dividend revenue (portfolio, version window)** | **Yes** — portfolio-level **Sale revenue** and **Dividend revenue** figures on `VersionPage` (same row as cost basis / value change) | Same figures | `VersionPage.tsx`, `terms.saleRevenue` / `terms.dividendRevenue`; covered in `VersionPage.test.tsx` for active versions |
+| **Per-fund / per-position brokerage sales** | **No** structured list | Parsed **Actions** lines inside `version_summary` prose only | `VersionSummary.tsx`, `formatVersionSummary` in `versionView.ts` |
+| **Generations** (dividends, etc.) | **No** structured list | Parsed **Generations** list in summary only | Same |
 | **Available** (interest) | Dashboard fund/ticker only | Same | `available_interest` via `GET …/available_interest/`, `HoldingSummary` / `AnnualizedReturn` |
 
-**Gap:** On an **active** plan, Michael cannot see brokerage **sales** or **generations** for the version period, or **available interest**, in one place next to position actions. Closed versions depend on prose parsing, not structured tables.
+**Gap:** The portfolio version page already shows **version-window sale and dividend revenue totals** for active and closed versions. What is missing is **per-fund / per-position** brokerage activity for that window, **structured** Actions and Generations (not prose in `version_summary`), and **available interest** next to position planning. Closed versions still depend on parsing summary text for line-item sales and generations.
 
 ### Proposed PR slice A: **Version activity panel on portfolio version** (backend-heavy)
 
@@ -113,8 +117,8 @@ The UI distinguishes three share counts (see `docs/fund-version-view.md` and `sr
 
 ### Proposed PR slice C: **Surface available interest on fund version** (lighter)
 
-- **Scope:** Call existing `GET /portfolios/{id}/funds/{fundId}/tickers/{symbol}/available_interest/` (or fund-level interest) from `FundVersionPage` / `AllocationRow` for context while planning.
-- **Backend:** **None** if existing endpoints suffice.
+- **Scope:** Fetch interest once at **fund version** scope (e.g. on `FundVersionPage` via portfolio + fund ids) and show a single figure or per-ticker map passed into rows. Avoid **N+1** calls from every `AllocationRow` to `ticker_available_interest`.
+- **Backend:** **None** if existing portfolio- or fund-level interest endpoints suffice; optional batched payload later.
 - **Tests:** Mock endpoint in shallow tests; saga coverage optional.
 
 ### Assumptions
@@ -142,10 +146,10 @@ Client-side navigation from a long **fund version** page keeps **`window.scrollY
 
 This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus logic there). It is missing **route-change scroll-to-top** (or scroll restoration keyed by pathname).
 
-### Proposed PR slice: **Scroll to top on version-scope route changes**
+### Proposed PR slice: **Scroll to top on authenticated route changes**
 
-- **Scope:** On pathname change under `/app/portfolios/…`, scroll to top. Prefer a tiny `useScrollToTop` in `Top.tsx` or a `ScrollRestoration` from `react-router` with `getKey={(location) => location.pathname}`.
-- **Components:** `src/components/root/Top.tsx` or new `src/components/root/useScrollToTop.ts`; optionally exclude week wizard if it should keep its own behavior (wizard already resets per step).
+- **Scope:** Reset scroll on pathname change for **`/app/*`** (not only `/app/portfolios/…`), so dashboard → long pages also start at the top unless product decides otherwise. Prefer a tiny `useScrollToTop` in `Top.tsx` listening to `useLocation().pathname`, or `ScrollRestoration` imported from **`react-router`** (same package as `RouterProvider` in `root/index.tsx`) with `getKey={(location) => location.pathname}`. Confirm the export exists in this repo’s `react-router` version when implementing.
+- **Components:** `src/components/root/Top.tsx` or new `src/components/root/useScrollToTop.ts`. Week wizard can keep its step `scrollTo` effect either way.
 - **Backend:** **None**.
 - **Mobile / desktop:** Same `window` scroll; ensure `behavior: "instant"` or `"auto"` to avoid jank on phones.
 - **Tests:** Lightweight test that hook fires on `pathname` change (mock `useLocation`); optional computer-use check on dev server.
@@ -173,9 +177,9 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 
 ### Proposed PR slice A: **Ticker confidence delta on confidence page** (mostly frontend)
 
-- **Scope:** From existing `allocationHistory` list, take the prior row’s three integers and show `+N` / `−N` / `=` next to each cadence on `ConfidencePage` (active and closed).
+- **Scope:** From existing `allocationHistory` list, take the **prior** row’s three integers and show `+N` / `−N` / `=` next to each cadence on `ConfidencePage` (active and closed).
 - **Components:** `confidenceView.ts` (`confidenceDelta(previous, current)`), `ConfidencePage.tsx`, `terms.ts`.
-- **Backend:** **None** if history ordering is stable (confirm API returns chronological order).
+- **Backend:** funance orders allocation history chronologically when `fund` and `ticker` query params are set (`FundVersionAllocationViewSet.get_queryset`). **Pagination:** `ConfidencePage` today loads only `page: 1`; for long histories, either fetch additional pages, add a “vs previous version only” API field, or document that delta compares to the newest **older** row on page 1.
 - **Tests:** `confidenceView.test.ts` for delta formatting.
 
 ### Proposed PR slice B: **Fund rolled-up confidence delta on version pages** (needs parent fetch or API)
@@ -202,7 +206,7 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 
 | Mechanism | Behavior | Key files |
 | --------- | -------- | --------- |
-| `PortfolioVersion.active` | When `false`, UI hides editors (`editable={version.active}`) | `VersionPage.tsx`, `FundVersionPage.tsx`, `AllocationRow.tsx`, `FundVersionRow.tsx` |
+| `PortfolioVersion.active` | When `false`, UI hides editors (`editable={version.active}`) spread across many components | `VersionPage.tsx`, `FundVersionPage.tsx`, `AllocationRow.tsx`, `FundVersionRow.tsx`, `ConfidencePage.tsx` |
 | Closing a version | Only via **Create new versions** on week wizard (`POST …/create_new_versions/`), which opens a new active version and ends the previous one | `Week.tsx`, `createNewVersions` saga |
 | API on closed | funance still allows PATCH on fund versions; UI refuses edits (`docs/portfolio-version-view.md`) | — |
 
@@ -210,8 +214,8 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 
 ### Proposed PR slice: **Locked portfolio version UI** (blocked on backend)
 
-- **Scope:** When `locked` (name TBD) is true on an active version: treat like closed for editors—disable inputs, apply buttons, remove position, confidence saves; show “Locked” chip in `VersionPage` title row; hide week wizard “create” if current version locked (product choice).
-- **Components:** `VersionPage.tsx`, `FundVersionPage.tsx`, `FundVersionRow.tsx`, `AllocationRow.tsx`, `ConfidencePage.tsx`, `Week.tsx` (disable edits if active version locked).
+- **Scope:** When `locked` (name TBD) is true on an active version: treat like closed for editors—disable inputs, **apply** / **preview** actions, remove position, confidence saves, and **shopping-list check** writes; show “Locked” chip in `VersionPage` title row; hide week wizard “create” if current version locked (product choice).
+- **Components:** Centralize editability in `versionView.ts`, e.g. `versionEditable(version)` → `version.active && !version.locked`, and pass `editable={versionEditable(version)}` everywhere instead of duplicating `version.active`. Surfaces include `VersionPage.tsx`, `FundVersionPage.tsx`, `FundVersionRow.tsx`, `AllocationRow.tsx`, `ConfidencePage.tsx`, `Week.tsx`, and `ShoppingListPage.tsx` / check toggles.
 - **Backend:** New field e.g. `PortfolioVersion.locked_at` / `is_locked`, `POST …/portfolio_versions/{id}/lock/` (idempotent), reject PATCH on fund/allocation when locked. UI types in `types.ts`, saga for lock action.
 - **Mobile / desktop:** Locked chip full width under title on mobile; inline with Previous/Next on desktop.
 - **Tests:** Rows receive `editable={false}` when `version.active && version.locked`; lock button dispatches action.
@@ -242,10 +246,10 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 - **Brokerage shares:** Shown as “N held” on fund version only.
 - **Dashboard:** Allocation labels show **name + percent** only.
 
-### Proposed PR slice A: **Ticker fund shares on dashboard fund allocation** (frontend-only)
+### Proposed PR slice A: **Ticker fund shares on dashboard fund allocation** (small backend + UI)
 
-- **Scope:** Extend `AllocationBar` labels (or tooltips) with fund `shares` when nested version allocations include them (may require version list payloads to carry allocation `shares`—today nested `VersionAllocation` on portfolio version omits `shares`; only value fields).
-- **Backend:** Add `shares` to `PortfolioAllocationValueSerializer` or dashboard-specific endpoint.
+- **Scope:** Extend `AllocationBar` labels (or tooltips) with fund `shares` when nested version allocations include them. Today nested `VersionAllocation` on the portfolio version payload omits `shares` (value fields only).
+- **Backend:** Add `shares` to funance `PortfolioAllocationValueSerializer` (or a dashboard-specific endpoint)—same dependency called out in the implementation order table.
 
 ### Proposed PR slice B: **Brokerage quantity on ticker dashboard**
 
