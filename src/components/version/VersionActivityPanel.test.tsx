@@ -47,6 +47,17 @@ describe("VersionActivityPanel", () => {
     });
   });
 
+  it("shows an error when the activity request fails", () => {
+    vi.mocked(useSelector).mockReturnValue({
+      isFilled: true,
+      success: false,
+    });
+    const tree = shallow(<VersionActivityPanel versionId="v1" funds={[]} />);
+    expect(tree.text()).toContain(
+      "Could not load brokerage activity for this version.",
+    );
+  });
+
   it("renders activity sections when data is filled", () => {
     vi.mocked(useSelector).mockReturnValue({
       isFilled: true,

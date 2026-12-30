@@ -36,6 +36,10 @@ export function VersionActivityPanel({ versionId, funds }: Props) {
   );
 
   useEffect(() => {
+    setFundFilter("");
+  }, [versionId]);
+
+  useEffect(() => {
     dispatch(
       actions.week.versionActivity.request({
         versionId,
@@ -93,7 +97,11 @@ export function VersionActivityPanel({ versionId, funds }: Props) {
                 {terms.versionActivityWindow.label}
               </TermLabel>
               :{" "}
-              {formatActivityWindow(activity.window_start, activity.window_end)}
+              {formatActivityWindow(
+                activity.window_start,
+                activity.window_end,
+                activity.active,
+              )}
             </Typography>
           )}
         </Box>

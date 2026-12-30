@@ -10,7 +10,7 @@ The UI loads `GET /api/v1/portfolio_versions/{id}/activity/` (funance #169). Opt
 
 ## Assumptions
 
-- **Window:** `window_start` through `window_end` (inclusive calendar dates). Active versions without `ended_at` use `window_end` through today on the server. Display uses these fields, not `started_at` / `ended_at` offsets.
+- **Window:** `window_start` through `window_end` (inclusive calendar dates). Active versions without `ended_at` use `window_end` through today on the server. Display uses these fields, not `started_at` / `ended_at` offsets. Inactive versions with no `ended_at` may return `window_end: null`; the panel shows an open-ended label instead of “through today”.
 - **Complementary views:** A sell may appear in `actions` and as one or more `sales` lots. They are not summed together in the UI.
 - **Decimals:** API amounts are strings; the UI uses existing `money()` formatting.
 - **Prose summary:** Closed versions still show `version_summary`; this panel does not parse or replace it.

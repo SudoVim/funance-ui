@@ -27,6 +27,53 @@ type ExpandState = {
   generations: boolean;
 };
 
+const TRADES_GRID_SM =
+  "72px minmax(72px, 0.6fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(0, 1fr)";
+
+const SALES_GRID_SM =
+  "minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.45fr) minmax(72px, 0.45fr) minmax(72px, 0.45fr) minmax(72px, 0.55fr)";
+
+const GENERATIONS_GRID_SM =
+  "minmax(72px, 0.5fr) minmax(72px, 0.45fr) minmax(0, 1fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr)";
+
+function ActivityDesktopHeader({
+  columns,
+  gridTemplateColumns,
+}: {
+  columns: Array<{ label: string; hint?: string }>;
+  gridTemplateColumns: string;
+}) {
+  return (
+    <Box
+      sx={{
+        display: { xs: "none", sm: "grid" },
+        gridTemplateColumns,
+        columnGap: 1.5,
+        pb: 0.5,
+        mb: 0.5,
+        borderBottom: 1,
+        borderColor: "divider",
+      }}
+    >
+      {columns.map((column) => (
+        <Typography
+          key={column.label}
+          variant="caption"
+          color="text.secondary"
+          component="div"
+          sx={{ fontWeight: 600 }}
+        >
+          {column.hint ? (
+            <TermLabel hint={column.hint}>{column.label}</TermLabel>
+          ) : (
+            column.label
+          )}
+        </Typography>
+      ))}
+    </Box>
+  );
+}
+
 function ShowAllButton({
   hiddenCount,
   onClick,
@@ -73,6 +120,17 @@ export function VersionActivityTrades({
   }
   return (
     <Box>
+      <ActivityDesktopHeader
+        gridTemplateColumns={TRADES_GRID_SM}
+        columns={[
+          terms.symbol,
+          terms.tradeDate,
+          terms.tradeType,
+          terms.quantity,
+          terms.price,
+          terms.amount,
+        ]}
+      />
       {visible.map((row) => (
         <Box
           key={`${row.ticker}:${row.date}:${row.action}:${row.notional}`}
@@ -81,7 +139,7 @@ export function VersionActivityTrades({
             display: "grid",
             gridTemplateColumns: {
               xs: "minmax(0, 1fr)",
-              sm: "72px minmax(72px, 0.6fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(0, 1fr)",
+              sm: TRADES_GRID_SM,
             },
             columnGap: 1.5,
             rowGap: 0.5,
@@ -189,6 +247,17 @@ export function VersionActivitySales({
   }
   return (
     <Box>
+      <ActivityDesktopHeader
+        gridTemplateColumns={SALES_GRID_SM}
+        columns={[
+          terms.symbol,
+          terms.saleDate,
+          { label: "Sale", hint: "Quantity and sale price per share." },
+          terms.proceeds,
+          terms.purchaseDate,
+          terms.versionRealizedGain,
+        ]}
+      />
       {visible.map((row) => {
         const tone = gainTone(row.realized_gain);
         const gainColor =
@@ -205,7 +274,7 @@ export function VersionActivitySales({
               display: "grid",
               gridTemplateColumns: {
                 xs: "minmax(0, 1fr)",
-                sm: "minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.45fr) minmax(72px, 0.45fr) minmax(72px, 0.45fr) minmax(72px, 0.55fr)",
+                sm: SALES_GRID_SM,
               },
               columnGap: 1.5,
               rowGap: 0.5,
@@ -273,6 +342,16 @@ export function VersionActivityGenerations({
   }
   return (
     <Box>
+      <ActivityDesktopHeader
+        gridTemplateColumns={GENERATIONS_GRID_SM}
+        columns={[
+          terms.symbol,
+          terms.tradeDate,
+          terms.generationEvent,
+          terms.amount,
+          terms.generationCostBasis,
+        ]}
+      />
       {visible.map((row) => (
         <Box
           key={`${row.ticker}:${row.date}:${row.event}:${row.amount}`}
@@ -281,7 +360,7 @@ export function VersionActivityGenerations({
             display: "grid",
             gridTemplateColumns: {
               xs: "minmax(0, 1fr)",
-              sm: "minmax(72px, 0.5fr) minmax(72px, 0.45fr) minmax(0, 1fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr)",
+              sm: GENERATIONS_GRID_SM,
             },
             columnGap: 1.5,
             rowGap: 0.5,

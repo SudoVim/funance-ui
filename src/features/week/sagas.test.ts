@@ -40,6 +40,20 @@ import {
 const response = { status: 200, success: true, data: {} };
 
 describe("week sagas", () => {
+  it("loads portfolio version activity without fund filter", () => {
+    const request = { versionId: "v1" };
+    testSaga(loadVersionActivity, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolio_versions/v1/activity/",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.versionActivity.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
   it("loads portfolio version activity with optional fund filter", () => {
     const request = { versionId: "v1", fund: "fund-uuid" };
     testSaga(loadVersionActivity, { payload: request })

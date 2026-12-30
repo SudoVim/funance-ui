@@ -8,8 +8,12 @@ export const VERSION_ACTIVITY_ROW_CAP = 5;
 export function formatActivityWindow(
   windowStart: string,
   windowEnd: string | null,
+  active = true,
 ): string {
   if (!windowEnd) {
+    if (!active) {
+      return `${windowStart} onward (open-ended window on server)`;
+    }
     return `${windowStart} through today`;
   }
   if (windowStart === windowEnd) {

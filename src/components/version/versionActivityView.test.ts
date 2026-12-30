@@ -16,6 +16,9 @@ describe("versionActivityView", () => {
     expect(formatActivityWindow("2026-01-01", "2026-01-01")).toEqual(
       "2026-01-01",
     );
+    expect(formatActivityWindow("2026-01-01", null, false)).toContain(
+      "open-ended",
+    );
   });
 
   it("caps visible rows until expanded", () => {

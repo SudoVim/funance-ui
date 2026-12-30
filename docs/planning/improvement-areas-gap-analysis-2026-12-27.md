@@ -105,9 +105,9 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 
 ### Proposed PR slice A: **Version activity panel on portfolio version** — **Done**
 
-- **Scope:** Card below summary figures: tabs or sections Sales | Generations | Available interest for the version date range, filterable by fund.
+- **Scope:** Card below summary figures: **Trades**, FIFO **Sales**, and **Generations** for the version date range, filterable by fund.
 - **Components:** New `VersionActivityPanel.tsx` on `VersionPage.tsx`; reuse `money` formatters and `TermLabel`.
-- **Backend:** Structured payload, e.g. `GET /api/v1/portfolio_versions/{id}/activity/` mirroring what `version_summary.py` already aggregates for Actions/Generations, plus interest splits. Prose summary can remain; UI should not parse new formats.
+- **Backend:** `GET /api/v1/portfolio_versions/{id}/activity/` (funance #169). Prose summary can remain; UI does not parse new formats.
 - **Mobile / desktop:** Accordion on `xs`, side-by-side columns from `sm` up; limit rows with “show all” to avoid crowding.
 
 ### Proposed PR slice B: **Per-position sales / generations on fund version** (narrower)
