@@ -20,6 +20,7 @@ import { money, pageResults, percent } from "components/week/format";
 import { AllocationRow } from "./AllocationRow";
 import { ConfidenceRolledUpDelta } from "./ConfidenceRolledUpDelta";
 import { rolledUpConfidenceDeltaPoints } from "./confidenceDelta";
+import { activityForTicker } from "./versionActivityView";
 import {
   fundAvailableInterestRate,
   fundVersionInterestDetail,
@@ -117,6 +118,7 @@ export const FundVersionPage: React.FC = () => {
   const interestEndpoint = useSelector(selectors.week.interest(portfolioId));
   const appliedHere = useRef(false);
   const refreshAfterSave = useRef(false);
+  const fundEntityIdRef = useRef<string | undefined>(undefined);
   const [savedAllocations, setSavedAllocations] = useState<
     Record<string, Allocation>
   >({});
@@ -128,13 +130,27 @@ export const FundVersionPage: React.FC = () => {
     {},
   );
 
-  const reload = useCallback(() => {
-    const as_of = tradeWindowAsOfParam();
-    dispatch(actions.week.versions.retrieve.request({ id: versionId }));
-    dispatch(
-      actions.week.fundVersions.retrieve.request({ id: fundVersionId, as_of }),
-    );
-  }, [dispatch, fundVersionId, versionId]);
+  const reload = useCallback(
+    (options?: { withActivity?: boolean }) => {
+      const as_of = tradeWindowAsOfParam();
+      dispatch(actions.week.versions.retrieve.request({ id: versionId }));
+      dispatch(
+        actions.week.fundVersions.retrieve.request({
+          id: fundVersionId,
+          as_of,
+        }),
+      );
+      if (options?.withActivity && fundEntityIdRef.current) {
+        dispatch(
+          actions.week.versionActivity.request({
+            versionId,
+            fund: fundEntityIdRef.current,
+          }),
+        );
+      }
+    },
+    [dispatch, fundVersionId, versionId],
+  );
 
   const onAllocationSaved = useCallback(
     (saved: Allocation) => {
@@ -148,7 +164,7 @@ export const FundVersionPage: React.FC = () => {
         return next;
       });
       refreshAfterSave.current = true;
-      reload();
+      reload({ withActivity: true });
     },
     [reload],
   );
@@ -195,7 +211,7 @@ export const FundVersionPage: React.FC = () => {
         return next;
       });
       refreshAfterSave.current = true;
-      reload();
+      reload({ withActivity: true });
     },
     [reload],
   );
@@ -223,6 +239,18 @@ export const FundVersionPage: React.FC = () => {
   const fund = overlaidFund
     ? dropRemovedAllocations(overlaidFund, removedAllocations)
     : overlaidFund;
+  const fundEntityId = fund?.fund;
+  fundEntityIdRef.current = fundEntityId;
+  const versionActivityEndpoint = useSelector(
+    selectors.week.versionActivity(versionId, fundEntityId ?? "__pending__"),
+  );
+  const versionActivityData =
+    fundEntityId &&
+    versionActivityEndpoint.isFilled &&
+    versionActivityEndpoint.success &&
+    versionActivityEndpoint.data
+      ? versionActivityEndpoint.data
+      : null;
   const nestedFund = version?.fund_versions.find(
     (item) => item.id === fundVersionId,
   );
@@ -249,6 +277,18 @@ export const FundVersionPage: React.FC = () => {
     paused: previewPaused,
   });
   const previewAllocations = previewByAllocationId(preview?.allocations);
+
+  useEffect(() => {
+    if (!fundEntityId) {
+      return;
+    }
+    dispatch(
+      actions.week.versionActivity.request({
+        versionId,
+        fund: fundEntityId,
+      }),
+    );
+  }, [dispatch, versionId, fundEntityId]);
 
   useEffect(() => {
     if (!refreshAfterSave.current || !liveFund) {
@@ -294,7 +334,7 @@ export const FundVersionPage: React.FC = () => {
       appliedHere.current = false;
       refreshAfterSave.current = true;
       setConfirmReset(false);
-      reload();
+      reload({ withActivity: true });
     }
     if (shareAction.isFilled && shareAction.success) {
       dispatch(actions.week.applyShareAction.clear({ id: fundVersionId }));
@@ -643,6 +683,10 @@ export const FundVersionPage: React.FC = () => {
               trade_window_as_of: fund.trade_window_as_of,
               trade_window_days: fund.trade_window_days,
             }}
+            recentActivity={activityForTicker(
+              versionActivityData,
+              allocation.ticker,
+            )}
           />
         ))
       )}

@@ -349,6 +349,10 @@ export const terms = {
     label: "Generations",
     hint: "Cash events such as dividends, capital gains, interest, and fees synced for tickers allocated on this version.",
   },
+  recentActivity: {
+    label: "Recent activity",
+    hint: "Brokerage trades, sale lots, and generations for this ticker in the portfolio version window.",
+  },
   generationEvent: {
     label: "Event",
     hint: "The generation type from the synced ledger.",

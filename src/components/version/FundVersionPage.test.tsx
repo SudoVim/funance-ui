@@ -190,6 +190,7 @@ function mockPage({
     versionActions,
     allocatePositions,
     interest,
+    { isFilled: false },
   ];
   let call = 0;
   useSelector.mockImplementation(() => {
@@ -213,6 +214,25 @@ describe("fund version page", () => {
       portfolioId: "p1",
       versionId: "v-now",
       fundVersionId: "fv-1",
+    });
+  });
+
+  function versionActivityDispatches() {
+    return dispatch.mock.calls
+      .map((call) => call[0])
+      .filter((action) => action?.type === "week.versionActivity/request");
+  }
+
+  it("requests version activity once with the fund entity id", () => {
+    mockPage({ version: activeVersion, fund: fundVersion });
+    const component = shallow(<FundVersionPage />);
+    expect(component.find("AllocationRow").length).toEqual(1);
+    runEffects();
+    const activityCalls = versionActivityDispatches();
+    expect(activityCalls.length).toEqual(1);
+    expect(activityCalls[0]).toEqual({
+      type: "week.versionActivity/request",
+      payload: { versionId: "v-now", fund: "f1" },
     });
   });
 
@@ -340,6 +360,7 @@ describe("fund version page", () => {
   it("shows skeleton cards while the fund version loads", () => {
     const values = [
       filled([portfolio]),
+      { isFilled: false },
       { isFilled: false },
       { isFilled: false },
       { isFilled: false },

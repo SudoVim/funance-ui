@@ -16,12 +16,12 @@ Give Michael and future agents a single, code-grounded map from each requested i
 
 The UI distinguishes three share counts (see `docs/fund-version-view.md` and `src/components/terms.ts`):
 
-| Name in UI | API / UI type field | Meaning |
-| ---------- | ------------------- | ------- |
-| Portfolio shares | `FundVersion.portfolio_shares` | Fund’s allocation units inside the portfolio |
-| Fund shares | `Allocation.shares` (funance model `FundVersionAllocation`) | Ticker’s allocation units inside the fund |
-| Total fund shares | `FundVersion.shares` | Cap on fund allocation units for that fund version (`remaining_shares` = total minus sum of allocation `shares`) |
-| Held / brokerage shares | `Allocation.position_shares` | Shares held in the brokerage account |
+| Name in UI              | API / UI type field                                         | Meaning                                                                                                          |
+| ----------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Portfolio shares        | `FundVersion.portfolio_shares`                              | Fund’s allocation units inside the portfolio                                                                     |
+| Fund shares             | `Allocation.shares` (funance model `FundVersionAllocation`) | Ticker’s allocation units inside the fund                                                                        |
+| Total fund shares       | `FundVersion.shares`                                        | Cap on fund allocation units for that fund version (`remaining_shares` = total minus sum of allocation `shares`) |
+| Held / brokerage shares | `Allocation.position_shares`                                | Shares held in the brokerage account                                                                             |
 
 In this repo, allocation rows use the `Allocation` type in `src/features/week/types.ts`, not the Django model name.
 
@@ -31,11 +31,11 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 
 ### Current codebase (verified)
 
-| Surface | What is shown | Key files |
-| ------- | ------------- | --------- |
-| Portfolio version (`/app/portfolios/:portfolioId/versions/:versionId`) | Per fund: **portfolio** share count only, as Budget card **detail** (`1000 shares`) | `FundVersionRow.tsx` (`terms.budget` detail uses `fund.portfolio_shares`) |
-| Fund version (`…/funds/:fundVersionId`) | **Remaining** unallocated fund units (`remaining_shares`); per-position **fund shares** (`allocation.shares`); Budget detail shows **portfolio** shares | `FundVersionPage.tsx`, `AllocationRow.tsx` (`terms.fundShares`, `terms.remainingShares`) |
-| API | `GET /api/v1/fund_versions/{id}/` returns `shares` and computed `remaining_shares` | `FundVersion` in `src/features/week/types.ts`; funance `FundVersionSerializer` exposes both |
+| Surface                                                                | What is shown                                                                                                                                           | Key files                                                                                   |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Portfolio version (`/app/portfolios/:portfolioId/versions/:versionId`) | Per fund: **portfolio** share count only, as Budget card **detail** (`1000 shares`)                                                                     | `FundVersionRow.tsx` (`terms.budget` detail uses `fund.portfolio_shares`)                   |
+| Fund version (`…/funds/:fundVersionId`)                                | **Remaining** unallocated fund units (`remaining_shares`); per-position **fund shares** (`allocation.shares`); Budget detail shows **portfolio** shares | `FundVersionPage.tsx`, `AllocationRow.tsx` (`terms.fundShares`, `terms.remainingShares`)    |
+| API                                                                    | `GET /api/v1/fund_versions/{id}/` returns `shares` and computed `remaining_shares`                                                                      | `FundVersion` in `src/features/week/types.ts`; funance `FundVersionSerializer` exposes both |
 
 **Gap:** `FundVersion.shares` (total fund allocation units for the version) is returned by the API but never labeled on the portfolio version page or the fund version header row. Users see remaining pool and per-ticker fund shares, not “total fund shares” or “allocated / total”.
 
@@ -64,12 +64,12 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 
 ### Current codebase (verified)
 
-| Surface | Trade / wash context | Key files |
-| ------- | -------------------- | --------- |
-| Version planning | No trade-date or wash-sale UI | `AllocationRow.tsx`, `FundVersionPage.tsx` |
-| Dashboard fund / ticker | Lifetime **activity** aggregates only (`purchased`, `sale_amount`, …) | `FundActivity` type, `FundPage.tsx`, `TickerPage.tsx`, sagas `loadFundActivity` / `loadTickerActivity` |
-| Positions (accounts) | `Position.quantity` only | `position-table.tsx` |
-| API search (funance) | No `wash`, `last_purchase`, or `recent_trade` fields found in serializers inspected | `funds/serializers.py` on funance default branch |
+| Surface                 | Trade / wash context                                                                | Key files                                                                                              |
+| ----------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Version planning        | No trade-date or wash-sale UI                                                       | `AllocationRow.tsx`, `FundVersionPage.tsx`                                                             |
+| Dashboard fund / ticker | Lifetime **activity** aggregates only (`purchased`, `sale_amount`, …)               | `FundActivity` type, `FundPage.tsx`, `TickerPage.tsx`, sagas `loadFundActivity` / `loadTickerActivity` |
+| Positions (accounts)    | `Position.quantity` only                                                            | `position-table.tsx`                                                                                   |
+| API search (funance)    | No `wash`, `last_purchase`, or `recent_trade` fields found in serializers inspected | `funds/serializers.py` on funance default branch                                                       |
 
 **Gap:** The UI has no data source for “last buy/sell date per ticker (or allocation)” and no warning component.
 
@@ -92,14 +92,14 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 
 ### Current codebase (verified)
 
-| Concept | Active version | Closed version | Key files |
-| ------- | -------------- | -------------- | --------- |
-| **Position actions** (planned) | Editable selects + pills on fund version | Read-only pills | `AllocationRow.tsx`, `fundVersionView.ts` (`POSITION_ACTIONS`) |
-| **Fund actions** | Portfolio version row | Read-only pill | `FundVersionRow.tsx` |
-| **Sale / dividend revenue (portfolio, version window)** | **Yes** — portfolio-level **Sale revenue** and **Dividend revenue** figures on `VersionPage` (same row as cost basis / value change) | Same figures | `VersionPage.tsx`, `terms.saleRevenue` / `terms.dividendRevenue`; covered in `VersionPage.test.tsx` for active versions |
-| **Per-fund / per-position brokerage sales** | **No** structured list | Parsed **Actions** lines inside `version_summary` prose only | `VersionSummary.tsx`, `formatVersionSummary` in `versionView.ts` |
-| **Generations** (dividends, etc.) | **No** structured list | Parsed **Generations** list in summary only | Same |
-| **Available** (interest) | Dashboard fund/ticker only | Same | `available_interest` via `GET …/available_interest/`, `HoldingSummary` / `AnnualizedReturn` |
+| Concept                                                 | Active version                                                                                                                       | Closed version                                               | Key files                                                                                                               |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| **Position actions** (planned)                          | Editable selects + pills on fund version                                                                                             | Read-only pills                                              | `AllocationRow.tsx`, `fundVersionView.ts` (`POSITION_ACTIONS`)                                                          |
+| **Fund actions**                                        | Portfolio version row                                                                                                                | Read-only pill                                               | `FundVersionRow.tsx`                                                                                                    |
+| **Sale / dividend revenue (portfolio, version window)** | **Yes** — portfolio-level **Sale revenue** and **Dividend revenue** figures on `VersionPage` (same row as cost basis / value change) | Same figures                                                 | `VersionPage.tsx`, `terms.saleRevenue` / `terms.dividendRevenue`; covered in `VersionPage.test.tsx` for active versions |
+| **Per-fund / per-position brokerage sales**             | **No** structured list                                                                                                               | Parsed **Actions** lines inside `version_summary` prose only | `VersionSummary.tsx`, `formatVersionSummary` in `versionView.ts`                                                        |
+| **Generations** (dividends, etc.)                       | **No** structured list                                                                                                               | Parsed **Generations** list in summary only                  | Same                                                                                                                    |
+| **Available** (interest)                                | Dashboard fund/ticker only                                                                                                           | Same                                                         | `available_interest` via `GET …/available_interest/`, `HoldingSummary` / `AnnualizedReturn`                             |
 
 **Gap:** The portfolio version page already shows **version-window sale and dividend revenue totals** for active and closed versions. What is missing is **per-fund / per-position** brokerage activity for that window, **structured** Actions and Generations (not prose in `version_summary`), and **available interest** next to position planning. Closed versions still depend on parsing summary text for line-item sales and generations.
 
@@ -110,10 +110,10 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 - **Backend:** `GET /api/v1/portfolio_versions/{id}/activity/` (funance #169). Prose summary can remain; UI does not parse new formats.
 - **Mobile / desktop:** Accordion on `xs`, side-by-side columns from `sm` up; limit rows with “show all” to avoid crowding.
 
-### Proposed PR slice B: **Per-position sales / generations on fund version** (narrower)
+### Proposed PR slice B: **Per-position sales / generations on fund version** — **Done**
 
 - **Scope:** Collapsible “Recent activity” under each `AllocationRow` when API returns rows for that ticker.
-- **Backend:** `GET …/fund_versions/{id}/allocations/{id}/activity/` or nested arrays on allocation serializer.
+- **Backend:** Reuses `GET /api/v1/portfolio_versions/{id}/activity/?fund=` (one fetch per fund version page; per-ticker filter client-side).
 
 ### Proposed PR slice C: **Surface available interest on fund version** — **Done**
 
@@ -135,13 +135,13 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 
 ### Current codebase (verified)
 
-| Behavior | Evidence |
-| -------- | -------- |
-| Confidence route | `router.tsx`: `…/tickers/:symbol` → `ConfidencePage` |
-| Link from positions | `AllocationRow.tsx`: `RouterLink` to `allocationConfidencePath(…)` (“Confidence”) |
-| Scroll to top elsewhere | **Only** week wizard: `Week.tsx` `useEffect` → `window.scrollTo({ top: 0 })` on step change |
-| App shell | `Top.tsx` renders `<Outlet />` with no scroll handler; `root/index.tsx` uses `RouterProvider` only |
-| No `ScrollRestoration` | Repo-wide grep: no `ScrollRestoration` import |
+| Behavior                | Evidence                                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| Confidence route        | `router.tsx`: `…/tickers/:symbol` → `ConfidencePage`                                               |
+| Link from positions     | `AllocationRow.tsx`: `RouterLink` to `allocationConfidencePath(…)` (“Confidence”)                  |
+| Scroll to top elsewhere | **Only** week wizard: `Week.tsx` `useEffect` → `window.scrollTo({ top: 0 })` on step change        |
+| App shell               | `Top.tsx` renders `<Outlet />` with no scroll handler; `root/index.tsx` uses `RouterProvider` only |
+| No `ScrollRestoration`  | Repo-wide grep: no `ScrollRestoration` import                                                      |
 
 ### Root cause (verified)
 
@@ -206,11 +206,11 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 
 ### Current codebase (verified)
 
-| Mechanism | Behavior | Key files |
-| --------- | -------- | --------- |
-| `PortfolioVersion.active` | When `false`, UI hides editors (`editable={version.active}`) spread across many components | `VersionPage.tsx`, `FundVersionPage.tsx`, `AllocationRow.tsx`, `FundVersionRow.tsx`, `ConfidencePage.tsx` |
-| Closing a version | Only via **Create new versions** on week wizard (`POST …/create_new_versions/`), which opens a new active version and ends the previous one | `Week.tsx`, `createNewVersions` saga |
-| API on closed | funance still allows PATCH on fund versions; UI refuses edits (`docs/portfolio-version-view.md`) | — |
+| Mechanism                 | Behavior                                                                                                                                    | Key files                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `PortfolioVersion.active` | When `false`, UI hides editors (`editable={version.active}`) spread across many components                                                  | `VersionPage.tsx`, `FundVersionPage.tsx`, `AllocationRow.tsx`, `FundVersionRow.tsx`, `ConfidencePage.tsx` |
+| Closing a version         | Only via **Create new versions** on week wizard (`POST …/create_new_versions/`), which opens a new active version and ends the previous one | `Week.tsx`, `createNewVersions` saga                                                                      |
+| API on closed             | funance still allows PATCH on fund versions; UI refuses edits (`docs/portfolio-version-view.md`)                                            | —                                                                                                         |
 
 **Gap:** No way to **lock the active version in place** (stop edits) without starting the **next** version. No `committed` / `locked` flag in UI types or `PortfolioVersionSerializer` fields used by the app.
 
@@ -234,13 +234,13 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 
 ### Current codebase (verified)
 
-| Surface | Ticker share count | Key files |
-| ------- | ------------------ | --------- |
-| Fund version position row | **Fund shares** (`allocation.shares`) as `Figure`; **brokerage** count as Budget detail (`position_shares held`) | `AllocationRow.tsx`, `terms.fundShares`, `terms.heldShares` |
-| Dashboard fund allocation bar | **Percent** of fund value per ticker; **fund shares** when API sends `shares` on nested allocations | `AllocationBar.tsx`, `allocationBarShares.ts`, `valueHistory.ts` |
-| Dashboard fund page | “Shares in this fund” copy refers to **annualized return** eligibility, not per-ticker counts | `FundPage.tsx` → `HoldingSummary` |
-| Fund admin `/app/funds` | Create form has **Total Shares** for new fund entity only | `funds/create.tsx` |
-| Long-term fund allocations API | `FundAllocation.shares` in `features/funds/types.ts` | Not wired into dashboard scope pages |
+| Surface                        | Ticker share count                                                                                               | Key files                                                        |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Fund version position row      | **Fund shares** (`allocation.shares`) as `Figure`; **brokerage** count as Budget detail (`position_shares held`) | `AllocationRow.tsx`, `terms.fundShares`, `terms.heldShares`      |
+| Dashboard fund allocation bar  | **Percent** of fund value per ticker; **fund shares** when API sends `shares` on nested allocations              | `AllocationBar.tsx`, `allocationBarShares.ts`, `valueHistory.ts` |
+| Dashboard fund page            | “Shares in this fund” copy refers to **annualized return** eligibility, not per-ticker counts                    | `FundPage.tsx` → `HoldingSummary`                                |
+| Fund admin `/app/funds`        | Create form has **Total Shares** for new fund entity only                                                        | `funds/create.tsx`                                               |
+| Long-term fund allocations API | `FundAllocation.shares` in `features/funds/types.ts`                                                             | Not wired into dashboard scope pages                             |
 
 **Gap:** Depends on which “shares” Michael meant:
 
@@ -296,12 +296,12 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 
 ## Reference: routes and types (quick index)
 
-| Item | Route | Main component | Primary API |
-| ---- | ----- | -------------- | ----------- |
-| Portfolio version | `/app/portfolios/:portfolioId/versions/:versionId` | `VersionPage.tsx` | `GET portfolio_versions/{id}/`, `GET fund_versions/?portfolio_version=` |
-| Fund version | `…/funds/:fundVersionId` | `FundVersionPage.tsx` | `GET fund_versions/{id}/` |
-| Confidence | `…/tickers/:symbol` | `ConfidencePage.tsx` | `PATCH fund_version_allocations/{id}/`, `GET fund_version_allocations/?fund&ticker`, candles |
-| Dashboard fund | `/app/portfolios/:portfolioId/funds/:fundId` | `FundPage.tsx` | versions list, `fundActivity`, `available_interest` |
+| Item              | Route                                              | Main component        | Primary API                                                                                  |
+| ----------------- | -------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------- |
+| Portfolio version | `/app/portfolios/:portfolioId/versions/:versionId` | `VersionPage.tsx`     | `GET portfolio_versions/{id}/`, `GET fund_versions/?portfolio_version=`                      |
+| Fund version      | `…/funds/:fundVersionId`                           | `FundVersionPage.tsx` | `GET fund_versions/{id}/`                                                                    |
+| Confidence        | `…/tickers/:symbol`                                | `ConfidencePage.tsx`  | `PATCH fund_version_allocations/{id}/`, `GET fund_version_allocations/?fund&ticker`, candles |
+| Dashboard fund    | `/app/portfolios/:portfolioId/funds/:fundId`       | `FundPage.tsx`        | versions list, `fundActivity`, `available_interest`                                          |
 
 Types: `src/features/week/types.ts` (`PortfolioVersion`, `FundVersion`, `Allocation`, `AllocationHistory`, `FundActivity`).
 
