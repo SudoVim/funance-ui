@@ -177,12 +177,12 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 
 **Gap:** Trend chart answers history visually; there is no explicit **vs previous portfolio version** (or vs parent fund version) on planning rows.
 
-### Proposed PR slice A: **Ticker confidence delta on confidence page** (mostly frontend)
+### Proposed PR slice A: **Ticker confidence delta on confidence page** (mostly frontend) — **done**
 
 - **Scope:** From existing `allocationHistory` list, take the **prior** row’s three integers and show `+N` / `−N` / `=` next to each cadence on `ConfidencePage` (active and closed).
-- **Components:** `confidenceView.ts` (`confidenceDelta(previous, current)`), `ConfidencePage.tsx`, `terms.ts`.
-- **Backend:** funance orders allocation history chronologically when `fund` and `ticker` query params are set (`FundVersionAllocationViewSet.get_queryset`). **Pagination:** `ConfidencePage` today loads only `page: 1`; for long histories, either fetch additional pages, add a “vs previous version only” API field, or document that delta compares to the newest **older** row on page 1.
-- **Tests:** `confidenceView.test.ts` for delta formatting.
+- **Components:** `confidenceDelta.ts`, `ConfidenceCadenceDelta.tsx`, `ConfidencePage.tsx`, `terms.ts`.
+- **Backend:** funance orders allocation history chronologically when `fund` and `ticker` query params are set (`FundVersionAllocationViewSet.get_queryset`). **Pagination:** page 1 plus last page when the current allocation is not on page 1 (`docs/confidence-update.md`).
+- **Tests:** `confidenceDelta.test.ts`, `ConfidencePage.test.tsx`.
 
 ### Proposed PR slice B: **Fund rolled-up confidence delta on version pages** (needs parent fetch or API)
 
@@ -275,7 +275,7 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 | ----- | ----- | ---------------- |
 | 1 | Area 4 – scroll to top | No (shipped 2026-12-30) |
 | 2 | Area 1 – total fund shares on fund version | No |
-| 3 | Area 5A – confidence deltas on confidence page | No |
+| 3 | ~~Area 5A – confidence deltas on confidence page~~ (done) | No |
 | 4 | Area 7 – dashboard allocation share counts | Likely small serializer change |
 | 5 | Area 3C – available interest on fund version | No |
 | 6 | Area 2 – 30-day trade warning | Yes |

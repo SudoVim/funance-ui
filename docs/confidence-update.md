@@ -119,6 +119,9 @@ Challenge these directly. They are the current reading of the requirements, the 
 
 ### Scope and history
 
+- Each cadence shows how its confidence integer changed versus the **prior portfolio version** that held this ticker (`+N`, `−N`, `=`, or `—`). The em dash means there is no earlier version, the current allocation is not on any loaded page yet, or the true predecessor sits on a page this view did not load (for example a **closed** version on a middle page when the chain spans three or more API pages). Deltas resolve the predecessor from **per-page** order, not from a naive merge across a gap (`confidenceDelta.ts`, `ConfidenceCadenceDelta.tsx`).
+- Page size is 100. The page always loads page 1 (oldest rows). When the current allocation is not on page 1, it also loads the **last** page (where the active allocation usually lives). When the current row is the **first** row on its page, it also loads the **page before** that page so the immediate predecessor is present even for three-or-more-page chains. Middle pages are still not loaded; those versions are omitted from the trend graph and from delta math until a future pass loads them.
+
 - One page shows one fund and one ticker. It edits one allocation, not every allocation in the fund on one grid.
 - The ticker is identified by symbol inside that fund, matching the existing ticker dashboard route `/app/portfolios/:portfolioId/funds/:fundId/tickers/:symbol`.
 - Past-version confidence is the `weekly_confidence`, `monthly_confidence`, and `quarterly_confidence` stored on each `FundVersionAllocation` in that fund's version chain for that ticker.
@@ -127,7 +130,7 @@ Challenge these directly. They are the current reading of the requirements, the 
 - A version that did not allocate that ticker has no point for that ticker.
 - Nested allocations on `GET /api/v1/portfolio_versions/{id}/` are value snapshots. They omit the three confidence integers.
 - History uses `GET /api/v1/fund_version_allocations/?fund=&ticker=`. That list is the lighter confidence-history serializer: `id`, `version`, `ticker`, the three confidence integers, `version_active`, `portfolio_version`, `started_at`, and `ended_at`. Rows are ordered by portfolio-version `started_at`, then fund-version `created_at`, then allocation `created_at`.
-- Page size is 100. This page requests page 1 only. A chain longer than 100 allocations would need a later page.
+- After a confidence save, the same page-fetch pass runs again (page 1 plus any extra pages the delta logic needs).
 - Closed-version allocation `position_value` stays live after the version closes. The trend graph plots confidence integers, not that live value.
 - A tap or click on the trend graph selects one version and shows its three integers.
 

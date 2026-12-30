@@ -332,6 +332,7 @@ describe("confidence refresh", () => {
       { isFilled: false },
       { isFilled: false },
       { isFilled: false },
+      { isFilled: false },
     ];
     let call = 0;
     useSelector.mockImplementation(() => {

@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link as RouterLink, useParams } from "react-router";
 import { Box, Button, TextField, Typography } from "@mui/material";
@@ -10,7 +16,10 @@ import {
   CandlePeriod,
   Portfolio,
   TickerCandles,
+  WeekState,
 } from "features/week/types";
+
+type WeekRootState = { week: WeekState };
 import { terms } from "components/terms";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
@@ -25,7 +34,9 @@ import {
   ScopeTitle,
 } from "components/dashboard/scope";
 import { pageResults } from "components/week/format";
+import { selectAllocationHistoryForFundTicker } from "./allocationHistorySlice";
 import { CandleChart } from "./CandleChart";
+import { ConfidenceCadenceDelta } from "./ConfidenceCadenceDelta";
 import { ConfidencePageSkeleton } from "./PageSkeletons";
 import { ConfidenceTrendChart } from "./ConfidenceTrendChart";
 import { useHeldPage, useHeldRetrieve } from "./heldRetrieve";
@@ -41,6 +52,12 @@ import {
   parseConfidenceInput,
   trendPoints,
 } from "./confidenceView";
+import {
+  confidenceCadenceDeltas,
+  mergeAllocationHistoryPages,
+  previousAllocationHistoryRow,
+} from "./confidenceDelta";
+import { dispatchMissingAllocationHistoryPages } from "./confidenceHistoryFetch";
 import { CANDLE_PERIODS, confidenceInteger } from "./fundVersionView";
 import { fundVersionPath, portfolioVersionPath } from "./paths";
 import { versionLabel } from "./versionView";
@@ -104,6 +121,18 @@ export const ConfidencePage: React.FC = () => {
       ticker: symbol,
     }),
   );
+  const allocationHistoryRoot = useSelector(
+    (state: WeekRootState) => state.week.allocationHistory,
+  );
+  const scopedHistory = useMemo(
+    () =>
+      selectAllocationHistoryForFundTicker(
+        allocationHistoryRoot,
+        fund?.fund,
+        symbol,
+      ),
+    [allocationHistoryRoot, fund?.fund, symbol],
+  );
   const heldHistoryPage = useHeldPage(
     historyPage,
     `${fund?.fund ?? ""}:${symbol}`,
@@ -122,6 +151,7 @@ export const ConfidencePage: React.FC = () => {
   );
   const savedHere = useRef(false);
   const refreshAfterSave = useRef(false);
+  const [historyFetchPass, setHistoryFetchPass] = useState(0);
   const [draft, setDraft] = useState<{
     weekly: string;
     monthly: string;
@@ -132,13 +162,7 @@ export const ConfidencePage: React.FC = () => {
     dispatch(actions.week.versions.retrieve.request({ id: versionId }));
     dispatch(actions.week.fundVersions.retrieve.request({ id: fundVersionId }));
     if (fund?.fund) {
-      dispatch(
-        actions.week.allocationHistory.list.fetchPage({
-          ...PAGE,
-          fund: fund.fund,
-          ticker: symbol,
-        }),
-      );
+      setHistoryFetchPass((pass) => pass + 1);
     }
   }, [dispatch, fund?.fund, fundVersionId, symbol, versionId]);
 
@@ -159,7 +183,26 @@ export const ConfidencePage: React.FC = () => {
         ticker: symbol,
       }),
     );
-  }, [dispatch, fund?.fund, symbol]);
+  }, [dispatch, fund?.fund, historyFetchPass, symbol]);
+
+  useEffect(() => {
+    if (!fund?.fund || !allocation?.id || !scopedHistory.isFilled) {
+      return;
+    }
+    dispatchMissingAllocationHistoryPages(dispatch, {
+      fund: fund.fund,
+      ticker: symbol,
+      currentAllocationId: allocation.id,
+      endpoint: scopedHistory,
+    });
+  }, [
+    allocation?.id,
+    dispatch,
+    fund?.fund,
+    historyFetchPass,
+    scopedHistory,
+    symbol,
+  ]);
 
   const versionActive = Boolean(version?.active);
   const allocationId = allocation?.id ?? "";
@@ -213,7 +256,31 @@ export const ConfidencePage: React.FC = () => {
 
   const portfolios = pageResults<Portfolio>(portfoliosPage);
   const portfolio = portfolios.find((item) => item.id === portfolioId);
-  const history = pageResults<AllocationHistory>(heldHistoryPage);
+  const mergedHistory = useMemo(() => {
+    if (!fund?.fund || !scopedHistory.isFilled) {
+      return pageResults<AllocationHistory>(heldHistoryPage);
+    }
+    return mergeAllocationHistoryPages(scopedHistory, fund.fund, symbol);
+  }, [fund?.fund, heldHistoryPage, scopedHistory, symbol]);
+  const [heldHistory, setHeldHistory] = useState<AllocationHistory[]>([]);
+  useEffect(() => {
+    if (mergedHistory.length > 0) {
+      setHeldHistory(mergedHistory);
+    }
+  }, [mergedHistory]);
+  const history = mergedHistory.length > 0 ? mergedHistory : heldHistory;
+  const priorHistoryRow =
+    scopedHistory.isFilled && allocation && fund?.fund
+      ? previousAllocationHistoryRow(
+          scopedHistory,
+          fund.fund,
+          symbol,
+          allocation.id,
+        )
+      : null;
+  const cadenceDeltas = allocation
+    ? confidenceCadenceDeltas(priorHistoryRow, allocation)
+    : null;
   const candles = {
     weekly: candleData(weekly),
     monthly: candleData(monthly),
@@ -317,17 +384,48 @@ export const ConfidencePage: React.FC = () => {
       <Typography variant="body2" color="text.secondary">
         {terms.allocationConfidence.hint}
       </Typography>
-      {!version.active && (
-        <FigureRow>
-          {CANDLE_PERIODS.map((period) => (
-            <Figure
-              key={period}
-              {...PERIOD_TERMS[period]}
-              value={confidenceInteger(confidenceValue(allocation, period))}
-              marker={`${allocation.id}-${period}`}
-            />
-          ))}
-        </FigureRow>
+      {!version.active && cadenceDeltas && (
+        <>
+          <FigureRow>
+            {CANDLE_PERIODS.map((period) => (
+              <Figure
+                key={period}
+                {...PERIOD_TERMS[period]}
+                value={confidenceInteger(confidenceValue(allocation, period))}
+                marker={`${allocation.id}-${period}`}
+              />
+            ))}
+          </FigureRow>
+          <Box
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              columnGap: 2,
+              rowGap: 0.5,
+              pb: 1,
+            }}
+          >
+            {CANDLE_PERIODS.map((period) => (
+              <Box
+                key={`${period}-delta`}
+                sx={{
+                  display: "flex",
+                  alignItems: "baseline",
+                  columnGap: 0.75,
+                  flexWrap: "wrap",
+                }}
+              >
+                <Typography variant="caption" color="text.secondary">
+                  {PERIOD_TERMS[period].label} vs prior
+                </Typography>
+                <ConfidenceCadenceDelta
+                  change={cadenceDeltas[period]}
+                  marker={`${allocation.id}-${period}-delta`}
+                />
+              </Box>
+            ))}
+          </Box>
+        </>
       )}
       {version.active &&
         CANDLE_PERIODS.map((period) => {
@@ -360,6 +458,12 @@ export const ConfidencePage: React.FC = () => {
                   <Typography variant="body2" color="text.secondary">
                     {cadencePrompt(period)}
                   </Typography>
+                )}
+                {cadenceDeltas && (
+                  <ConfidenceCadenceDelta
+                    change={cadenceDeltas[period]}
+                    marker={`${allocation.id}-${period}-delta`}
+                  />
                 )}
               </Box>
               <>

@@ -148,6 +148,22 @@ const candles = {
   },
 };
 
+function allocationHistoryRoot(
+  results: typeof history,
+  count = results.length,
+) {
+  return {
+    isFilled: true,
+    isLoading: false,
+    count,
+    next: "",
+    previous: "",
+    pages: {
+      "1:f1:GLDM": filled(results),
+    },
+  };
+}
+
 function mockPage({
   version,
   fund,
@@ -160,6 +176,7 @@ function mockPage({
     retrieved(version),
     retrieved(fund),
     filled(history),
+    allocationHistoryRoot(history),
     retrieved(candles),
     retrieved({ ...candles, period: "monthly" }),
     retrieved({ ...candles, period: "quarterly" }),
@@ -204,6 +221,12 @@ describe("confidence page", () => {
         expect.objectContaining({ id: "a1", weekly: 10, current: true }),
       ]),
     );
+    expect(
+      component.find("ConfidenceCadenceDelta").at(0).props().change,
+    ).toEqual(0);
+    expect(
+      component.find("ConfidenceCadenceDelta").at(1).props().change,
+    ).toEqual(25);
     const presets = component.find("Button");
     expect(presets.at(0).props().children).toEqual(100);
     presets.at(1).props().onClick();
@@ -247,6 +270,9 @@ describe("confidence page", () => {
     expect(component.find("Figure").at(0).props().value).toEqual("10");
     expect(component.find("Figure").at(1).props().value).toEqual("50");
     expect(component.find("Figure").at(2).props().value).toEqual("100");
+    expect(
+      component.find("ConfidenceCadenceDelta").at(2).props().change,
+    ).toEqual(50);
   });
 
   it("shows skeleton cards while confidence loads", () => {
@@ -255,6 +281,7 @@ describe("confidence page", () => {
       { isFilled: false },
       { isFilled: false },
       filled([]),
+      { isFilled: false },
       { isFilled: false },
       { isFilled: false },
       { isFilled: false },
@@ -278,6 +305,7 @@ describe("confidence page", () => {
       retrieved(activeVersion),
       retrieved(fundVersion),
       filled(history),
+      allocationHistoryRoot(history),
       retrieved(candles),
       retrieved({ ...candles, period: "monthly" }),
       retrieved({ ...candles, period: "quarterly" }),
