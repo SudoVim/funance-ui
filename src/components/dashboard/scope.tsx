@@ -91,6 +91,35 @@ export function MarketValueFigure({ value }: { value: string | null }) {
   );
 }
 
+export function BrokerageHeldFigure({
+  filled,
+  success,
+  quantity,
+}: {
+  filled: boolean;
+  success: boolean;
+  quantity: string;
+}) {
+  if (!filled) {
+    return null;
+  }
+  if (!success) {
+    return (
+      <UnavailableNote>
+        {terms.heldShares.label} is unavailable.
+      </UnavailableNote>
+    );
+  }
+  return (
+    <Figure
+      {...terms.heldShares}
+      marker="held-brokerage"
+      value={quantity}
+      detail="Brokerage shares"
+    />
+  );
+}
+
 function toneOf(value: string): Tone {
   const amount = Number(value);
   if (amount > 0) {
@@ -173,6 +202,7 @@ export function HoldingSummary({
   success,
   rate,
   held,
+  brokerageHeld = null,
   activity = null,
   after = null,
   activityError = null,
@@ -185,6 +215,7 @@ export function HoldingSummary({
   success: boolean;
   rate: string | null;
   held: string;
+  brokerageHeld?: React.ReactNode;
   activity?: FundActivity | null;
   after?: React.ReactNode;
   activityError?: string | null;
@@ -196,6 +227,7 @@ export function HoldingSummary({
         <MarketValueFigure value={value} />
         {afterValue}
         <BasisFigures value={value} basis={basis} />
+        {brokerageHeld}
         <AnnualizedReturn
           filled={filled}
           success={success}

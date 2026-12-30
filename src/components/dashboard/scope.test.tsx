@@ -5,6 +5,7 @@ import { terms } from "components/terms";
 import { Figure } from "./Figure";
 import {
   AnnualizedReturn,
+  BrokerageHeldFigure,
   HoldingPage,
   HoldingSummary,
   MarketValueFigure,
@@ -63,6 +64,36 @@ describe("shared holding layout", () => {
     expect(component.find("UnavailableNote").at(0).props().children).toEqual(
       "Fund activity is unavailable.",
     );
+  });
+
+  it("can show brokerage held before annualized return", () => {
+    const component = shallow(
+      <HoldingSummary
+        value="20"
+        basis="15"
+        filled
+        success
+        rate="0.04"
+        held="Shares of this ticker"
+        brokerageHeld={<BrokerageHeldFigure filled success quantity="484" />}
+      />,
+    );
+    expect(childNames(component.find("FigureRow"))).toEqual([
+      "MarketValueFigure",
+      "BasisFigures",
+      "BrokerageHeldFigure",
+      "AnnualizedReturn",
+    ]);
+  });
+
+  it("formats the held-shares label for brokerage quantity", () => {
+    const component = shallow(
+      <BrokerageHeldFigure filled success quantity="484" />,
+    );
+    const figure = component.find("Figure").at(0).props();
+    expect(figure.label).toEqual(terms.heldShares.label);
+    expect(figure.value).toEqual("484");
+    expect(figure.detail).toEqual("Brokerage shares");
   });
 
   it("names annualized return and market value with the shared figures", () => {
