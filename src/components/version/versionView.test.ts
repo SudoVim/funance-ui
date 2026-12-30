@@ -105,6 +105,8 @@ describe("version view values", () => {
           fund_name: "Income",
           portfolio_version: "v1",
           active: true,
+          shares: 1000,
+          remaining_shares: 990,
           portfolio_shares: 1200,
           version_action: "ADD",
           modify_shares: 50,
@@ -133,6 +135,8 @@ describe("version view values", () => {
         },
       ],
     );
+    expect(merged[0].shares).toEqual(1000);
+    expect(merged[0].remaining_shares).toEqual(990);
     expect(merged[0].portfolio_shares).toEqual(1200);
     expect(merged[0].version_action).toEqual("ADD");
     expect(merged[0].confidence_percentage).toEqual("0.62");

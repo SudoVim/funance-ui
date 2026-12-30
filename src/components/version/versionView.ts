@@ -21,6 +21,7 @@ export type VersionFundRow = VersionFund & {
   allocationActions?: Array<{
     version_action?: string | null;
     modify_shares?: number;
+    shares?: number;
   }>;
 };
 
@@ -222,6 +223,8 @@ export function mergeFundRows(
       suggested_portfolio_change_value:
         extra.suggested_portfolio_change_value ??
         fund.suggested_portfolio_change_value,
+      shares: extra.shares ?? fund.shares,
+      remaining_shares: extra.remaining_shares ?? fund.remaining_shares,
       allocationActions: extra.allocations,
     };
   });

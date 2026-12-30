@@ -92,6 +92,7 @@ describe("fund version row", () => {
       "Budget",
       "Budget gap",
       "Confidence",
+      "Total fund shares",
     ]);
     expect(
       component.find("Figure").at(4).props().valueCompanion.props.change,
@@ -212,6 +213,35 @@ describe("fund version row", () => {
     expect(texts.join(" ")).not.toContain("Portfolio shares");
     expect(texts.join(" ")).not.toContain("Version action");
     expect(texts.join(" ")).not.toContain("Modify shares");
+  });
+
+  it("shows total fund shares with allocated and remaining detail", () => {
+    const component = shallow(
+      <FundVersionRow
+        fund={{
+          ...fund,
+          shares: 1000,
+          remaining_shares: 880,
+          allocationActions: [
+            { version_action: "HOLD", shares: 60 },
+            { version_action: "HOLD", shares: 60 },
+          ],
+        }}
+        currentValue="80"
+        editable={false}
+        onSaved={() => undefined}
+      />,
+    );
+    const figures = component.find("Figure");
+    let totalFigure: Record<string, unknown> | null = null;
+    for (let index = 0; index < figures.length; index += 1) {
+      const props = figures.at(index).props();
+      if (props.label === "Total fund shares") {
+        totalFigure = props;
+      }
+    }
+    expect(totalFigure?.value).toEqual("1000");
+    expect(totalFigure?.detail).toEqual("120 allocated · 880 remaining");
   });
 
   it("colors an add action and names the shares it changes", () => {

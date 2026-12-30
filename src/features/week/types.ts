@@ -134,6 +134,8 @@ export type VersionFund = {
   id: string;
   fund: string;
   fund_name: string;
+  shares?: number;
+  remaining_shares?: number;
   portfolio_shares: number;
   version_action: string | null;
   modify_shares: number;
