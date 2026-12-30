@@ -19,6 +19,10 @@ import {
 import { money, pageResults, percent } from "components/week/format";
 import { AllocationRow } from "./AllocationRow";
 import {
+  fundAvailableInterestRate,
+  fundVersionInterestDetail,
+} from "./fundVersionAvailableInterest";
+import {
   CANDLE_PERIODS,
   allocationCurrentValue,
   fundVersionCurrentValue,
@@ -108,6 +112,7 @@ export const FundVersionPage: React.FC = () => {
   const allocatePositions = useSelector(
     selectors.week.allocateFromPositions(fundVersionId),
   );
+  const interestEndpoint = useSelector(selectors.week.interest(portfolioId));
   const appliedHere = useRef(false);
   const refreshAfterSave = useRef(false);
   const [savedAllocations, setSavedAllocations] = useState<
@@ -195,6 +200,7 @@ export const FundVersionPage: React.FC = () => {
 
   useEffect(() => {
     dispatch(actions.week.portfolios.list.fetchPage(PAGE));
+    dispatch(actions.week.interest.request({ id: portfolioId }));
     reload();
   }, [dispatch, portfolioId, reload]);
 
@@ -354,6 +360,12 @@ export const FundVersionPage: React.FC = () => {
     suggested_portfolio_change: fund.suggested_portfolio_change,
     allocationActions: fund.allocations,
   });
+  const interestFilled = interestEndpoint.isFilled;
+  const interestSuccess = interestEndpoint.isFilled && interestEndpoint.success;
+  const fundInterestRate = interestSuccess
+    ? fundAvailableInterestRate(interestEndpoint.data, fund.fund)
+    : null;
+
   const applyError =
     shareAction.isFilled && !shareAction.success
       ? (getError(shareAction.errorData) ??
@@ -475,6 +487,24 @@ export const FundVersionPage: React.FC = () => {
           }
           marker="fund-remaining"
         />
+        {interestFilled && (
+          <Figure
+            {...terms.annualizedReturn}
+            marker="fund-interest"
+            value={
+              !interestSuccess
+                ? "—"
+                : fundInterestRate == null
+                  ? "—"
+                  : percent(fundInterestRate)
+            }
+            detail={
+              !interestSuccess
+                ? `${terms.annualizedReturn.label} is unavailable.`
+                : fundVersionInterestDetail(fundInterestRate, version.active)
+            }
+          />
+        )}
       </FigureRow>
       {version.active && (
         <Box

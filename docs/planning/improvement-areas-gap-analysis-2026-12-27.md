@@ -115,11 +115,12 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 - **Scope:** Collapsible “Recent activity” under each `AllocationRow` when API returns rows for that ticker.
 - **Backend:** `GET …/fund_versions/{id}/allocations/{id}/activity/` or nested arrays on allocation serializer.
 
-### Proposed PR slice C: **Surface available interest on fund version** (lighter)
+### Proposed PR slice C: **Surface available interest on fund version** — **Done**
 
 - **Scope:** Fetch interest once at **fund version** scope (e.g. on `FundVersionPage` via portfolio + fund ids) and show a single figure or per-ticker map passed into rows. Avoid **N+1** calls from every `AllocationRow` to `ticker_available_interest`.
 - **Backend:** **None** if existing portfolio- or fund-level interest endpoints suffice; optional batched payload later.
 - **Tests:** Mock endpoint in shallow tests; saga coverage optional.
+- **Shipped:** One `GET …/portfolios/{id}/available_interest/` on `FundVersionPage`; fund-level `Annualized return` figure only (no per-ticker map—funance has no batched ticker breakdown). Live yield on closed versions with a frozen-version caption in `docs/fund-version-view.md`.
 
 ### Assumptions
 
@@ -277,7 +278,7 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 | 2 | Area 1 – total fund shares on fund version | No |
 | 3 | ~~Area 5A – confidence deltas on confidence page~~ (done) | No |
 | 4 | Area 7 – dashboard allocation share counts | Likely small serializer change |
-| 5 | Area 3C – available interest on fund version | No |
+| 5 | ~~Area 3C – available interest on fund version~~ (done) | No |
 | 6 | Area 2 – 30-day trade warning | Shipped in UI; requires funance trade-window fields |
 | 7 | Area 3A/B – structured sales/generations | Yes |
 | 8 | Area 5B/C – fund/position rolled-up deltas | Optional / small |

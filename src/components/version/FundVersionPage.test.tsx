@@ -172,12 +172,14 @@ function mockPage({
   shareAction = { isFilled: false },
   versionActions = { isFilled: false },
   allocatePositions = { isFilled: false },
+  interest = { isFilled: false },
 }: {
   version: typeof activeVersion;
   fund: typeof fundVersion;
   shareAction?: Record<string, unknown>;
   versionActions?: Record<string, unknown>;
   allocatePositions?: Record<string, unknown>;
+  interest?: Record<string, unknown>;
 }) {
   const values = [
     filled([portfolio]),
@@ -186,6 +188,7 @@ function mockPage({
     shareAction,
     versionActions,
     allocatePositions,
+    interest,
   ];
   let call = 0;
   useSelector.mockImplementation(() => {
@@ -210,6 +213,38 @@ describe("fund version page", () => {
       versionId: "v-now",
       fundVersionId: "fv-1",
     });
+  });
+
+  it("loads portfolio interest once and shows fund annualized return", () => {
+    mockPage({
+      version: activeVersion,
+      fund: fundVersion,
+      interest: {
+        isFilled: true,
+        success: true,
+        data: {
+          available_interest: "0.05",
+          funds: [{ id: "f1", name: "Gold", available_interest: "0.08" }],
+        },
+      },
+    });
+    const component = shallow(<FundVersionPage />);
+    runEffects();
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.interest/request",
+      payload: { id: "p1" },
+    });
+    const figures = component.find("Figure");
+    let interest: Record<string, unknown> | null = null;
+    for (let index = 0; index < figures.length; index += 1) {
+      const props = figures.at(index).props();
+      if (props.marker === "fund-interest") {
+        interest = props;
+      }
+    }
+    expect(interest?.label).toEqual("Annualized return");
+    expect(interest?.value).toEqual("8.00%");
+    expect(interest?.detail).toEqual("Fund open lots at today's price");
   });
 
   it("shows the active fund plan with live values and apply", () => {
