@@ -94,6 +94,25 @@ const buy = {
   ],
 };
 
+const activeVersion = {
+  id: "v-now",
+  portfolio: "p1",
+  parent: null,
+  active: true,
+  committed_at: null,
+  started_at: "2026-12-08T06:00:00Z",
+  ended_at: null,
+  start_cash: "10",
+  start_value: "70",
+  end_cash: null,
+  end_value: null,
+  current_cash: "12",
+  current_value: "80",
+  change: null,
+  change_percent: null,
+  fund_versions: [],
+};
+
 const shoppingList = {
   portfolio_id: "p1",
   portfolio_version_id: "v-now",
@@ -110,11 +129,13 @@ const shoppingList = {
 function mockPage({
   list = retrieved(shoppingList),
   checks = {},
+  version = retrieved(activeVersion),
 }: {
   list?: unknown;
   checks?: unknown;
+  version?: unknown;
 } = {}) {
-  const values = [filled([portfolio]), list, checks];
+  const values = [filled([portfolio]), list, checks, version];
   let call = 0;
   useSelector.mockImplementation(() => {
     const value = values[call % values.length];
@@ -183,6 +204,24 @@ describe("shopping list page", () => {
     );
     expect(component.find("Alert").at(0).props().children).toEqual(
       "XYZ was skipped because it has no current price.",
+    );
+  });
+
+  it("disables checks when the active version is locked", () => {
+    mockPage({
+      version: retrieved({
+        ...activeVersion,
+        committed_at: "2026-12-30T18:00:00Z",
+      }),
+    });
+    const component = shallow(<ShoppingListPage />);
+    runEffects();
+    expect(component.find("ShoppingListRow").at(0).props().disabled).toEqual(
+      true,
+    );
+    component.find("ShoppingListRow").at(0).props().onToggle(true);
+    expect(dispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "week.shoppingListCheck/request" }),
     );
   });
 

@@ -107,11 +107,14 @@ const fundVersion = {
   allocations: [allocation],
 };
 
+const emptyEndpoint = () => ({ isFilled: false });
+
 const activeVersion = {
   id: "v-now",
   portfolio: "p1",
   parent: "v-old",
   active: true,
+  committed_at: null,
   started_at: "2026-12-08T06:00:00Z",
   ended_at: null,
   start_cash: "10",
@@ -262,6 +265,7 @@ describe("portfolio version refresh fetches", () => {
       retrieved(activeVersion),
       filled([activeVersion]),
       filled([]),
+      emptyEndpoint(),
     ];
     let call = 0;
     useSelector.mockImplementation(() => {
@@ -285,6 +289,7 @@ describe("portfolio version refresh fetches", () => {
       retrieved(activeVersion),
       filled([activeVersion]),
       filled([]),
+      emptyEndpoint(),
     ];
     let call = 0;
     useSelector.mockImplementation(() => {

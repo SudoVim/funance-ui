@@ -27,6 +27,7 @@ export const state = combineReducers({
     updatePortfolioTickers: endpoints.actions.updatePortfolioTickers.reducer,
     syncPerformance: endpoints.actions.syncPerformance.reducer,
     createNewVersions: endpoints.actions.createNewVersions.reducer,
+    commitPortfolioVersion: endpoints.actions.commitPortfolioVersion.reducer,
     uploadDocument: endpoints.actions.uploadDocument.reducer,
     updateDocument: endpoints.actions.updateDocument.reducer,
     updateCash: endpoints.actions.updateCash.reducer,

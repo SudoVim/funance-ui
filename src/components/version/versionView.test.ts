@@ -18,7 +18,9 @@ import {
   versionDays,
   versionLabel,
   versionCash,
+  versionCommitted,
   versionMarketValue,
+  versionPlanningEditable,
   versionTotal,
 } from "./versionView";
 
@@ -46,6 +48,7 @@ const version = (
   portfolio: "p1",
   parent: null,
   active: true,
+  committed_at: null,
   started_at: "2026-12-01T06:00:00Z",
   ended_at: null,
   start_cash: "10",
@@ -58,6 +61,23 @@ const version = (
   change_percent: null,
   fund_versions: [fund()],
   ...overrides,
+});
+
+describe("version commit and editability", () => {
+  it("treats committed active versions as not planning-editable", () => {
+    const locked = version({
+      committed_at: "2026-12-30T12:00:00Z",
+    });
+    expect(versionCommitted(locked)).toEqual(true);
+    expect(versionPlanningEditable(locked)).toEqual(false);
+    expect(versionLabel(locked)).toContain("Locked");
+  });
+
+  it("keeps uncommitted active versions editable", () => {
+    const open = version({ committed_at: null });
+    expect(versionCommitted(open)).toEqual(false);
+    expect(versionPlanningEditable(open)).toEqual(true);
+  });
 });
 
 describe("version view values", () => {

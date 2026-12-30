@@ -7,6 +7,7 @@ import {
   allocateFromPositions,
   applyShareAction,
   applyVersionActions,
+  commitPortfolioVersion,
   createNewVersions,
   deleteAllocation,
   listCash,
@@ -467,6 +468,19 @@ describe("week sagas", () => {
       .next(response)
       .call(endpoints.actions.createNewVersions.handleResponse, {
         request,
+        response,
+      })
+      .next()
+      .isDone();
+    testSaga(commitPortfolioVersion, { payload: { id: "ver-1" } })
+      .next()
+      .call(authRequest, {
+        path: "/portfolio_versions/ver-1/commit/",
+        method: "POST",
+      })
+      .next(response)
+      .call(endpoints.actions.commitPortfolioVersion.handleResponse, {
+        request: { id: "ver-1" },
         response,
       })
       .next()

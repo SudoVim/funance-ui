@@ -41,6 +41,7 @@ export const actions = {
   updatePortfolioTickers: endpoints.actions.updatePortfolioTickers.actions,
   syncPerformance: endpoints.actions.syncPerformance.actions,
   createNewVersions: endpoints.actions.createNewVersions.actions,
+  commitPortfolioVersion: endpoints.actions.commitPortfolioVersion.actions,
   uploadDocument: endpoints.actions.uploadDocument.actions,
   updateDocument: endpoints.actions.updateDocument.actions,
   updateCash: endpoints.actions.updateCash.actions,

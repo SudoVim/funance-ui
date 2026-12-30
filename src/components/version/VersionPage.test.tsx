@@ -30,6 +30,10 @@ function retrieved(data) {
   return { isFilled: true, success: true, data };
 }
 
+function emptyEndpoint() {
+  return { isFilled: false };
+}
+
 const portfolio = { id: "p1", name: "Main" };
 
 const closedFund = {
@@ -53,6 +57,7 @@ const activeVersion = {
   portfolio: "p1",
   parent: "v-old",
   active: true,
+  committed_at: null,
   started_at: "2026-12-08T06:00:00Z",
   ended_at: null,
   start_cash: "10",
@@ -108,6 +113,7 @@ function mockPage({
     version && "id" in version ? retrieved(version) : version,
     filled(versions),
     filled(funds),
+    emptyEndpoint(),
   ];
   let call = 0;
   useSelector.mockImplementation(() => {
@@ -115,6 +121,20 @@ function mockPage({
     call += 1;
     return value;
   });
+}
+
+function buttonByLabel(
+  component: ReturnType<typeof shallow>,
+  label: string,
+) {
+  const buttons = component.find("Button");
+  for (let index = 0; index < buttons.length; index += 1) {
+    const node = buttons.at(index);
+    if (node.props().children === label) {
+      return node;
+    }
+  }
+  return null;
 }
 
 function versionButtons(component: ReturnType<typeof shallow>) {
@@ -153,14 +173,20 @@ describe("portfolio version page", () => {
       "Active 2026-12-08",
     );
     expect(component.find("TextField").length).toEqual(0);
-    expect(versionButtons(component)).toEqual([
-      {
-        label: "Previous",
-        to: "/app/portfolios/p1/versions/v-old",
-        disabled: undefined,
-      },
-      { label: "Next", to: undefined, disabled: true },
-    ]);
+    const buttons = versionButtons(component);
+    expect(buttons.map((button) => button.label)).toEqual(
+      expect.arrayContaining(["Lock version", "Previous", "Next"]),
+    );
+    expect(buttons.find((button) => button.label === "Previous")).toEqual({
+      label: "Previous",
+      to: "/app/portfolios/p1/versions/v-old",
+      disabled: undefined,
+    });
+    expect(buttons.find((button) => button.label === "Next")).toEqual({
+      label: "Next",
+      to: undefined,
+      disabled: true,
+    });
     expect(component.find("Figure").at(0).props().value).toEqual("$12.00");
     expect(component.find("Figure").at(1).props().value).toEqual("$80.00");
     expect(component.find("Figure").at(3).props().label).toEqual(
@@ -206,6 +232,39 @@ describe("portfolio version page", () => {
       "80",
     );
     expect(component.find("VersionSummary").length).toEqual(0);
+    expect(buttonByLabel(component, "Lock version")).not.toEqual(null);
+  });
+
+  it("keeps a locked active version read-only and hides lock", () => {
+    mockPage({
+      version: {
+        ...activeVersion,
+        committed_at: "2026-12-30T18:00:00Z",
+      },
+    });
+    const component = shallow(<VersionPage />);
+    expect(component.find("ScopeTitle").at(0).props().children).toContain(
+      "Locked",
+    );
+    expect(component.find("Chip").at(0).props().label).toEqual("Locked");
+    expect(component.find("FundVersionRow").at(0).props().editable).toEqual(
+      false,
+    );
+    expect(buttonByLabel(component, "Lock version")).toEqual(null);
+  });
+
+  it("dispatches commit when Lock version is clicked", () => {
+    const dispatch = vi.fn();
+    useDispatch.mockReturnValue(dispatch);
+    mockPage({ version: activeVersion });
+    const component = shallow(<VersionPage />);
+    const lock = buttonByLabel(component, "Lock version");
+    expect(lock).not.toEqual(null);
+    lock?.props().onClick({});
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.commitPortfolioVersion/request",
+      payload: { id: "v-now" },
+    });
   });
 
   it("shows closed history from end values and keeps funds read-only", () => {

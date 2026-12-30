@@ -61,7 +61,7 @@ import { dispatchMissingAllocationHistoryPages } from "./confidenceHistoryFetch"
 import { CANDLE_PERIODS, confidenceInteger } from "./fundVersionView";
 import { fundVersionPath, portfolioVersionPath } from "./paths";
 import { tradeWindowAsOfParam } from "./tradeWindowWarning";
-import { versionLabel } from "./versionView";
+import { versionLabel, versionPlanningEditable } from "./versionView";
 
 const PAGE = { page: 1 };
 
@@ -212,6 +212,9 @@ export const ConfidencePage: React.FC = () => {
   ]);
 
   const versionActive = Boolean(version?.active);
+  const planningEditable = version
+    ? versionPlanningEditable(version)
+    : false;
   const allocationId = allocation?.id ?? "";
   const weeklyConfidence = allocation?.weekly_confidence;
   const monthlyConfidence = allocation?.monthly_confidence;
@@ -391,7 +394,7 @@ export const ConfidencePage: React.FC = () => {
       <Typography variant="body2" color="text.secondary">
         {terms.allocationConfidence.hint}
       </Typography>
-      {!version.active && cadenceDeltas && (
+      {!planningEditable && cadenceDeltas && (
         <>
           <FigureRow>
             {CANDLE_PERIODS.map((period) => (
@@ -434,7 +437,7 @@ export const ConfidencePage: React.FC = () => {
           </Box>
         </>
       )}
-      {version.active &&
+      {planningEditable &&
         CANDLE_PERIODS.map((period) => {
           const reading = candles[period];
           const probabilities = reading?.break_probabilities;
@@ -552,7 +555,7 @@ export const ConfidencePage: React.FC = () => {
             </Box>
           );
         })}
-      {version.active && (
+      {planningEditable && (
         <Box
           sx={{
             display: "flex",

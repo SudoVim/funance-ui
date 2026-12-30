@@ -29,6 +29,8 @@ import { terms } from "components/terms";
 import { EndpointAlert } from "components/utils/alerts";
 import { money, pageResults } from "components/week/format";
 import { portfolioVersionPath } from "components/version/paths";
+import { useHeldRetrieve } from "components/version/heldRetrieve";
+import { versionPlanningEditable } from "components/version/versionView";
 import { ShoppingListRow } from "./ShoppingListRow";
 import { ShoppingListSkeleton } from "./ShoppingListSkeleton";
 import {
@@ -133,6 +135,10 @@ export const ShoppingListPage: React.FC = () => {
     selectors.week.shoppingList(portfolioId, appliedThreshold),
   );
   const checkEndpoints = useSelector(selectors.week.shoppingListChecks);
+  const [activeListVersionId, setActiveListVersionId] = useState("__none__");
+  const versionEndpoint = useSelector(
+    selectors.week.version(activeListVersionId),
+  );
   const [overrides, setOverrides] = useState<CheckOverrides>({});
   const [inFlight, setInFlight] = useState<CheckInFlight>({});
   const [checkError, setCheckError] =
@@ -204,6 +210,31 @@ export const ShoppingListPage: React.FC = () => {
   const portfolios = pageResults<Portfolio>(portfoliosPage);
   const portfolio = portfolios.find((item) => item.id === portfolioId);
   const shoppingList = useHeldShoppingList(shoppingEndpoint, portfolioId);
+  const listVersionId = shoppingList?.portfolio_version_id ?? null;
+
+  useEffect(() => {
+    if (listVersionId) {
+      setActiveListVersionId(listVersionId);
+    } else if (!shoppingList) {
+      setActiveListVersionId("__none__");
+    }
+  }, [listVersionId, shoppingList]);
+
+  useEffect(() => {
+    if (!listVersionId) {
+      return;
+    }
+    dispatch(actions.week.versions.retrieve.request({ id: listVersionId }));
+  }, [dispatch, listVersionId]);
+
+  const activeVersion = useHeldRetrieve(
+    versionEndpoint,
+    listVersionId ?? "",
+  );
+  const checksEditable =
+    listVersionId != null &&
+    activeVersion != null &&
+    versionPlanningEditable(activeVersion);
   const thresholdError = thresholdInputError(thresholdInput);
   const refetchError =
     shoppingList && shoppingEndpoint.isFilled && !shoppingEndpoint.success
@@ -221,7 +252,7 @@ export const ShoppingListPage: React.FC = () => {
   const items = overlayChecks(shoppingList.items, settled.overrides);
   const { sells, buys } = splitShoppingItems(items);
   const skipped = skippedTickerNotice(shoppingList.skipped_no_price);
-  const versionId = shoppingList.portfolio_version_id;
+  const versionId = listVersionId;
   const crumbs = [
     { to: "/app", label: "Portfolios" },
     ...(versionId
@@ -235,7 +266,7 @@ export const ShoppingListPage: React.FC = () => {
   ];
 
   const toggleItem = (item: ShoppingListItem, checked: boolean) => {
-    if (!versionId) {
+    if (!versionId || !checksEditable) {
       return;
     }
     const key = shoppingItemKey(item);
@@ -268,6 +299,12 @@ export const ShoppingListPage: React.FC = () => {
         <Typography>No active version.</Typography>
       ) : (
         <>
+          {activeVersion && !versionPlanningEditable(activeVersion) && (
+            <Typography variant="body2" color="text.secondary">
+              This version is locked. Checks are read-only until you create a new
+              version from the week wizard.
+            </Typography>
+          )}
           <Box
             sx={{
               display: "flex",
@@ -329,11 +366,17 @@ export const ShoppingListPage: React.FC = () => {
               {shoppingSection(
                 "Sells — do these first",
                 sells,
-                !versionId,
+                !checksEditable,
                 inFlight,
                 toggleItem,
               )}
-              {shoppingSection("Buys", buys, !versionId, inFlight, toggleItem)}
+              {shoppingSection(
+                "Buys",
+                buys,
+                !checksEditable,
+                inFlight,
+                toggleItem,
+              )}
             </>
           )}
         </>

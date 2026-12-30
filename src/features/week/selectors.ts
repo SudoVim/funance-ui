@@ -116,6 +116,11 @@ export const selectors = {
       state.week.actions.createNewVersions,
       { id },
     ),
+  commitPortfolioVersion: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.commitPortfolioVersion.getEndpoint(
+      state.week.actions.commitPortfolioVersion,
+      { id },
+    ),
   uploadDocument: (holdingAccountId: string) => (state: WeekRoot) =>
     endpoints.actions.uploadDocument.getEndpoint(
       state.week.actions.uploadDocument,
