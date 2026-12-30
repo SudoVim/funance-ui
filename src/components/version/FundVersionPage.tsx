@@ -24,6 +24,8 @@ import {
   fundVersionCurrentValue,
   mergeAllocationRows,
   sortAllocationsByShares,
+  sumAllocationFundShares,
+  totalFundSharesDetail,
 } from "./fundVersionView";
 import { useHeldRetrieve } from "./heldRetrieve";
 import { FundVersionPageSkeleton } from "./PageSkeletons";
@@ -333,6 +335,7 @@ export const FundVersionPage: React.FC = () => {
   const allocations = sortAllocationsByShares(
     mergeAllocationRows(fund.allocations, nestedFund?.allocations),
   );
+  const allocatedFundShares = sumAllocationFundShares(allocations);
   const pill = fundActionPill({
     id: fund.id,
     fund: fund.fund,
@@ -451,6 +454,15 @@ export const FundVersionPage: React.FC = () => {
               : percent(fund.confidence_percentage)
           }
           marker="fund-confidence"
+        />
+        <Figure
+          {...terms.totalFundShares}
+          value={fund.shares == null ? "—" : String(fund.shares)}
+          detail={totalFundSharesDetail(
+            allocatedFundShares,
+            fund.remaining_shares,
+          )}
+          marker="fund-total-shares"
         />
         <Figure
           {...terms.remainingShares}

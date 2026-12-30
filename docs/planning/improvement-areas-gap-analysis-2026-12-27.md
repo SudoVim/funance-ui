@@ -39,7 +39,7 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 
 **Gap:** `FundVersion.shares` (total fund allocation units for the version) is returned by the API but never labeled on the portfolio version page or the fund version header row. Users see remaining pool and per-ticker fund shares, not “total fund shares” or “allocated / total”.
 
-### Proposed PR slice: **Show total fund shares on fund version page**
+### Proposed PR slice: **Show total fund shares on fund version page** — **Done** (fund version `Figure` with allocated / remaining detail)
 
 - **Scope:** Add a `Figure` (or Budget detail augmentation) for total `fund.shares`, e.g. “Total fund shares” with optional detail “X allocated · Y remaining” using existing `remaining_shares` and `sum(allocation.shares)`.
 - **Components:** `FundVersionPage.tsx`, `terms.ts` (new `totalFundShares` label/hint), tests in `FundVersionPage.test.tsx`.
