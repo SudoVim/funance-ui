@@ -29,6 +29,8 @@ Weekly realized profit, the best and worst weeks, the weekly yield, and the week
 
 Ticker bands use each allocation's `start_value`, `end_value`, and live `position_value` from the portfolio-version payload. A fund with no allocation values stays one band. The portfolio chart does not expand those allocations.
 
+On the fund dashboard, allocation-bar ticker labels show optional integer `shares` (fund allocation units) when the portfolio-version payload includes them on nested `fund_versions[].allocations[]`. When `shares` is absent, the label stays name and percent only.
+
 ## Seen in
 
 `valueHistory.ts` (`portfolioValuePoints`, `valueLayers`, `fundSeries`, `tickerSeries`), `ValueChart.tsx`, shared scope layout in `scope.tsx`, and `range.ts` for the query param.

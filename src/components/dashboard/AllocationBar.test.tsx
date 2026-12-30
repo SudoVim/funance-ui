@@ -185,6 +185,50 @@ describe("current mix", () => {
     expect(caption).toContain(percent(30 / 50));
     expect(caption).not.toContain("Cash");
     expect(caption).not.toContain("Growth");
+    expect(caption).not.toContain(terms.fundShares.label.toLowerCase());
+
+    const withShares = shallow(
+      <AllocationBar
+        versions={[
+          {
+            ...versions[0],
+            fund_versions: [
+              {
+                ...versions[0].fund_versions[0],
+                position_value: "50",
+                allocations: [
+                  {
+                    ticker_symbol: "MSFT",
+                    position_value: "20",
+                    start_value: "10",
+                    shares: 80,
+                  },
+                  {
+                    ticker_symbol: "AAPL",
+                    position_value: "30",
+                    start_value: "20",
+                    shares: 120,
+                  },
+                ],
+              },
+            ],
+          },
+        ]}
+        today="2026-06-01"
+        fundId="g"
+      />,
+    );
+    const shareLabels = withShares.find("TermLabel");
+    const shareParts: string[] = [];
+    for (let index = 0; index < shareLabels.length; index += 1) {
+      const props = shareLabels.at(index).props();
+      if (props.hint !== terms.fundShares.hint) {
+        continue;
+      }
+      shareParts.push(String(props.children));
+    }
+    expect(shareParts.sort()).toEqual(["120 fund shares", "80 fund shares"]);
+
     const href = "/app/portfolios/p1/funds/g/tickers/AAPL";
     const linked = shallow(
       <AllocationBar

@@ -238,7 +238,7 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 | Surface | Ticker share count | Key files |
 | ------- | ------------------ | --------- |
 | Fund version position row | **Fund shares** (`allocation.shares`) as `Figure`; **brokerage** count as Budget detail (`position_shares held`) | `AllocationRow.tsx`, `terms.fundShares`, `terms.heldShares` |
-| Dashboard fund allocation bar | **Percent** of fund value per ticker, not share count | `AllocationBar.tsx`, `valueHistory.ts` |
+| Dashboard fund allocation bar | **Percent** of fund value per ticker; **fund shares** when API sends `shares` on nested allocations | `AllocationBar.tsx`, `allocationBarShares.ts`, `valueHistory.ts` |
 | Dashboard fund page | “Shares in this fund” copy refers to **annualized return** eligibility, not per-ticker counts | `FundPage.tsx` → `HoldingSummary` |
 | Fund admin `/app/funds` | Create form has **Total Shares** for new fund entity only | `funds/create.tsx` |
 | Long-term fund allocations API | `FundAllocation.shares` in `features/funds/types.ts` | Not wired into dashboard scope pages |
@@ -249,7 +249,7 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 - **Brokerage shares:** Shown as “N held” on fund version only.
 - **Dashboard:** Allocation labels show **name + percent** only.
 
-### Proposed PR slice A: **Ticker fund shares on dashboard fund allocation** (small backend + UI)
+### Proposed PR slice A: **Ticker fund shares on dashboard fund allocation** — **Done** (optional `VersionAllocation.shares` on allocation-bar ticker labels)
 
 - **Scope:** Extend `AllocationBar` labels (or tooltips) with fund `shares` when nested version allocations include them. Today nested `VersionAllocation` on the portfolio version payload omits `shares` (value fields only).
 - **Backend:** Add `shares` to funance `PortfolioAllocationValueSerializer` (or a dashboard-specific endpoint)—same dependency called out in the implementation order table.

@@ -22,6 +22,8 @@ export type FundValue = {
   id: string;
   name: string;
   value: number;
+  /** Fund allocation units when this row is a ticker holding. */
+  fundShares?: number;
   holdings?: FundValue[];
 };
 
@@ -62,6 +64,7 @@ function allocationValue(
     id: `ticker:${allocation.ticker_symbol}`,
     name: allocation.ticker_symbol,
     value,
+    fundShares: allocation.shares,
   };
 }
 
@@ -392,6 +395,7 @@ export type MixSlice = {
   value: number;
   share: number;
   index: number;
+  fundShares?: number;
 };
 
 export type RangeChange = {
@@ -495,13 +499,17 @@ export function currentMix(points: ValuePoint[]): MixSlice[] {
     return [];
   }
   return valueLayers([latest])
-    .map((layer, index) => ({
-      id: layer.id,
-      name: layer.name,
-      value: layer.amounts[0],
-      share: layer.amounts[0] / latest.total,
-      index,
-    }))
+    .map((layer, index) => {
+      const row = latest.funds.find((item) => item.id === layer.id);
+      return {
+        id: layer.id,
+        name: layer.name,
+        value: layer.amounts[0],
+        share: layer.amounts[0] / latest.total,
+        index,
+        fundShares: row?.fundShares,
+      };
+    })
     .filter((slice) => Math.abs(slice.value) > 0.005);
 }
 

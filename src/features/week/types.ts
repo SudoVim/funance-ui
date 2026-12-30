@@ -75,6 +75,8 @@ export type VersionAllocation = {
   end_value?: string | null;
   position_value: string;
   cost_basis?: string;
+  /** Fund allocation units for this ticker; optional until funance #166 ships. */
+  shares?: number;
   version_action?: string | null;
   modify_shares?: number;
 };

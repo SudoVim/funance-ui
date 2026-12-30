@@ -7,6 +7,7 @@ import { PortfolioVersion } from "features/week/types";
 import { TermLabel } from "components/TermLabel";
 import { terms } from "components/terms";
 import { percent } from "components/week/format";
+import { allocationBarFundSharesText } from "./allocationBarShares";
 import { currentMix, fundSeries, portfolioValuePoints } from "./valueHistory";
 import { layerColor } from "./palette";
 import { FundLink } from "./paths";
@@ -135,6 +136,7 @@ export const AllocationBar: React.FC<Props> = ({
             textDecoration: "none",
             color: "inherit",
           };
+          const fundSharesText = allocationBarFundSharesText(slice);
           const label = (
             <>
               <Box
@@ -149,6 +151,13 @@ export const AllocationBar: React.FC<Props> = ({
                 {slice.name}
               </Typography>
               <Typography variant="caption">{percent(slice.share)}</Typography>
+              {fundSharesText != null && (
+                <Typography variant="caption" color="text.secondary">
+                  <TermLabel hint={terms.fundShares.hint}>
+                    {`${fundSharesText} ${terms.fundShares.label.toLowerCase()}`}
+                  </TermLabel>
+                </Typography>
+              )}
             </>
           );
           if (!href) {
