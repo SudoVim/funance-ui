@@ -102,14 +102,34 @@ function resolvedWindowAsOf(context?: TradeWindowContext | null): string {
   return tradeWindowAsOfParam();
 }
 
+function effectiveTradeWindowDates(
+  allocation: Pick<Allocation, "last_buy_on" | "last_sell_on">,
+  context?: TradeWindowContext | null,
+): Pick<Allocation, "last_buy_on" | "last_sell_on"> {
+  const days = resolvedWindowDays(context);
+  const asOf = resolvedWindowAsOf(context);
+  const inWindow = (day: string | null | undefined) =>
+    day != null && isCalendarDayInTradeWindow(day, asOf, days);
+  return {
+    last_buy_on: inWindow(allocation.last_buy_on)
+      ? (allocation.last_buy_on ?? null)
+      : null,
+    last_sell_on: inWindow(allocation.last_sell_on)
+      ? (allocation.last_sell_on ?? null)
+      : null,
+  };
+}
+
 /**
- * True when the allocation carries trade-window dates from the API (already
- * filtered server-side to the window).
+ * True when the allocation has buy or sell dates inside the resolved window
+ * (client re-checks dates the API already filtered).
  */
 export function allocationShowsTradeWindowBadge(
   allocation: Pick<Allocation, "last_buy_on" | "last_sell_on">,
+  context?: TradeWindowContext | null,
 ): boolean {
-  return Boolean(allocation.last_buy_on || allocation.last_sell_on);
+  const effective = effectiveTradeWindowDates(allocation, context);
+  return Boolean(effective.last_buy_on || effective.last_sell_on);
 }
 
 /**
@@ -120,17 +140,18 @@ export function tradeWindowBadgeModel(
   context?: TradeWindowContext | null,
   terms?: { label: string; hintLead: string; hintTail: string },
 ): TradeWindowBadgeModel | null {
-  if (!allocationShowsTradeWindowBadge(allocation)) {
+  const effective = effectiveTradeWindowDates(allocation, context);
+  if (!effective.last_buy_on && !effective.last_sell_on) {
     return null;
   }
   const days = resolvedWindowDays(context);
   const asOf = resolvedWindowAsOf(context);
   const events: string[] = [];
-  if (allocation.last_buy_on) {
-    events.push(`last buy on ${allocation.last_buy_on}`);
+  if (effective.last_buy_on) {
+    events.push(`last buy on ${effective.last_buy_on}`);
   }
-  if (allocation.last_sell_on) {
-    events.push(`last sell on ${allocation.last_sell_on}`);
+  if (effective.last_sell_on) {
+    events.push(`last sell on ${effective.last_sell_on}`);
   }
   const lead =
     terms?.hintLead ??

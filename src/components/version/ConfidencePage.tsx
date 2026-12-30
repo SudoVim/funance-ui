@@ -60,6 +60,7 @@ import {
 import { dispatchMissingAllocationHistoryPages } from "./confidenceHistoryFetch";
 import { CANDLE_PERIODS, confidenceInteger } from "./fundVersionView";
 import { fundVersionPath, portfolioVersionPath } from "./paths";
+import { tradeWindowAsOfParam } from "./tradeWindowWarning";
 import { versionLabel } from "./versionView";
 
 const PAGE = { page: 1 };
@@ -159,17 +160,23 @@ export const ConfidencePage: React.FC = () => {
   } | null>(null);
 
   const reload = useCallback(() => {
+    const as_of = tradeWindowAsOfParam();
     dispatch(actions.week.versions.retrieve.request({ id: versionId }));
-    dispatch(actions.week.fundVersions.retrieve.request({ id: fundVersionId }));
+    dispatch(
+      actions.week.fundVersions.retrieve.request({ id: fundVersionId, as_of }),
+    );
     if (fund?.fund) {
       setHistoryFetchPass((pass) => pass + 1);
     }
   }, [dispatch, fund?.fund, fundVersionId, symbol, versionId]);
 
   useEffect(() => {
+    const as_of = tradeWindowAsOfParam();
     dispatch(actions.week.portfolios.list.fetchPage(PAGE));
     dispatch(actions.week.versions.retrieve.request({ id: versionId }));
-    dispatch(actions.week.fundVersions.retrieve.request({ id: fundVersionId }));
+    dispatch(
+      actions.week.fundVersions.retrieve.request({ id: fundVersionId, as_of }),
+    );
   }, [dispatch, fundVersionId, portfolioId, versionId]);
 
   useEffect(() => {

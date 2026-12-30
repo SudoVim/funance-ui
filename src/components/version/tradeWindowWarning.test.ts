@@ -40,18 +40,28 @@ describe("tradeWindowWarning", () => {
   });
 
   it("shows a badge only when buy or sell dates are present", () => {
+    const context = {
+      trade_window_as_of: "2026-12-20",
+      trade_window_days: 30,
+    };
     expect(
-      allocationShowsTradeWindowBadge({
-        last_buy_on: null,
-        last_sell_on: null,
-      }),
+      allocationShowsTradeWindowBadge(
+        { last_buy_on: null, last_sell_on: null },
+        context,
+      ),
     ).toEqual(false);
     expect(
-      allocationShowsTradeWindowBadge({
-        last_buy_on: "2026-12-01",
-        last_sell_on: null,
-      }),
+      allocationShowsTradeWindowBadge(
+        { last_buy_on: "2026-12-01", last_sell_on: null },
+        context,
+      ),
     ).toEqual(true);
+    expect(
+      tradeWindowBadgeModel(
+        { last_buy_on: "2026-11-01", last_sell_on: null },
+        context,
+      ),
+    ).toEqual(null);
   });
 
   it("builds tooltip text with window metadata", () => {

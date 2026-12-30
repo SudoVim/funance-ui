@@ -1,6 +1,6 @@
 export type Term = {
   label: string;
-  hint: string;
+  hint?: string;
   hintLead?: string;
   hintTail?: string;
 };
@@ -184,11 +184,10 @@ export const terms = {
   },
   tradeWindowBadge: {
     label: "Recent trade",
-    hint: "Recent realized buy or sell in the wash-sale lookback window.",
     hintLead:
       "Recent realized activity in linked brokerage accounts for this ticker:",
     hintTail:
-      "Wash-sale awareness: trading again within this window can affect tax treatment. This is informational only and does not block saves.",
+      "Closed fund versions still use live brokerage trade dates, not trades limited to that version period. Wash-sale awareness: trading again within this window can affect tax treatment. This is informational only and does not block saves.",
   },
   positionModifyShares: {
     label: "Modify shares",

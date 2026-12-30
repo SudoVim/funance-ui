@@ -181,6 +181,7 @@ Assumptions:
 - `FundVersion.trade_window_as_of` and `trade_window_days` (default 30) describe the window. Each allocation may include `last_buy_on` and `last_sell_on` (`YYYY-MM-DD` or null), already limited to `[as_of − days, as_of]` inclusive. Buys include dividend reinvestments; dividends, transfers, splits, and planned `version_action` alone do not count. Closed versions still use live brokerage dates, not trades confined to the version period.
 - When either date is set, `AllocationRow` shows one compact **Recent trade** badge with a `TermLabel` tooltip naming the date(s) and stating the hint is informational and does not block saves. On phones the badge sits on the ticker title line; from `sm` up it sits on the same row before the position action control.
 - Fields are optional in UI types so this app can deploy before funance ships the serializer fields; no badge appears when the API omits them.
+- Trade-window badges render only on this page's `AllocationRow` list. Portfolio version and other list views may still pass `as_of` on `GET /api/v1/fund_versions/?portfolio_version=` for parity with retrieve payloads, but they do not show badges, so list UI does not depend on `as_of`. Fund-version retrieve and confidence reloads share the `week.fundVersions.retrieve` cache keyed by fund version id (`as_of` is not part of that key); every caller passes the same `tradeWindowAsOfParam()` so one navigation does not overwrite another page's cached retrieve without the trade-window fields.
 
 ### Remove position
 
