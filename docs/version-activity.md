@@ -1,12 +1,12 @@
 # Portfolio version brokerage activity
 
-Living note for structured ledger rows on the portfolio version page (fund-version per-row UI is a follow-up PR).
+Living note for structured ledger rows on portfolio and fund version pages.
 
 ## Purpose
 
 Fund managers reviewing a period want a **trade blotter** (buys and sells), **FIFO sale lots** (proceeds and realized gain per lot), and **cash generations** (dividends and similar) for the same calendar window as the portfolio version—not prose parsed from `version_summary`.
 
-The UI loads `GET /api/v1/portfolio_versions/{id}/activity/` (funance #169). Optional query `fund` narrows all three arrays to tickers allocated on that fund.
+The UI loads `GET /api/v1/portfolio_versions/{id}/activity/` (funance #169). Optional query `fund` narrows all three arrays to tickers allocated on that fund. Optional `ticker` narrows further on the server; the fund version page filters client-side from one `fund=` fetch so allocation rows do not N+1.
 
 ## Assumptions
 
@@ -21,5 +21,6 @@ The UI loads `GET /api/v1/portfolio_versions/{id}/activity/` (funance #169). Opt
 | Surface           | Component              | Fetch                                           |
 | ----------------- | ---------------------- | ----------------------------------------------- |
 | Portfolio version | `VersionActivityPanel` | `versionActivity.request({ versionId, fund? })` |
+| Fund version row | `AllocationRecentActivity` | Parent `versionActivity.request({ versionId, fund })` once; per-ticker slice via `activityForTicker` |
 
 Mobile: accordion sections on narrow viewports; side-by-side columns from `sm` up. Lists cap at five rows per section with **Show all**.

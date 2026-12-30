@@ -598,3 +598,43 @@ describe("allocation row", () => {
     });
   });
 });
+
+describe("allocation row recent activity", () => {
+  beforeEach(() => {
+    useEffect.mockReset();
+    useDispatch.mockReturnValue(vi.fn());
+    useSelector.mockReturnValue({ isFilled: false });
+  });
+
+  it("shows recent activity when ticker rows exist", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable={false}
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        onSaved={() => undefined}
+        onRemoved={() => undefined}
+        recentActivity={{
+          actions: [
+            {
+              ticker: "GLDM",
+              date: "2026-01-02",
+              action: "buy",
+              quantity: "1",
+              price: "70",
+              notional: "70",
+              funds: [],
+            },
+          ],
+          sales: [],
+          generations: [],
+        }}
+      />,
+    );
+    expect(component.find("AllocationRecentActivity")).toHaveLength(1);
+  });
+});

@@ -398,12 +398,14 @@ type SectionProps = {
   actions: VersionActivityAction[];
   sales: VersionActivitySale[];
   generations: VersionActivityGeneration[];
+  compact?: boolean;
 };
 
 export function VersionActivitySections({
   actions,
   sales,
   generations,
+  compact = false,
 }: SectionProps) {
   const [expanded, setExpanded] = useState<ExpandState>({
     trades: false,
@@ -442,6 +444,55 @@ export function VersionActivitySections({
   const generationsHidden =
     generations.length -
     capActivityRows(generations, expanded.generations).visible.length;
+
+  if (compact) {
+    return (
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+        {actions.length > 0 && (
+          <Box>
+            {sectionHeader(terms.versionTrades)}
+            <VersionActivityTrades
+              actions={actions}
+              expanded={expanded.trades}
+            />
+            <ShowAllButton
+              hiddenCount={expanded.trades ? 0 : tradesHidden}
+              onClick={() =>
+                setExpanded((current) => ({ ...current, trades: true }))
+              }
+            />
+          </Box>
+        )}
+        {sales.length > 0 && (
+          <Box>
+            {sectionHeader(terms.versionSalesLots)}
+            <VersionActivitySales sales={sales} expanded={expanded.sales} />
+            <ShowAllButton
+              hiddenCount={expanded.sales ? 0 : salesHidden}
+              onClick={() =>
+                setExpanded((current) => ({ ...current, sales: true }))
+              }
+            />
+          </Box>
+        )}
+        {generations.length > 0 && (
+          <Box>
+            {sectionHeader(terms.versionGenerations)}
+            <VersionActivityGenerations
+              generations={generations}
+              expanded={expanded.generations}
+            />
+            <ShowAllButton
+              hiddenCount={expanded.generations ? 0 : generationsHidden}
+              onClick={() =>
+                setExpanded((current) => ({ ...current, generations: true }))
+              }
+            />
+          </Box>
+        )}
+      </Box>
+    );
+  }
 
   return (
     <>
