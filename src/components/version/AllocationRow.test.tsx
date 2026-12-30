@@ -49,6 +49,67 @@ const allocation = {
   end_value: "75",
 };
 
+describe("allocation row trade window badge", () => {
+  const dispatch = vi.fn();
+
+  beforeEach(() => {
+    dispatch.mockReset();
+    useEffect.mockReset();
+    useDispatch.mockReset();
+    useDispatch.mockReturnValue(dispatch);
+    useSelector.mockReset();
+    useSelector.mockImplementation(() => ({ isFilled: false }));
+  });
+
+  it("shows a recent-trade badge when last buy or sell is in the window", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={{
+          ...allocation,
+          last_buy_on: "2026-12-01",
+          last_sell_on: null,
+        }}
+        currentValue="80"
+        editable={false}
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        tradeWindow={{
+          trade_window_as_of: "2026-12-20",
+          trade_window_days: 30,
+        }}
+        onSaved={() => undefined}
+        onRemoved={() => undefined}
+      />,
+    );
+    expect(component.find("TradeWindowBadge").length).toEqual(2);
+    expect(
+      component.find("TradeWindowBadge").at(0).props().badge.label,
+    ).toEqual("Recent trade");
+    expect(
+      component.find("TradeWindowBadge").at(0).props().badge.hint,
+    ).toContain("2026-12-01");
+  });
+
+  it("omits the badge when trade dates are absent", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable={false}
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        onSaved={() => undefined}
+        onRemoved={() => undefined}
+      />,
+    );
+    expect(component.find("TradeWindowBadge").length).toEqual(0);
+  });
+});
+
 describe("allocation row", () => {
   const dispatch = vi.fn();
 

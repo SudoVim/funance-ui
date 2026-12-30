@@ -157,8 +157,13 @@ export function* listWeeks({
 export function* retrieveFundVersion({
   payload: request,
 }: EndpointAction<IdRequest>) {
+  const searchParams = new URLSearchParams();
+  if (request.as_of) {
+    searchParams.set("as_of", request.as_of);
+  }
+  const query = searchParams.toString();
   const response: APIResponse = yield call(authRequest, {
-    path: `/fund_versions/${encodeURIComponent(request.id)}/`,
+    path: `/fund_versions/${encodeURIComponent(request.id)}/${query ? `?${query}` : ""}`,
     method: "GET",
   });
   yield call(endpoints.fundVersions.retrieve.handleResponse, {
@@ -191,6 +196,9 @@ export function* listAllocationHistory({
   if (request.ticker) {
     searchParams.set("ticker", request.ticker);
   }
+  if (request.as_of) {
+    searchParams.set("as_of", request.as_of);
+  }
   const response: APIResponse = yield call(authRequest, {
     path: `/fund_version_allocations/?${searchParams.toString()}`,
     method: "GET",
@@ -207,6 +215,9 @@ export function* listFundVersions({
   const searchParams = paginatedSearchParams(request);
   if (request.portfolioVersion) {
     searchParams.set("portfolio_version", request.portfolioVersion);
+  }
+  if (request.as_of) {
+    searchParams.set("as_of", request.as_of);
   }
   const response: APIResponse = yield call(authRequest, {
     path: `/fund_versions/?${searchParams.toString()}`,

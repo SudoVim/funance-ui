@@ -31,6 +31,11 @@ import {
   previewGapSharesDetail,
   previewMoneyDetail,
 } from "./versionActionPreview";
+import { TradeWindowBadge } from "./TradeWindowBadge";
+import {
+  TradeWindowContext,
+  tradeWindowBadgeModel,
+} from "./tradeWindowWarning";
 import { ActionTone, moneyDelta } from "./versionView";
 
 export type RangeReadings = {
@@ -50,6 +55,7 @@ export type Props = {
   ranges?: RangeReadings;
   preview?: PreviewAllocationBudget | null;
   previewEdited?: boolean;
+  tradeWindow?: TradeWindowContext | null;
   onDraftChange?: (id: string, draft: AllocationDraftReport) => void;
   onSaved: (saved: AllocationRowData) => void;
   onRemoved: (removed: AllocationRowData) => void;
@@ -132,6 +138,7 @@ export const AllocationRow: React.FC<Props> = ({
   ranges: rangesProp,
   preview = null,
   previewEdited = false,
+  tradeWindow = null,
   onDraftChange,
   onSaved,
   onRemoved,
@@ -247,6 +254,11 @@ export const AllocationRow: React.FC<Props> = ({
     monthly: candleData(monthly),
     quarterly: candleData(quarterly),
   };
+  const tradeWindowBadge = tradeWindowBadgeModel(allocation, tradeWindow, {
+    label: terms.tradeWindowBadge.label,
+    hintLead: terms.tradeWindowBadge.hintLead,
+    hintTail: terms.tradeWindowBadge.hintTail,
+  });
 
   const savePosition = () => {
     if (parsedModifyShares == null) {
@@ -288,18 +300,34 @@ export const AllocationRow: React.FC<Props> = ({
           flexWrap: "wrap",
         }}
       >
-        <Typography
-          component={RouterLink}
-          to={tickerPath}
-          variant="subtitle1"
+        <Box
           sx={{
-            fontWeight: 700,
-            color: "inherit",
-            textDecoration: "none",
+            display: "inline-flex",
+            alignItems: "center",
+            columnGap: 1,
+            rowGap: 0.5,
+            flexWrap: "wrap",
+            minWidth: 0,
           }}
         >
-          {allocation.ticker}
-        </Typography>
+          <Typography
+            component={RouterLink}
+            to={tickerPath}
+            variant="subtitle1"
+            sx={{
+              fontWeight: 700,
+              color: "inherit",
+              textDecoration: "none",
+            }}
+          >
+            {allocation.ticker}
+          </Typography>
+          {tradeWindowBadge && (
+            <Box sx={{ display: { xs: "inline-flex", sm: "none" } }}>
+              <TradeWindowBadge badge={tradeWindowBadge} />
+            </Box>
+          )}
+        </Box>
         <Typography
           component={RouterLink}
           to={confidencePath}
@@ -308,6 +336,11 @@ export const AllocationRow: React.FC<Props> = ({
         >
           Confidence
         </Typography>
+        {tradeWindowBadge && (
+          <Box sx={{ display: { xs: "none", sm: "inline-flex" } }}>
+            <TradeWindowBadge badge={tradeWindowBadge} />
+          </Box>
+        )}
         {editable ? (
           <TextField
             select

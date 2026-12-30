@@ -32,10 +32,14 @@ export type FilteredPageRequest = PaginatedEndpointRequest & {
   open?: boolean;
   fund?: string;
   ticker?: string;
+  /** Local calendar `YYYY-MM-DD` for trade-window fields on fund versions. */
+  as_of?: string;
 };
 
 export type IdRequest = EndpointRequest & {
   id: string;
+  /** Local calendar `YYYY-MM-DD` for trade-window fields on fund version retrieve. */
+  as_of?: string;
 };
 
 export function idFromRequest({ id }: IdRequest) {

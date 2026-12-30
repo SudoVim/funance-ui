@@ -1,6 +1,8 @@
 export type Term = {
   label: string;
-  hint: string;
+  hint?: string;
+  hintLead?: string;
+  hintTail?: string;
 };
 
 export const terms = {
@@ -179,6 +181,13 @@ export const terms = {
   positionAction: {
     label: "Position action",
     hint: "The planned trade for this ticker: FLOAT, HOLD, SELL_REALLOCATE_SHARES, SELL_REMOVE_SHARES, or BUY. These names are not the fund actions HOLD_AND_ADD and HOLD_AND_REMOVE.",
+  },
+  tradeWindowBadge: {
+    label: "Recent trade",
+    hintLead:
+      "Recent realized activity in linked brokerage accounts for this ticker:",
+    hintTail:
+      "Closed fund versions still use live brokerage trade dates, not trades limited to that version period. Wash-sale awareness: trading again within this window can affect tax treatment. This is informational only and does not block saves.",
   },
   positionModifyShares: {
     label: "Modify shares",

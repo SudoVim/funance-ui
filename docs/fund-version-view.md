@@ -84,7 +84,7 @@ Shared chrome: crumbs back to Portfolios and to the portfolio version. The fund 
 | Request                                                 | What it is for                                                                                                                                           |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /api/v1/portfolio_versions/{id}/`                  | Active flag, dates, and nested allocation `start_value` and `end_value`.                                                                                 |
-| `GET /api/v1/fund_versions/{id}/`                       | One fund version: confidence, actions, budgets, and nested allocations with the three confidence integers, position actions, and brokerage share counts. |
+| `GET /api/v1/fund_versions/{id}/`                       | One fund version: confidence, actions, budgets, and nested allocations with the three confidence integers, position actions, brokerage share counts, and optional trade-window fields. Pass `as_of=YYYY-MM-DD` (the user's local calendar day) so `last_buy_on` / `last_sell_on` on each allocation match the server's wash-sale lookback. |
 | `GET /api/v1/portfolios/{id}/available_interest/`       | Value-weighted annualized return on open lots for the portfolio and each fund (`funds[].available_interest`). One request per fund version page; no per-ticker breakdown in this payload. |
 | `GET /api/v1/tickers/{symbol}/candles/?period=&limit=1` | Last finished range and break probabilities for one ticker and cadence. Active versions only.                                                            |
 | `POST /api/v1/fund_versions/{id}/preview_version_actions/` | Dry-run of apply position actions. Optional unsaved allocation overlays. Active versions only.                                                         |
@@ -182,6 +182,18 @@ Assumptions:
 - The figure uses `terms.annualizedReturn` and `percent()` on the fund's `available_interest` fraction. A null rate shows an em dash and detail `No open lots`.
 - On an **active** portfolio version the detail is `Fund open lots at today's price`. On a **closed** version the value is still live (income reporting for holdings today), while Start and Market value stay frozen; the detail says version values are frozen.
 - Helpers live in `src/components/version/fundVersionAvailableInterest.ts`.
+
+### Trade-window badge (wash-sale awareness)
+
+Purpose: remind the planner when a ticker had a realized buy or sell in linked brokerage accounts within the recent calendar-day window, so they can consider wash-sale rules before planning another trade.
+
+Assumptions:
+
+- The API accepts optional `as_of=YYYY-MM-DD` on `GET /api/v1/fund_versions/{id}/` (and list). The UI sends the user's local calendar date via `tradeWindowAsOfParam()` in `tradeWindowWarning.ts`, matching `localCalendarDay` / `date-slice-before-dayjs`.
+- `FundVersion.trade_window_as_of` and `trade_window_days` (default 30) describe the window. Each allocation may include `last_buy_on` and `last_sell_on` (`YYYY-MM-DD` or null), already limited to `[as_of − days, as_of]` inclusive. Buys include dividend reinvestments; dividends, transfers, splits, and planned `version_action` alone do not count. Closed versions still use live brokerage dates, not trades confined to the version period.
+- When either date is set, `AllocationRow` shows one compact **Recent trade** badge with a `TermLabel` tooltip naming the date(s) and stating the hint is informational and does not block saves. On phones the badge sits on the ticker title line; from `sm` up it sits on the same row before the position action control.
+- Fields are optional in UI types so this app can deploy before funance ships the serializer fields; no badge appears when the API omits them.
+- Trade-window badges render only on this page's `AllocationRow` list. Portfolio version and other list views may still pass `as_of` on `GET /api/v1/fund_versions/?portfolio_version=` for parity with retrieve payloads, but they do not show badges, so list UI does not depend on `as_of`. Fund-version retrieve and confidence reloads share the `week.fundVersions.retrieve` cache keyed by fund version id (`as_of` is not part of that key); every caller passes the same `tradeWindowAsOfParam()` so one navigation does not overwrite another page's cached retrieve without the trade-window fields.
 
 ### Remove position
 

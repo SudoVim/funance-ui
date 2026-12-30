@@ -45,6 +45,7 @@ import {
   previewByAllocationId,
   previewMoneyDetail,
 } from "./versionActionPreview";
+import { tradeWindowAsOfParam } from "./tradeWindowWarning";
 import { fundActionPill, moneyDelta, versionLabel } from "./versionView";
 
 const PAGE = { page: 1 };
@@ -126,8 +127,11 @@ export const FundVersionPage: React.FC = () => {
   );
 
   const reload = useCallback(() => {
+    const as_of = tradeWindowAsOfParam();
     dispatch(actions.week.versions.retrieve.request({ id: versionId }));
-    dispatch(actions.week.fundVersions.retrieve.request({ id: fundVersionId }));
+    dispatch(
+      actions.week.fundVersions.retrieve.request({ id: fundVersionId, as_of }),
+    );
   }, [dispatch, fundVersionId, versionId]);
 
   const onAllocationSaved = useCallback(
@@ -624,6 +628,10 @@ export const FundVersionPage: React.FC = () => {
             onDraftChange={version.active ? onDraftChange : undefined}
             onSaved={onAllocationSaved}
             onRemoved={onAllocationRemoved}
+            tradeWindow={{
+              trade_window_as_of: fund.trade_window_as_of,
+              trade_window_days: fund.trade_window_days,
+            }}
           />
         ))
       )}

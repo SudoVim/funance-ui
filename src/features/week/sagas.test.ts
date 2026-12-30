@@ -189,6 +189,23 @@ describe("week sagas", () => {
       .isDone();
   });
 
+  it("passes as_of when retrieving a fund version", () => {
+    const request = { id: "fv-1", as_of: "2026-12-20" };
+    testSaga(retrieveFundVersion, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_versions/fv-1/?as_of=2026-12-20",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.fundVersions.retrieve.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
   it("loads one ticker range reading", () => {
     const request = { symbol: "BRK.B", period: "weekly" as const };
     testSaga(loadTickerCandles, { payload: request })
@@ -238,12 +255,48 @@ describe("week sagas", () => {
       .isDone();
   });
 
+  it("passes as_of when listing allocation history", () => {
+    const request = {
+      page: 1,
+      fund: "f-gold",
+      ticker: "GLDM",
+      as_of: "2026-12-20",
+    };
+    testSaga(listAllocationHistory, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_version_allocations/?page=1&fund=f-gold&ticker=GLDM&as_of=2026-12-20",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.allocationHistory.list.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
   it("lists fund versions for a portfolio version", () => {
     const request = { portfolioVersion: "ver-1" };
     testSaga(listFundVersions, { payload: request })
       .next()
       .call(authRequest, {
         path: "/fund_versions/?page=1&portfolio_version=ver-1",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.fundVersions.list.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("passes as_of when listing fund versions", () => {
+    const request = { portfolioVersion: "ver-1", as_of: "2026-12-20" };
+    testSaga(listFundVersions, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_versions/?page=1&portfolio_version=ver-1&as_of=2026-12-20",
         method: "GET",
       })
       .next(response)
