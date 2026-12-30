@@ -189,7 +189,6 @@ function mockPage({
     versionActions,
     allocatePositions,
     interest,
-    { isFilled: false },
   ];
   let call = 0;
   useSelector.mockImplementation(() => {
@@ -337,7 +336,6 @@ describe("fund version page", () => {
   it("shows skeleton cards while the fund version loads", () => {
     const values = [
       filled([portfolio]),
-      { isFilled: false },
       { isFilled: false },
       { isFilled: false },
       { isFilled: false },

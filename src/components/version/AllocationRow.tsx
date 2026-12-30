@@ -37,11 +37,6 @@ import {
   tradeWindowBadgeModel,
 } from "./tradeWindowWarning";
 import { ActionTone, moneyDelta } from "./versionView";
-import { AllocationRecentActivity } from "./AllocationRecentActivity";
-import {
-  TickerVersionActivity,
-  tickerActivityHasRows,
-} from "./versionActivityView";
 
 export type RangeReadings = {
   weekly?: TickerCandles | null;
@@ -61,7 +56,6 @@ export type Props = {
   preview?: PreviewAllocationBudget | null;
   previewEdited?: boolean;
   tradeWindow?: TradeWindowContext | null;
-  recentActivity?: TickerVersionActivity | null;
   onDraftChange?: (id: string, draft: AllocationDraftReport) => void;
   onSaved: (saved: AllocationRowData) => void;
   onRemoved: (removed: AllocationRowData) => void;
@@ -145,7 +139,6 @@ export const AllocationRow: React.FC<Props> = ({
   preview = null,
   previewEdited = false,
   tradeWindow = null,
-  recentActivity = null,
   onDraftChange,
   onSaved,
   onRemoved,
@@ -577,9 +570,6 @@ export const AllocationRow: React.FC<Props> = ({
             </Typography>
           )}
         </Box>
-      )}
-      {tickerActivityHasRows(recentActivity) && recentActivity && (
-        <AllocationRecentActivity activity={recentActivity} />
       )}
     </Box>
   );

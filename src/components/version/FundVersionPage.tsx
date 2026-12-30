@@ -18,7 +18,6 @@ import {
 } from "components/dashboard/scope";
 import { money, pageResults, percent } from "components/week/format";
 import { AllocationRow } from "./AllocationRow";
-import { activityForTicker } from "./versionActivityView";
 import {
   fundAvailableInterestRate,
   fundVersionInterestDetail,
@@ -222,16 +221,6 @@ export const FundVersionPage: React.FC = () => {
   const fund = overlaidFund
     ? dropRemovedAllocations(overlaidFund, removedAllocations)
     : overlaidFund;
-  const fundEntityId = fund?.fund;
-  const versionActivityEndpoint = useSelector(
-    selectors.week.versionActivity(versionId, fundEntityId),
-  );
-  const versionActivityData =
-    versionActivityEndpoint.isFilled &&
-    versionActivityEndpoint.success &&
-    versionActivityEndpoint.data
-      ? versionActivityEndpoint.data
-      : null;
   const nestedFund = version?.fund_versions.find(
     (item) => item.id === fundVersionId,
   );
@@ -258,18 +247,6 @@ export const FundVersionPage: React.FC = () => {
     paused: previewPaused,
   });
   const previewAllocations = previewByAllocationId(preview?.allocations);
-
-  useEffect(() => {
-    if (!fundEntityId) {
-      return;
-    }
-    dispatch(
-      actions.week.versionActivity.request({
-        versionId,
-        fund: fundEntityId,
-      }),
-    );
-  }, [dispatch, versionId, fundEntityId]);
 
   useEffect(() => {
     if (!refreshAfterSave.current || !liveFund) {
@@ -655,10 +632,6 @@ export const FundVersionPage: React.FC = () => {
               trade_window_as_of: fund.trade_window_as_of,
               trade_window_days: fund.trade_window_days,
             }}
-            recentActivity={activityForTicker(
-              versionActivityData,
-              allocation.ticker,
-            )}
           />
         ))
       )}

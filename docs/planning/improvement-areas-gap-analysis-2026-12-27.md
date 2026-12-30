@@ -110,7 +110,7 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 - **Backend:** Structured payload, e.g. `GET /api/v1/portfolio_versions/{id}/activity/` mirroring what `version_summary.py` already aggregates for Actions/Generations, plus interest splits. Prose summary can remain; UI should not parse new formats.
 - **Mobile / desktop:** Accordion on `xs`, side-by-side columns from `sm` up; limit rows with “show all” to avoid crowding.
 
-### Proposed PR slice B: **Per-position sales / generations on fund version** — **Done**
+### Proposed PR slice B: **Per-position sales / generations on fund version** (narrower)
 
 - **Scope:** Collapsible “Recent activity” under each `AllocationRow` when API returns rows for that ticker.
 - **Backend:** `GET …/fund_versions/{id}/allocations/{id}/activity/` or nested arrays on allocation serializer.
