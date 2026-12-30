@@ -130,6 +130,8 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 
 ## Area 4: Clicking into confidence lands mid-page (scroll)
 
+**Status (2026-12-30):** Done on branch `feature/scroll-to-top`. `useScrollToTop` in `src/components/root/useScrollToTop.ts` runs from `Top.tsx`; pattern note `docs/patterns/app-route-scroll-to-top.md`.
+
 ### Current codebase (verified)
 
 | Behavior | Evidence |
@@ -271,7 +273,7 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 
 | Order | Slice | Backend needed |
 | ----- | ----- | ---------------- |
-| 1 | Area 4 – scroll to top | No |
+| 1 | Area 4 – scroll to top | No (shipped 2026-12-30) |
 | 2 | Area 1 – total fund shares on fund version | No |
 | 3 | Area 5A – confidence deltas on confidence page | No |
 | 4 | Area 7 – dashboard allocation share counts | Likely small serializer change |

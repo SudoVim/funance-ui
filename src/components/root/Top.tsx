@@ -3,12 +3,14 @@ import { Outlet } from "react-router";
 import { Box, Paper } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import HeaderBar from "./HeaderBar";
+import { useScrollToTop } from "./useScrollToTop";
 
 export type Props = {};
 
 const PAGE_MAX_WIDTH = 1200;
 
 export const Top: React.FC<Props> = () => {
+  useScrollToTop();
   const theme = useTheme();
   return (
     <Box
