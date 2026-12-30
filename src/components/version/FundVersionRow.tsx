@@ -14,6 +14,10 @@ import { money, percent } from "components/week/format";
 import { ConfidenceRolledUpDelta } from "./ConfidenceRolledUpDelta";
 import { rolledUpConfidenceDeltaPoints } from "./confidenceDelta";
 import {
+  sumAllocationFundShares,
+  totalFundSharesDetail,
+} from "./fundVersionView";
+import {
   ActionTone,
   FUND_ACTIONS,
   VersionFundRow,
@@ -161,6 +165,9 @@ export const FundVersionRow: React.FC<Props> = ({
     portfolioId && versionId
       ? fundVersionPath(portfolioId, versionId, fund.id)
       : null;
+  const allocatedFundShares = sumAllocationFundShares(
+    fund.allocationActions ?? fund.allocations ?? [],
+  );
 
   const saveFund = () => {
     if (parsedPortfolioShares == null || parsedModifyShares == null) {
@@ -313,6 +320,15 @@ export const FundVersionRow: React.FC<Props> = ({
             />
           }
           marker={`${fund.id}-confidence`}
+        />
+        <Figure
+          {...terms.totalFundShares}
+          value={fund.shares == null ? "—" : String(fund.shares)}
+          detail={totalFundSharesDetail(
+            allocatedFundShares,
+            fund.remaining_shares,
+          )}
+          marker={`${fund.id}-total-fund-shares`}
         />
       </FigureRow>
       {editable && (

@@ -183,10 +183,10 @@ export function confidenceInteger(value: number | null | undefined): string {
 
 /** Sum allocation `shares` across positions (fund allocation units, not brokerage). */
 export function sumAllocationFundShares(
-  allocations: Pick<Allocation, "shares">[],
+  allocations: Array<{ shares?: number }>,
 ): number {
   return allocations.reduce(
-    (total, allocation) => total + allocation.shares,
+    (total, allocation) => total + (allocation.shares ?? 0),
     0,
   );
 }
