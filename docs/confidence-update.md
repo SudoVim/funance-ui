@@ -119,6 +119,9 @@ Challenge these directly. They are the current reading of the requirements, the 
 
 ### Scope and history
 
+- Each cadence shows how its confidence integer changed versus the **prior portfolio version** that held this ticker (`+N`, `−N`, `=`, or `—` when there is no prior row in the loaded history). Deltas use the same chronological list as the trend graph (`confidenceDelta.ts`, `ConfidenceCadenceDelta.tsx`).
+- When the chain has more than 100 allocations, the page loads page 1 (oldest rows) and, if the current allocation is not on that page, also loads the last page so the current row and its immediate predecessor can be found. Middle pages are not loaded; versions skipped that way do not appear in the trend graph either until a later history pass loads them.
+
 - One page shows one fund and one ticker. It edits one allocation, not every allocation in the fund on one grid.
 - The ticker is identified by symbol inside that fund, matching the existing ticker dashboard route `/app/portfolios/:portfolioId/funds/:fundId/tickers/:symbol`.
 - Past-version confidence is the `weekly_confidence`, `monthly_confidence`, and `quarterly_confidence` stored on each `FundVersionAllocation` in that fund's version chain for that ticker.

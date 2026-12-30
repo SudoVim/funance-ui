@@ -204,6 +204,10 @@ export const terms = {
     label: "Confidence",
     hint: "Weekly, monthly, and quarterly confidence for this ticker, from 0 to 100. They are a position-size opinion.",
   },
+  confidenceDeltaVsPrevious: {
+    label: "Change vs prior version",
+    hint: "How this cadence's confidence integer changed compared to the prior portfolio version that held this ticker. An em dash means there is no earlier version in the loaded history.",
+  },
   breakUp: {
     label: "Break up",
     hint: "How often a later finished bar closed above the last finished range.",
