@@ -73,9 +73,9 @@ Use the existing dashboard language: Figure cards, dotted `TermLabel` hints, and
 
 The page has two jobs, chosen by whether the portfolio version is active:
 
-**Active: this fund's plan.** Lead with the fund name, the version label, and a link back to the portfolio version. Then Start, Market value, Budget, Budget gap, rolled-up Confidence, and Remaining shares. The fund action sits beside the fund name as a bordered pill, including the HOLD individual pill when a position is still `BUY` or `SELL_REMOVE_SHARES`. Then each position. Each position shows the ticker, the planned action, start, market value, budget, held brokerage shares, budget gap, signed `budget_delta_shares`, fund `shares`, rolled-up `position_confidence_percentage`, and the three confidence integers with their range readings. While a position action or `modify_shares` is unsaved, the fund Budget and Budget gap cards keep the current values and add a Preview subtitle. The edited position does the same on Budget, Budget gap, and Gap shares. Another position shows that Preview subtitle only when its projected figures changed. The ticker name links to that ticker's dashboard page. Positions are ordered by reverse fund `shares`, highest first, with ticker symbol as the tie-breaker. Apply fund shares, apply position actions, and Reset positions to value sit under the fund figures. Apply uses the saved plan and does not place a brokerage order. Reset positions to value asks for confirmation, then rewrites allocation `shares` from current position values. Each active position also has Remove position. The first click asks for confirmation that names the ticker and says the brokerage holding stays. Confirm sends `DELETE`. Cancel leaves the row.
+**Active: this fund's plan.** Lead with the fund name, the version label, and a link back to the portfolio version. Then Start, Market value, Budget, Budget gap, rolled-up Confidence, Total fund shares, and Remaining shares. Total fund shares shows `FundVersion.shares` with a detail line of allocated (sum of position fund shares) and remaining (`remaining_shares`). The fund action sits beside the fund name as a bordered pill, including the HOLD individual pill when a position is still `BUY` or `SELL_REMOVE_SHARES`. Then each position. Each position shows the ticker, the planned action, start, market value, budget, held brokerage shares, budget gap, signed `budget_delta_shares`, fund `shares`, rolled-up `position_confidence_percentage`, and the three confidence integers with their range readings. While a position action or `modify_shares` is unsaved, the fund Budget and Budget gap cards keep the current values and add a Preview subtitle. The edited position does the same on Budget, Budget gap, and Gap shares. Another position shows that Preview subtitle only when its projected figures changed. The ticker name links to that ticker's dashboard page. Positions are ordered by reverse fund `shares`, highest first, with ticker symbol as the tie-breaker. Apply fund shares, apply position actions, and Reset positions to value sit under the fund figures. Apply uses the saved plan and does not place a brokerage order. Reset positions to value asks for confirmation, then rewrites allocation `shares` from current position values. Each active position also has Remove position. The first click asks for confirmation that names the ticker and says the brokerage holding stays. Confirm sends `DELETE`. Cancel leaves the row.
 
-**Closed: what this fund version did.** The same figures use frozen end values, including Remaining shares. Each position still shows fund `shares` and rolled-up `position_confidence_percentage`. Live budget gap and `budget_delta_shares` stay off a closed version. Position actions are read-only pills. No apply, no reset, and no remove.
+**Closed: what this fund version did.** The same figures use frozen end values, including Total fund shares and Remaining shares. Each position still shows fund `shares` and rolled-up `position_confidence_percentage`. Live budget gap and `budget_delta_shares` stay off a closed version. Position actions are read-only pills. No apply, no reset, and no remove.
 
 Shared chrome: crumbs back to Portfolios and to the portfolio version. The fund name also links to that fund's dashboard page. The portfolio version page keeps the fund-name dashboard link and adds a Positions link to this page.
 
@@ -126,7 +126,19 @@ Assumptions:
 - This page shows the rolled-up value and does not edit it. Cadence edits stay on the confidence page.
 - A missing value is an em dash. The figure stays visible on a closed version.
 
-### Fund `shares`
+### Total fund `shares` on the fund header
+
+Purpose: show the cap on fund allocation units for this fund version (`FundVersion.shares`), with how much is assigned to positions versus left in the unallocated pool.
+
+Assumptions:
+
+- The API field is `shares` on `FundVersion`. `remaining_shares` is already computed server-side as total minus the sum of allocation `shares`.
+- The figure's detail line is `N allocated · M remaining`, where `N` is the client sum of allocation `shares` on the rows shown and `M` is `remaining_shares`. When `remaining_shares` is missing, the detail is omitted.
+- Total fund shares, allocated units, and remaining units are fund allocation units, not `portfolio_shares` and not brokerage `position_shares`.
+- The count is an integer. It stays visible on a closed version as the cap stored on that plan.
+- Remaining shares stays its own figure; total fund shares does not replace it.
+
+### Fund `shares` (per position)
 
 Purpose: show the allocation's fund shares for that position, the units this page and apply rewrite.
 

@@ -9,6 +9,8 @@ import {
   budgetDeltaSharesText,
   rangeReadingText,
   sortAllocationsByShares,
+  sumAllocationFundShares,
+  totalFundSharesDetail,
 } from "./fundVersionView";
 
 const allocation = {
@@ -110,5 +112,15 @@ describe("fund version view", () => {
       }),
     ).toEqual("↑ 40% · 80.50 · ↓ 20% · 70.25 · 40% inside");
     expect(rangeReadingText(null)).toEqual("—");
+  });
+
+  it("sums allocation fund shares and formats total fund share detail", () => {
+    expect(
+      sumAllocationFundShares([{ shares: 1000 }, { shares: 1800 }]),
+    ).toEqual(2800);
+    expect(totalFundSharesDetail(1000, 50)).toEqual(
+      "1000 allocated · 50 remaining",
+    );
+    expect(totalFundSharesDetail(2800, null)).toBeUndefined();
   });
 });
