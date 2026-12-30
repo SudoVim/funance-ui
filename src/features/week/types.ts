@@ -97,6 +97,7 @@ export type VersionFund = {
   suggested_portfolio_shares: number | null;
   suggested_portfolio_change: number | null;
   confidence_percentage?: string | null;
+  previous_confidence_percentage?: string | null;
   suggested_portfolio_change_percent?: string | null;
   suggested_portfolio_change_value?: string | null;
   allocations?: VersionAllocation[];
@@ -145,6 +146,8 @@ export type Allocation = {
   budget_delta?: string;
   budget_delta_shares: string | null;
   position_confidence_percentage?: string | null;
+  /** Rolled-up % on the parent portfolio version's fund allocation; null when absent. */
+  previous_position_confidence_percentage?: string | null;
   suggested_shares: number | null;
   suggested_change: string | null;
   start_value?: string | null;
@@ -213,6 +216,8 @@ export type FundVersion = {
   budget?: string;
   budget_delta?: string;
   confidence_percentage?: string | null;
+  /** Rolled-up % on the parent portfolio version's fund row; null when absent. */
+  previous_confidence_percentage?: string | null;
   remaining_shares?: number;
   suggested_portfolio_shares?: number | null;
   suggested_portfolio_change: number | null;

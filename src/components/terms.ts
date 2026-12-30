@@ -217,6 +217,10 @@ export const terms = {
     label: "Change vs prior version",
     hint: "How this cadence's confidence integer changed compared to the prior portfolio version that held this ticker. An em dash means there is no earlier version, the current row is not in the loaded history pages yet, or the true predecessor sits on a history page this view did not load (for example a closed version on a middle page when the chain has more than two pages).",
   },
+  confidenceRolledUpDeltaVsPrevious: {
+    label: "Change vs prior version",
+    hint: "Change in rolled-up confidence, in percentage points, compared to the parent portfolio version (the prior rebalance), not the prior calendar week. An em dash means there is no parent version or this fund or ticker was not on it.",
+  },
   breakUp: {
     label: "Break up",
     hint: "How often a later finished bar closed above the last finished range.",
