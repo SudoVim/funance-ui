@@ -30,6 +30,9 @@ type ExpandState = {
 const TRADES_GRID_SM =
   "72px minmax(72px, 0.6fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(0, 1fr)";
 
+const TRADES_GRID_COMPACT_SM =
+  "minmax(72px, 0.6fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(0, 1fr)";
+
 const SALES_GRID_SM =
   "minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.45fr) minmax(72px, 0.45fr) minmax(72px, 0.45fr) minmax(72px, 0.55fr)";
 
@@ -106,10 +109,31 @@ function gainTone(value: string): "up" | "down" | "flat" {
 export function VersionActivityTrades({
   actions,
   expanded,
+  hideTickerColumn = false,
 }: {
   actions: VersionActivityAction[];
   expanded: boolean;
+  hideTickerColumn?: boolean;
 }) {
+  const tradesGridSm = hideTickerColumn
+    ? TRADES_GRID_COMPACT_SM
+    : TRADES_GRID_SM;
+  const tradeColumns = hideTickerColumn
+    ? [
+        terms.tradeDate,
+        terms.tradeType,
+        terms.quantity,
+        terms.price,
+        terms.amount,
+      ]
+    : [
+        terms.symbol,
+        terms.tradeDate,
+        terms.tradeType,
+        terms.quantity,
+        terms.price,
+        terms.amount,
+      ];
   const { visible, hiddenCount } = capActivityRows(actions, expanded);
   if (actions.length === 0) {
     return (
@@ -121,15 +145,8 @@ export function VersionActivityTrades({
   return (
     <Box>
       <ActivityDesktopHeader
-        gridTemplateColumns={TRADES_GRID_SM}
-        columns={[
-          terms.symbol,
-          terms.tradeDate,
-          terms.tradeType,
-          terms.quantity,
-          terms.price,
-          terms.amount,
-        ]}
+        gridTemplateColumns={tradesGridSm}
+        columns={tradeColumns}
       />
       {visible.map((row) => (
         <Box
@@ -139,7 +156,7 @@ export function VersionActivityTrades({
             display: "grid",
             gridTemplateColumns: {
               xs: "minmax(0, 1fr)",
-              sm: TRADES_GRID_SM,
+              sm: tradesGridSm,
             },
             columnGap: 1.5,
             rowGap: 0.5,
@@ -148,18 +165,20 @@ export function VersionActivityTrades({
             borderColor: "divider",
           }}
         >
-          <Typography
-            variant="body2"
-            sx={{ display: { xs: "inline", sm: "block" } }}
-          >
-            <Box
-              component="span"
-              sx={{ display: { sm: "none" }, fontWeight: 600 }}
+          {!hideTickerColumn && (
+            <Typography
+              variant="body2"
+              sx={{ display: { xs: "inline", sm: "block" } }}
             >
-              {terms.symbol.label}:{" "}
-            </Box>
-            {row.ticker}
-          </Typography>
+              <Box
+                component="span"
+                sx={{ display: { sm: "none" }, fontWeight: 600 }}
+              >
+                {terms.symbol.label}:{" "}
+              </Box>
+              {row.ticker}
+            </Typography>
+          )}
           <Typography variant="body2">
             <Box
               component="span"
@@ -454,6 +473,7 @@ export function VersionActivitySections({
             <VersionActivityTrades
               actions={actions}
               expanded={expanded.trades}
+              hideTickerColumn
             />
             <ShowAllButton
               hiddenCount={expanded.trades ? 0 : tradesHidden}

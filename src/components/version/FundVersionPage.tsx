@@ -127,13 +127,32 @@ export const FundVersionPage: React.FC = () => {
     {},
   );
 
-  const reload = useCallback(() => {
-    const as_of = tradeWindowAsOfParam();
-    dispatch(actions.week.versions.retrieve.request({ id: versionId }));
-    dispatch(
-      actions.week.fundVersions.retrieve.request({ id: fundVersionId, as_of }),
-    );
-  }, [dispatch, fundVersionId, versionId]);
+  const reload = useCallback(
+    (options?: { withActivity?: boolean }) => {
+      const as_of = tradeWindowAsOfParam();
+      dispatch(actions.week.versions.retrieve.request({ id: versionId }));
+      dispatch(
+        actions.week.fundVersions.retrieve.request({
+          id: fundVersionId,
+          as_of,
+        }),
+      );
+      if (
+        options?.withActivity &&
+        fundEndpoint.isFilled &&
+        fundEndpoint.success &&
+        fundEndpoint.data.fund
+      ) {
+        dispatch(
+          actions.week.versionActivity.request({
+            versionId,
+            fund: fundEndpoint.data.fund,
+          }),
+        );
+      }
+    },
+    [dispatch, fundEndpoint, fundVersionId, versionId],
+  );
 
   const onAllocationSaved = useCallback(
     (saved: Allocation) => {
@@ -147,7 +166,7 @@ export const FundVersionPage: React.FC = () => {
         return next;
       });
       refreshAfterSave.current = true;
-      reload();
+      reload({ withActivity: true });
     },
     [reload],
   );
@@ -194,7 +213,7 @@ export const FundVersionPage: React.FC = () => {
         return next;
       });
       refreshAfterSave.current = true;
-      reload();
+      reload({ withActivity: true });
     },
     [reload],
   );
@@ -224,9 +243,10 @@ export const FundVersionPage: React.FC = () => {
     : overlaidFund;
   const fundEntityId = fund?.fund;
   const versionActivityEndpoint = useSelector(
-    selectors.week.versionActivity(versionId, fundEntityId),
+    selectors.week.versionActivity(versionId, fundEntityId ?? "__pending__"),
   );
   const versionActivityData =
+    fundEntityId &&
     versionActivityEndpoint.isFilled &&
     versionActivityEndpoint.success &&
     versionActivityEndpoint.data
@@ -315,7 +335,7 @@ export const FundVersionPage: React.FC = () => {
       appliedHere.current = false;
       refreshAfterSave.current = true;
       setConfirmReset(false);
-      reload();
+      reload({ withActivity: true });
     }
     if (shareAction.isFilled && shareAction.success) {
       dispatch(actions.week.applyShareAction.clear({ id: fundVersionId }));
