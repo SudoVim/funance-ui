@@ -147,6 +147,7 @@ Whether a later backend change should refuse writes to a closed version is still
 
 - The page lives in `src/components/version/`.
 - `GET /api/v1/portfolio_versions/{id}/` loads the version. `GET /api/v1/fund_versions/?portfolio_version=` fills confidence, allocation actions, and the other fund-version fields.
+- Rolled-up confidence change since the parent version (`previous_confidence_percentage`) is **not** on the nested portfolio-version payload. `mergeFundRows()` copies it from the fund-versions list response into each `FundVersionRow`, so the portfolio version page shows the delta without per-row fetches. If the list has not returned yet, confidence and the delta may be missing until that request completes.
 - Active fund rows save through `PATCH /api/v1/fund_versions/{id}/`.
 - `FundVersionRow` accepts only non-negative whole numbers for portfolio shares and modify shares. Those fields match the backend `PositiveIntegerField`s, and the client check stops a blank or invalid value from being coerced to `0` or `null`. The row reloads the version only after a save started on the current page. Leftover save success from earlier in the session is cleared without an extra reload. A failed save shows an inline error and does not leave that row waiting to reload.
 - The dashboard card and the week wizard Version step open this page.

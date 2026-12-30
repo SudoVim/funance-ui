@@ -31,6 +31,8 @@ import {
   previewGapSharesDetail,
   previewMoneyDetail,
 } from "./versionActionPreview";
+import { ConfidenceRolledUpDelta } from "./ConfidenceRolledUpDelta";
+import { rolledUpConfidenceDeltaPoints } from "./confidenceDelta";
 import { TradeWindowBadge } from "./TradeWindowBadge";
 import {
   TradeWindowContext,
@@ -454,6 +456,15 @@ export const AllocationRow: React.FC<Props> = ({
             allocation.position_confidence_percentage == null
               ? "—"
               : percent(allocation.position_confidence_percentage)
+          }
+          valueCompanion={
+            <ConfidenceRolledUpDelta
+              change={rolledUpConfidenceDeltaPoints(
+                allocation.position_confidence_percentage,
+                allocation.previous_position_confidence_percentage,
+              )}
+              marker={`${allocation.id}-confidence-delta`}
+            />
           }
           marker={`${allocation.id}-confidence`}
         />

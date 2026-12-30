@@ -307,3 +307,49 @@ export function confidenceDeltaTone(change: number | null): Tone {
   }
   return change > 0 ? "up" : "down";
 }
+
+function parseConfidenceDecimal(
+  value: string | null | undefined,
+): number | null {
+  if (value == null || value === "") {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+/**
+ * Change in rolled-up confidence from the prior portfolio version, in percentage points.
+ * Returns null when `previous` is null (no parent row), not when the change is zero.
+ */
+export function rolledUpConfidenceDeltaPoints(
+  current: string | null | undefined,
+  previous: string | null | undefined,
+): number | null {
+  if (previous == null) {
+    return null;
+  }
+  const currentValue = parseConfidenceDecimal(current);
+  const previousValue = parseConfidenceDecimal(previous);
+  if (currentValue == null || previousValue == null) {
+    return null;
+  }
+  const points = (currentValue - previousValue) * 100;
+  const rounded = Math.round(points * 10) / 10;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+/**
+ * Formats a rolled-up confidence delta in percentage points (+N, −N, =, or —).
+ */
+export function formatRolledUpConfidenceDelta(change: number | null): string {
+  if (change == null) {
+    return "—";
+  }
+  if (change === 0) {
+    return "=";
+  }
+  const abs = Math.abs(change);
+  const text = Number.isInteger(abs) ? String(abs) : abs.toFixed(1);
+  return change > 0 ? `+${text}` : `−${text}`;
+}

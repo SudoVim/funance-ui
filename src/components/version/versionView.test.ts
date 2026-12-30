@@ -111,6 +111,7 @@ describe("version view values", () => {
           suggested_portfolio_change: 80,
           suggested_portfolio_change_value: "12",
           confidence_percentage: "0.62",
+          previous_confidence_percentage: "0.55",
           allocations: [
             {
               id: "a1",
@@ -135,6 +136,7 @@ describe("version view values", () => {
     expect(merged[0].portfolio_shares).toEqual(1200);
     expect(merged[0].version_action).toEqual("ADD");
     expect(merged[0].confidence_percentage).toEqual("0.62");
+    expect(merged[0].previous_confidence_percentage).toEqual("0.55");
     expect(merged[0].fund_name).toEqual("Income");
     expect(merged[0].allocationActions?.[0].version_action).toEqual("BUY");
   });

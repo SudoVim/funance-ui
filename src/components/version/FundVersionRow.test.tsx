@@ -93,6 +93,9 @@ describe("fund version row", () => {
       "Budget gap",
       "Confidence",
     ]);
+    expect(
+      component.find("Figure").at(4).props().valueCompanion.props.change,
+    ).toEqual(null);
     component.find("Button").at(0).props().onClick();
     expect(dispatch).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -104,6 +107,32 @@ describe("fund version row", () => {
         }),
       }),
     );
+  });
+
+  it("shows rolled-up confidence delta from the fund-versions list merge", () => {
+    const component = shallow(
+      <FundVersionRow
+        fund={{
+          ...fund,
+          confidence_percentage: "0.62",
+          previous_confidence_percentage: "0.55",
+        }}
+        currentValue="80"
+        editable={false}
+        portfolioId="p1"
+        versionId="v-now"
+        onSaved={() => undefined}
+      />,
+    );
+    const figures = component.find("Figure");
+    let confidenceFigure: Record<string, unknown> | null = null;
+    for (let index = 0; index < figures.length; index += 1) {
+      const props = figures.at(index).props();
+      if (props.marker === "fv-1-confidence") {
+        confidenceFigure = props;
+      }
+    }
+    expect(confidenceFigure?.valueCompanion.props.change).toEqual(7);
   });
 
   it("asks for modify shares only when the action uses them", () => {

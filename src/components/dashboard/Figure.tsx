@@ -10,6 +10,8 @@ export type Props = {
   hint?: string;
   value: string;
   detail?: string;
+  /** Shown inline after the main value (for example a confidence delta). */
+  valueCompanion?: React.ReactNode;
   tone?: Tone;
   marker?: string;
 };
@@ -19,6 +21,7 @@ export const Figure: React.FC<Props> = ({
   hint,
   value,
   detail,
+  valueCompanion,
   tone = "flat",
   marker,
 }) => {
@@ -54,16 +57,27 @@ export const Figure: React.FC<Props> = ({
       >
         {hint ? <TermLabel hint={hint}>{label}</TermLabel> : label}
       </Typography>
-      <Typography
-        variant="subtitle1"
+      <Box
         sx={{
-          fontWeight: 700,
-          lineHeight: 1.25,
-          color: ink ? ink.dark : "text.primary",
+          display: "flex",
+          alignItems: "baseline",
+          columnGap: 0.75,
+          rowGap: 0.25,
+          flexWrap: "wrap",
         }}
       >
-        {value}
-      </Typography>
+        <Typography
+          variant="subtitle1"
+          sx={{
+            fontWeight: 700,
+            lineHeight: 1.25,
+            color: ink ? ink.dark : "text.primary",
+          }}
+        >
+          {value}
+        </Typography>
+        {valueCompanion}
+      </Box>
       {detail && (
         <Typography
           variant="caption"

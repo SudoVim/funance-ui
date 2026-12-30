@@ -5,6 +5,8 @@ import {
   confidenceCadenceDeltas,
   confidenceDeltaTone,
   formatConfidenceDelta,
+  formatRolledUpConfidenceDelta,
+  rolledUpConfidenceDeltaPoints,
   locateAllocationInLoadedPages,
   mergeAllocationHistoryPages,
   previousAllocationHistoryRow,
@@ -73,6 +75,16 @@ describe("confidence delta", () => {
       monthly: null,
       quarterly: null,
     });
+  });
+
+  it("computes rolled-up confidence deltas in percentage points", () => {
+    expect(rolledUpConfidenceDeltaPoints("0.62", "0.59")).toEqual(3);
+    expect(rolledUpConfidenceDeltaPoints("0.10", "0.10")).toEqual(0);
+    expect(rolledUpConfidenceDeltaPoints("0.10", null)).toEqual(null);
+    expect(formatRolledUpConfidenceDelta(3)).toEqual("+3");
+    expect(formatRolledUpConfidenceDelta(-2.5)).toEqual("−2.5");
+    expect(formatRolledUpConfidenceDelta(0)).toEqual("=");
+    expect(formatRolledUpConfidenceDelta(null)).toEqual("—");
   });
 
   it("formats deltas with sign, equals, and missing prior", () => {

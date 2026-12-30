@@ -56,6 +56,9 @@ export function overlayNestedFunds(
         extra.suggested_portfolio_change ?? fund.suggested_portfolio_change,
       confidence_percentage:
         extra.confidence_percentage ?? fund.confidence_percentage,
+      previous_confidence_percentage:
+        extra.previous_confidence_percentage ??
+        fund.previous_confidence_percentage,
     };
   });
 }

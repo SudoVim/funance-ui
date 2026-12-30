@@ -43,6 +43,7 @@ const allocation = {
   budget_delta: "10",
   budget_delta_shares: "1.77",
   position_confidence_percentage: "0.42",
+  previous_position_confidence_percentage: "0.38",
   suggested_shares: 1000,
   suggested_change: "0",
   start_value: "70",
@@ -120,6 +121,89 @@ describe("allocation row", () => {
     useDispatch.mockReturnValue(dispatch);
     useSelector.mockReset();
     useSelector.mockImplementation(() => ({ isFilled: false }));
+  });
+
+  it("shows rolled-up position confidence delta versus the parent version", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable={false}
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        onSaved={() => undefined}
+        onRemoved={() => undefined}
+      />,
+    );
+    const figures = component.find("Figure");
+    let confidenceFigure: Record<string, unknown> | null = null;
+    for (let index = 0; index < figures.length; index += 1) {
+      const props = figures.at(index).props();
+      if (props.marker === "a1-confidence") {
+        confidenceFigure = props;
+      }
+    }
+    expect(confidenceFigure?.valueCompanion.props.change).toEqual(4);
+  });
+
+  it("shows an em-dash delta when previous position confidence is absent", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={{
+          ...allocation,
+          position_confidence_percentage: "0.42",
+          previous_position_confidence_percentage: null,
+        }}
+        currentValue="80"
+        editable={false}
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        onSaved={() => undefined}
+        onRemoved={() => undefined}
+      />,
+    );
+    const figures = component.find("Figure");
+    let confidenceFigure: Record<string, unknown> | null = null;
+    for (let index = 0; index < figures.length; index += 1) {
+      const props = figures.at(index).props();
+      if (props.marker === "a1-confidence") {
+        confidenceFigure = props;
+      }
+    }
+    expect(confidenceFigure?.valueCompanion.props.change).toEqual(null);
+  });
+
+  it("shows a fractional rolled-up position confidence delta", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={{
+          ...allocation,
+          position_confidence_percentage: "0.423",
+          previous_position_confidence_percentage: "0.420",
+        }}
+        currentValue="80"
+        editable={false}
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        onSaved={() => undefined}
+        onRemoved={() => undefined}
+      />,
+    );
+    const figures = component.find("Figure");
+    let confidenceFigure: Record<string, unknown> | null = null;
+    for (let index = 0; index < figures.length; index += 1) {
+      const props = figures.at(index).props();
+      if (props.marker === "a1-confidence") {
+        confidenceFigure = props;
+      }
+    }
+    expect(confidenceFigure?.valueCompanion.props.change).toEqual(0.3);
   });
 
   it("lets an active version edit the position action", () => {

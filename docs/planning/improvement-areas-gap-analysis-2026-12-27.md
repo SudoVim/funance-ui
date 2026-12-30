@@ -168,13 +168,13 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 
 ### Current codebase (verified)
 
-| Surface               | Confidence shown                                                                                       | Delta from prior version                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| Portfolio version row | Rolled-up `confidence_percentage` (`percent()`)                                                        | **None**                                                                        |
-| Fund version header   | Same                                                                                                   | **None**                                                                        |
-| Allocation row        | `position_confidence_percentage` + three integers                                                      | **None**                                                                        |
-| Confidence page       | Editors + `ConfidenceTrendChart` from `allocationHistory`                                              | Graph only; no “Δ vs last week” summary                                         |
-| API                   | `GET /api/v1/fund_version_allocations/?fund=&ticker=` → `AllocationHistory` (integers + version dates) | Parent fund version confidence not on row; fund rolled-up % not in history list |
+| Surface | Confidence shown | Delta from prior version |
+| ------- | ---------------- | ------------------------ |
+| Portfolio version row | Rolled-up `confidence_percentage` (`percent()`) | **Done** — delta from `previous_confidence_percentage` on merged `fund_versions` list |
+| Fund version header | Same | **Done** — delta from `previous_confidence_percentage` on retrieve |
+| Allocation row | `position_confidence_percentage` + three integers | **Done** — delta from `previous_position_confidence_percentage` |
+| Confidence page | Editors + `ConfidenceTrendChart` from `allocationHistory` | Graph only; no “Δ vs last week” summary |
+| API | `GET /api/v1/fund_version_allocations/?fund=&ticker=` → `AllocationHistory` (integers + version dates) | Parent fund version confidence not on row; fund rolled-up % not in history list |
 
 **Gap:** Trend chart answers history visually; there is no explicit **vs previous portfolio version** (or vs parent fund version) on planning rows.
 
@@ -185,15 +185,14 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 - **Backend:** funance orders allocation history chronologically when `fund` and `ticker` query params are set (`FundVersionAllocationViewSet.get_queryset`). **Pagination:** page 1 plus last page when the current allocation is not on page 1 (`docs/confidence-update.md`).
 - **Tests:** `confidenceDelta.test.ts`, `ConfidencePage.test.tsx`.
 
-### Proposed PR slice B: **Fund rolled-up confidence delta on version pages** (needs parent fetch or API)
+### Proposed PR slice B: **Fund rolled-up confidence delta on version pages** — **done**
 
 - **Scope:** Show delta on `FundVersionRow` and `FundVersionPage` header next to `confidence_percentage`.
-- **Backend option 1:** funance adds `previous_confidence_percentage` and/or deltas on `FundVersionSerializer`.
-- **Backend option 2:** UI retrieves parent `FundVersion` via `parent` id (extra round trip; acceptable for one fund page).
+- **Shipped:** funance #168 adds `previous_confidence_percentage` on `FundVersionSerializer`. Portfolio version rows merge it from `GET /api/v1/fund_versions/?portfolio_version=` (nested portfolio payload omits it). `ConfidenceRolledUpDelta.tsx`, `rolledUpConfidenceDeltaPoints` in `confidenceDelta.ts`.
 
-### Proposed PR slice C: **Position rolled-up delta on allocation row**
+### Proposed PR slice C: **Position rolled-up delta on allocation row** — **done**
 
-- **Scope:** Compare `position_confidence_percentage` to parent allocation’s rolled-up % if funance exposes parent allocation id or previous % on serializer.
+- **Scope:** `previous_position_confidence_percentage` on each allocation from fund version retrieve; delta beside `position_confidence_percentage` on `AllocationRow`.
 
 ### Assumptions
 
@@ -272,17 +271,17 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 
 ## Suggested implementation order
 
-| Order | Slice                                                     | Backend needed                                      |
-| ----- | --------------------------------------------------------- | --------------------------------------------------- |
-| 1     | Area 4 – scroll to top                                    | No (shipped 2026-12-30)                             |
-| 2     | Area 1 – total fund shares on fund version                | No                                                  |
-| 3     | ~~Area 5A – confidence deltas on confidence page~~ (done) | No                                                  |
-| 4     | Area 7 – dashboard allocation share counts                | Likely small serializer change                      |
-| 5     | ~~Area 3C – available interest on fund version~~ (done)   | No                                                  |
-| 6     | Area 2 – 30-day trade warning                             | Shipped in UI; requires funance trade-window fields |
-| 7     | Area 3A/B – structured sales/generations                  | Yes                                                 |
-| 8     | Area 5B/C – fund/position rolled-up deltas                | Optional / small                                    |
-| 9     | Area 6 – lock version                                     | Yes                                                 |
+| Order | Slice | Backend needed |
+| ----- | ----- | ---------------- |
+| 1 | Area 4 – scroll to top | No (shipped 2026-12-30) |
+| 2 | Area 1 – total fund shares on fund version | No |
+| 3 | ~~Area 5A – confidence deltas on confidence page~~ (done) | No |
+| 4 | Area 7 – dashboard allocation share counts | Likely small serializer change |
+| 5 | ~~Area 3C – available interest on fund version~~ (done) | No |
+| 6 | Area 2 – 30-day trade warning | Shipped in UI; requires funance trade-window fields |
+| 7 | Area 3A/B – structured sales/generations | Yes |
+| 8 | ~~Area 5B/C – fund/position rolled-up deltas~~ (done) | funance #168 |
+| 9 | Area 6 – lock version | Yes |
 
 ---
 

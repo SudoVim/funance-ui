@@ -18,6 +18,8 @@ import {
 } from "components/dashboard/scope";
 import { money, pageResults, percent } from "components/week/format";
 import { AllocationRow } from "./AllocationRow";
+import { ConfidenceRolledUpDelta } from "./ConfidenceRolledUpDelta";
+import { rolledUpConfidenceDeltaPoints } from "./confidenceDelta";
 import { activityForTicker } from "./versionActivityView";
 import {
   fundAvailableInterestRate,
@@ -508,6 +510,15 @@ export const FundVersionPage: React.FC = () => {
             fund.confidence_percentage == null
               ? "—"
               : percent(fund.confidence_percentage)
+          }
+          valueCompanion={
+            <ConfidenceRolledUpDelta
+              change={rolledUpConfidenceDeltaPoints(
+                fund.confidence_percentage,
+                fund.previous_confidence_percentage,
+              )}
+              marker="fund-confidence-delta"
+            />
           }
           marker="fund-confidence"
         />
