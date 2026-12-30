@@ -77,7 +77,7 @@ The page has two jobs, chosen by whether the portfolio version is active:
 
 **Closed: what this fund version did.** The same figures use frozen end values, including Remaining shares. Each position still shows fund `shares` and rolled-up `position_confidence_percentage`. Live budget gap and `budget_delta_shares` stay off a closed version. Position actions are read-only pills. No apply, no reset, and no remove.
 
-Shared chrome: crumbs back to Portfolios and to the portfolio version. The fund name also links to that fund's dashboard page. The portfolio version page keeps the fund-name dashboard link and adds a Positions link to this page.
+Shared chrome: crumbs back to Portfolios and to the portfolio version. The fund name also links to that fund's dashboard page. The portfolio version page keeps the fund-name dashboard link and adds a Positions link to this page. Each position's **Confidence** link opens the per-ticker confidence page; authenticated route changes scroll to the top of the window so that page starts at its title, not at the scroll offset from this long list.
 
 ## Data
 
