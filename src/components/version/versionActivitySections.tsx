@@ -39,6 +39,23 @@ const SALES_GRID_SM =
 const GENERATIONS_GRID_SM =
   "minmax(72px, 0.5fr) minmax(72px, 0.45fr) minmax(0, 1fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr)";
 
+const TRADES_TABLE_MIN_WIDTH = 520;
+const TRADES_TABLE_MIN_WIDTH_COMPACT = 420;
+const SALES_TABLE_MIN_WIDTH = 520;
+const GENERATIONS_TABLE_MIN_WIDTH = 440;
+
+const activityGridCellSx = {
+  whiteSpace: "nowrap" as const,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+};
+
+const activityTableScrollSx = {
+  width: "100%",
+  overflowX: { xs: "visible" as const, sm: "auto" as const },
+  WebkitOverflowScrolling: "touch" as const,
+};
+
 function ActivityDesktopHeader({
   columns,
   gridTemplateColumns,
@@ -64,7 +81,7 @@ function ActivityDesktopHeader({
           variant="caption"
           color="text.secondary"
           component="div"
-          sx={{ fontWeight: 600 }}
+          sx={{ fontWeight: 600, ...activityGridCellSx }}
         >
           {column.hint ? (
             <TermLabel hint={column.hint}>{column.label}</TermLabel>
@@ -142,104 +159,123 @@ export function VersionActivityTrades({
       </Typography>
     );
   }
+  const tableMinWidth = hideTickerColumn
+    ? TRADES_TABLE_MIN_WIDTH_COMPACT
+    : TRADES_TABLE_MIN_WIDTH;
+
   return (
     <Box>
-      <ActivityDesktopHeader
-        gridTemplateColumns={tradesGridSm}
-        columns={tradeColumns}
-      />
-      {visible.map((row) => (
-        <Box
-          key={`${row.ticker}:${row.date}:${row.action}:${row.notional}`}
-          data-activity-trade={`${row.ticker}:${row.date}`}
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "minmax(0, 1fr)",
-              sm: tradesGridSm,
-            },
-            columnGap: 1.5,
-            rowGap: 0.5,
-            py: 1,
-            borderTop: 1,
-            borderColor: "divider",
-          }}
-        >
-          {!hideTickerColumn && (
-            <Typography
-              variant="body2"
-              sx={{ display: { xs: "inline", sm: "block" } }}
-            >
-              <Box
-                component="span"
-                sx={{ display: { sm: "none" }, fontWeight: 600 }}
-              >
-                {terms.symbol.label}:{" "}
-              </Box>
-              {row.ticker}
-            </Typography>
-          )}
-          <Typography variant="body2">
+      <Box sx={activityTableScrollSx}>
+        <Box sx={{ minWidth: { xs: 0, sm: tableMinWidth } }}>
+          <ActivityDesktopHeader
+            gridTemplateColumns={tradesGridSm}
+            columns={tradeColumns}
+          />
+          {visible.map((row) => (
             <Box
-              component="span"
-              sx={{ display: { sm: "none" }, fontWeight: 600 }}
-            >
-              {terms.tradeDate.label}:{" "}
-            </Box>
-            {row.date}
-          </Typography>
-          <Typography
-            variant="body2"
-            sx={{ fontWeight: 700, color: tradeTone(row.action) }}
-          >
-            <Box
-              component="span"
+              key={`${row.ticker}:${row.date}:${row.action}:${row.notional}`}
+              data-activity-trade={`${row.ticker}:${row.date}`}
               sx={{
-                display: { sm: "none" },
-                fontWeight: 600,
-                color: "text.primary",
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "minmax(0, 1fr)",
+                  sm: tradesGridSm,
+                },
+                columnGap: 1.5,
+                rowGap: 0.5,
+                py: 1,
+                borderTop: 1,
+                borderColor: "divider",
               }}
             >
-              {terms.tradeType.label}:{" "}
+              {!hideTickerColumn && (
+                <Typography
+                  variant="body2"
+                  sx={{
+                    display: { xs: "inline", sm: "block" },
+                    ...activityGridCellSx,
+                  }}
+                >
+                  <Box
+                    component="span"
+                    sx={{ display: { sm: "none" }, fontWeight: 600 }}
+                  >
+                    {terms.symbol.label}:{" "}
+                  </Box>
+                  {row.ticker}
+                </Typography>
+              )}
+              <Typography variant="body2" sx={activityGridCellSx}>
+                <Box
+                  component="span"
+                  sx={{ display: { sm: "none" }, fontWeight: 600 }}
+                >
+                  {terms.tradeDate.label}:{" "}
+                </Box>
+                {row.date}
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{
+                  fontWeight: 700,
+                  color: tradeTone(row.action),
+                  ...activityGridCellSx,
+                }}
+              >
+                <Box
+                  component="span"
+                  sx={{
+                    display: { sm: "none" },
+                    fontWeight: 600,
+                    color: "text.primary",
+                  }}
+                >
+                  {terms.tradeType.label}:{" "}
+                </Box>
+                {tradeActionLabel(row.action)}
+              </Typography>
+              <Typography variant="body2" sx={activityGridCellSx}>
+                <Box
+                  component="span"
+                  sx={{ display: { sm: "none" }, fontWeight: 600 }}
+                >
+                  {terms.quantity.label}:{" "}
+                </Box>
+                {row.quantity}
+              </Typography>
+              <Typography variant="body2" sx={activityGridCellSx}>
+                <Box
+                  component="span"
+                  sx={{ display: { sm: "none" }, fontWeight: 600 }}
+                >
+                  {terms.price.label}:{" "}
+                </Box>
+                {money(row.price)}
+              </Typography>
+              <Typography variant="body2" sx={activityGridCellSx}>
+                <Box
+                  component="span"
+                  sx={{ display: { sm: "none" }, fontWeight: 600 }}
+                >
+                  {terms.amount.label}:{" "}
+                </Box>
+                {money(row.notional)}
+              </Typography>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{
+                  gridColumn: { sm: "1 / -1" },
+                  whiteSpace: "normal",
+                  wordBreak: "break-word",
+                }}
+              >
+                {terms.activityFunds.label}: {activityFundNames(row.funds)}
+              </Typography>
             </Box>
-            {tradeActionLabel(row.action)}
-          </Typography>
-          <Typography variant="body2">
-            <Box
-              component="span"
-              sx={{ display: { sm: "none" }, fontWeight: 600 }}
-            >
-              {terms.quantity.label}:{" "}
-            </Box>
-            {row.quantity}
-          </Typography>
-          <Typography variant="body2">
-            <Box
-              component="span"
-              sx={{ display: { sm: "none" }, fontWeight: 600 }}
-            >
-              {terms.price.label}:{" "}
-            </Box>
-            {money(row.price)}
-          </Typography>
-          <Typography variant="body2">
-            <Box
-              component="span"
-              sx={{ display: { sm: "none" }, fontWeight: 600 }}
-            >
-              {terms.amount.label}:{" "}
-            </Box>
-            {money(row.notional)}
-          </Typography>
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ gridColumn: { sm: "1 / -1" } }}
-          >
-            {terms.activityFunds.label}: {activityFundNames(row.funds)}
-          </Typography>
+          ))}
         </Box>
-      ))}
+      </Box>
       {hiddenCount > 0 && !expanded && (
         <Typography variant="caption" color="text.secondary">
           {hiddenCount} more trade{hiddenCount === 1 ? "" : "s"} not shown.
@@ -266,75 +302,95 @@ export function VersionActivitySales({
   }
   return (
     <Box>
-      <ActivityDesktopHeader
-        gridTemplateColumns={SALES_GRID_SM}
-        columns={[
-          terms.symbol,
-          terms.saleDate,
-          { label: "Sale", hint: "Quantity and sale price per share." },
-          terms.proceeds,
-          terms.purchaseDate,
-          terms.versionRealizedGain,
-        ]}
-      />
-      {visible.map((row) => {
-        const tone = gainTone(row.realized_gain);
-        const gainColor =
-          tone === "up"
-            ? "secondary.main"
-            : tone === "down"
-              ? "primary.main"
-              : "text.primary";
-        return (
-          <Box
-            key={`${row.ticker}:${row.sale_date}:${row.purchase_date}:${row.quantity}`}
-            data-activity-sale={`${row.ticker}:${row.sale_date}`}
-            sx={{
-              display: "grid",
-              gridTemplateColumns: {
-                xs: "minmax(0, 1fr)",
-                sm: SALES_GRID_SM,
-              },
-              columnGap: 1.5,
-              rowGap: 0.5,
-              py: 1,
-              borderTop: 1,
-              borderColor: "divider",
-            }}
-          >
-            <Typography variant="body2">{row.ticker}</Typography>
-            <Typography variant="body2">
+      <Box sx={activityTableScrollSx}>
+        <Box sx={{ minWidth: { xs: 0, sm: SALES_TABLE_MIN_WIDTH } }}>
+          <ActivityDesktopHeader
+            gridTemplateColumns={SALES_GRID_SM}
+            columns={[
+              terms.symbol,
+              terms.saleDate,
+              { label: "Sale", hint: "Quantity and sale price per share." },
+              terms.proceeds,
+              terms.purchaseDate,
+              terms.versionRealizedGain,
+            ]}
+          />
+          {visible.map((row) => {
+            const tone = gainTone(row.realized_gain);
+            const gainColor =
+              tone === "up"
+                ? "secondary.main"
+                : tone === "down"
+                  ? "primary.main"
+                  : "text.primary";
+            return (
               <Box
-                component="span"
-                sx={{ display: { sm: "none" }, fontWeight: 600 }}
+                key={`${row.ticker}:${row.sale_date}:${row.purchase_date}:${row.quantity}`}
+                data-activity-sale={`${row.ticker}:${row.sale_date}`}
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: {
+                    xs: "minmax(0, 1fr)",
+                    sm: SALES_GRID_SM,
+                  },
+                  columnGap: 1.5,
+                  rowGap: 0.5,
+                  py: 1,
+                  borderTop: 1,
+                  borderColor: "divider",
+                }}
               >
-                {terms.saleDate.label}:{" "}
+                <Typography variant="body2" sx={activityGridCellSx}>
+                  {row.ticker}
+                </Typography>
+                <Typography variant="body2" sx={activityGridCellSx}>
+                  <Box
+                    component="span"
+                    sx={{ display: { sm: "none" }, fontWeight: 600 }}
+                  >
+                    {terms.saleDate.label}:{" "}
+                  </Box>
+                  {row.sale_date}
+                </Typography>
+                <Typography variant="body2" sx={activityGridCellSx}>
+                  {row.quantity} @ {money(row.sale_price)}
+                </Typography>
+                <Typography variant="body2" sx={activityGridCellSx}>
+                  {money(row.proceeds)}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={activityGridCellSx}
+                >
+                  {row.purchase_date} @ {money(row.purchase_price)}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontWeight: 700,
+                    color: gainColor,
+                    ...activityGridCellSx,
+                  }}
+                >
+                  {money(row.realized_gain)}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{
+                    gridColumn: { sm: "1 / -1" },
+                    whiteSpace: "normal",
+                    wordBreak: "break-word",
+                  }}
+                >
+                  {terms.activityFunds.label}: {activityFundNames(row.funds)}
+                </Typography>
               </Box>
-              {row.sale_date}
-            </Typography>
-            <Typography variant="body2">
-              {row.quantity} @ {money(row.sale_price)}
-            </Typography>
-            <Typography variant="body2">{money(row.proceeds)}</Typography>
-            <Typography variant="body2" color="text.secondary">
-              {row.purchase_date} @ {money(row.purchase_price)}
-            </Typography>
-            <Typography
-              variant="body2"
-              sx={{ fontWeight: 700, color: gainColor }}
-            >
-              {money(row.realized_gain)}
-            </Typography>
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{ gridColumn: { sm: "1 / -1" } }}
-            >
-              {terms.activityFunds.label}: {activityFundNames(row.funds)}
-            </Typography>
-          </Box>
-        );
-      })}
+            );
+          })}
+        </Box>
+      </Box>
       {hiddenCount > 0 && !expanded && (
         <Typography variant="caption" color="text.secondary">
           {hiddenCount} more lot{hiddenCount === 1 ? "" : "s"} not shown.
@@ -361,49 +417,69 @@ export function VersionActivityGenerations({
   }
   return (
     <Box>
-      <ActivityDesktopHeader
-        gridTemplateColumns={GENERATIONS_GRID_SM}
-        columns={[
-          terms.symbol,
-          terms.tradeDate,
-          terms.generationEvent,
-          terms.amount,
-          terms.generationCostBasis,
-        ]}
-      />
-      {visible.map((row) => (
-        <Box
-          key={`${row.ticker}:${row.date}:${row.event}:${row.amount}`}
-          data-activity-generation={`${row.ticker}:${row.date}`}
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "minmax(0, 1fr)",
-              sm: GENERATIONS_GRID_SM,
-            },
-            columnGap: 1.5,
-            rowGap: 0.5,
-            py: 1,
-            borderTop: 1,
-            borderColor: "divider",
-          }}
-        >
-          <Typography variant="body2">{row.ticker}</Typography>
-          <Typography variant="body2">{row.date}</Typography>
-          <Typography variant="body2">{row.event}</Typography>
-          <Typography variant="body2">{money(row.amount)}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {money(row.cost_basis)}
-          </Typography>
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ gridColumn: { sm: "1 / -1" } }}
-          >
-            {terms.activityFunds.label}: {activityFundNames(row.funds)}
-          </Typography>
+      <Box sx={activityTableScrollSx}>
+        <Box sx={{ minWidth: { xs: 0, sm: GENERATIONS_TABLE_MIN_WIDTH } }}>
+          <ActivityDesktopHeader
+            gridTemplateColumns={GENERATIONS_GRID_SM}
+            columns={[
+              terms.symbol,
+              terms.tradeDate,
+              terms.generationEvent,
+              terms.amount,
+              terms.generationCostBasis,
+            ]}
+          />
+          {visible.map((row) => (
+            <Box
+              key={`${row.ticker}:${row.date}:${row.event}:${row.amount}`}
+              data-activity-generation={`${row.ticker}:${row.date}`}
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "minmax(0, 1fr)",
+                  sm: GENERATIONS_GRID_SM,
+                },
+                columnGap: 1.5,
+                rowGap: 0.5,
+                py: 1,
+                borderTop: 1,
+                borderColor: "divider",
+              }}
+            >
+              <Typography variant="body2" sx={activityGridCellSx}>
+                {row.ticker}
+              </Typography>
+              <Typography variant="body2" sx={activityGridCellSx}>
+                {row.date}
+              </Typography>
+              <Typography variant="body2" sx={activityGridCellSx}>
+                {row.event}
+              </Typography>
+              <Typography variant="body2" sx={activityGridCellSx}>
+                {money(row.amount)}
+              </Typography>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={activityGridCellSx}
+              >
+                {money(row.cost_basis)}
+              </Typography>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{
+                  gridColumn: { sm: "1 / -1" },
+                  whiteSpace: "normal",
+                  wordBreak: "break-word",
+                }}
+              >
+                {terms.activityFunds.label}: {activityFundNames(row.funds)}
+              </Typography>
+            </Box>
+          ))}
         </Box>
-      ))}
+      </Box>
       {hiddenCount > 0 && !expanded && (
         <Typography variant="caption" color="text.secondary">
           {hiddenCount} more generation{hiddenCount === 1 ? "" : "s"} not shown.
@@ -444,7 +520,13 @@ export function VersionActivitySections({
     sectionKey: keyof ExpandState,
     hiddenCount: number,
   ) => (
-    <Box sx={{ minWidth: 0, flex: 1 }}>
+    <Box
+      sx={{
+        minWidth: 0,
+        flex: { lg: "1 1 0" },
+        width: { sm: "100%", lg: "auto" },
+      }}
+    >
       {sectionHeader(title)}
       {body}
       <ShowAllButton
@@ -519,10 +601,10 @@ export function VersionActivitySections({
       <Box
         sx={{
           display: { xs: "none", sm: "flex" },
+          flexDirection: { sm: "column", lg: "row" },
           columnGap: 2,
-          rowGap: 2,
-          flexWrap: "wrap",
-          alignItems: "flex-start",
+          rowGap: 3,
+          alignItems: "stretch",
         }}
       >
         {desktopColumn(
