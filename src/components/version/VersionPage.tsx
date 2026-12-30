@@ -282,6 +282,7 @@ export const VersionPage: React.FC = () => {
         />
       </FigureRow>
       <VersionActivityPanel
+        key={versionId}
         versionId={versionId}
         funds={funds.map((fund) => ({
           fundId: fund.fund,

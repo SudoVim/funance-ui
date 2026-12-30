@@ -18,8 +18,8 @@ The UI loads `GET /api/v1/portfolio_versions/{id}/activity/` (funance #169). Opt
 
 ## Surfaces
 
-| Surface | Component | Fetch |
-| ------- | --------- | ----- |
+| Surface           | Component              | Fetch                                           |
+| ----------------- | ---------------------- | ----------------------------------------------- |
 | Portfolio version | `VersionActivityPanel` | `versionActivity.request({ versionId, fund? })` |
 
 Mobile: accordion sections on narrow viewports; side-by-side columns from `sm` up. Lists cap at five rows per section with **Show all**.

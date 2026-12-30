@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   Box,
@@ -35,11 +35,21 @@ export function VersionActivityPanel({ versionId, funds }: Props) {
     selectors.week.versionActivity(versionId, fundParam),
   );
 
-  useEffect(() => {
-    setFundFilter("");
-  }, [versionId]);
+  const previousVersionId = useRef(versionId);
 
   useEffect(() => {
+    const versionChanged = previousVersionId.current !== versionId;
+    previousVersionId.current = versionId;
+    if (versionChanged) {
+      setFundFilter("");
+      dispatch(
+        actions.week.versionActivity.request({
+          versionId,
+          fund: undefined,
+        }),
+      );
+      return;
+    }
     dispatch(
       actions.week.versionActivity.request({
         versionId,

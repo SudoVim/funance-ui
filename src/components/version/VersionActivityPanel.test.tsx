@@ -47,6 +47,86 @@ describe("VersionActivityPanel", () => {
     });
   });
 
+  it("shows loading copy while the endpoint is empty", () => {
+    const tree = shallow(<VersionActivityPanel versionId="v1" funds={[]} />);
+    expect(tree.text()).toContain("Loading activity…");
+  });
+
+  it("refetches when the fund filter changes", () => {
+    const tree = shallow(
+      <VersionActivityPanel
+        versionId="v1"
+        funds={[{ fundId: "f1", fundName: "Growth" }]}
+      />,
+    );
+    runEffects();
+    dispatch.mockClear();
+    useEffect.mockClear();
+    tree.find("Select").props().onChange({ target: { value: "f1" } });
+    runEffects();
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.versionActivity/request",
+      payload: { versionId: "v1", fund: "f1" },
+    });
+  });
+
+  it("resets the fund filter when versionId changes", () => {
+    const tree = shallow(
+      <VersionActivityPanel
+        versionId="v1"
+        funds={[{ fundId: "f1", fundName: "Growth" }]}
+      />,
+    );
+    runEffects();
+    tree.find("Select").props().onChange({ target: { value: "f1" } });
+    dispatch.mockClear();
+    useEffect.mockClear();
+    tree.update(
+      <VersionActivityPanel
+        versionId="v2"
+        funds={[{ fundId: "f1", fundName: "Growth" }]}
+      />,
+    );
+    runEffects();
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.versionActivity/request",
+      payload: { versionId: "v2", fund: undefined },
+    });
+    expect(tree.find("Select").props().value).toEqual("");
+  });
+
+  it("passes activity rows into VersionActivitySections", () => {
+    vi.mocked(useSelector).mockReturnValue({
+      isFilled: true,
+      success: true,
+      data: {
+        portfolio_version_id: "v1",
+        active: true,
+        started_at: "2026-01-01T00:00:00Z",
+        ended_at: null,
+        window_start: "2026-01-01",
+        window_end: "2026-01-31",
+        actions: [
+          {
+            ticker: "AAPL",
+            date: "2026-01-02",
+            action: "buy",
+            quantity: "1",
+            price: "10",
+            notional: "10",
+            funds: [],
+          },
+        ],
+        sales: [],
+        generations: [],
+      },
+    });
+    const tree = shallow(<VersionActivityPanel versionId="v1" funds={[]} />);
+    const sections = tree.find("VersionActivitySections");
+    expect(sections.props().actions).toHaveLength(1);
+    expect(sections.props().actions[0].ticker).toEqual("AAPL");
+  });
+
   it("shows an error when the activity request fails", () => {
     vi.mocked(useSelector).mockReturnValue({
       isFilled: true,
