@@ -89,6 +89,7 @@ const fundVersion = {
   budget: "90",
   budget_delta: "10",
   confidence_percentage: "0.10",
+  shares: 1050,
   remaining_shares: 50,
   suggested_portfolio_change: -52,
   suggested_portfolio_change_value: "-4",
@@ -220,9 +221,16 @@ describe("fund version page", () => {
     expect(component.find("Figure").at(1).props().value).toEqual("$80.00");
     expect(component.find("Figure").at(4).props().value).toEqual("10.00%");
     expect(component.find("Figure").at(5).props().label).toEqual(
+      "Total fund shares",
+    );
+    expect(component.find("Figure").at(5).props().value).toEqual("1050");
+    expect(component.find("Figure").at(5).props().detail).toEqual(
+      "1000 allocated · 50 remaining",
+    );
+    expect(component.find("Figure").at(6).props().label).toEqual(
       "Remaining shares",
     );
-    expect(component.find("Figure").at(5).props().value).toEqual("50");
+    expect(component.find("Figure").at(6).props().value).toEqual("50");
     expect(component.find("Button").at(0).props().children).toEqual(
       "Apply fund shares",
     );
@@ -283,6 +291,9 @@ describe("fund version page", () => {
     ).toBeUndefined();
     expect(component.find("Figure").at(2).props().detail).toEqual("505 shares");
     expect(component.find("Figure").at(4).props().label).toEqual(
+      "Total fund shares",
+    );
+    expect(component.find("Figure").at(5).props().label).toEqual(
       "Remaining shares",
     );
   });
@@ -365,12 +376,13 @@ describe("fund version page", () => {
       version: activeVersion,
       fund: {
         ...fundVersion,
+        shares: 2850,
         remaining_shares: 50,
         allocations: [allocation, silverAllocation],
       },
     });
     const component = shallow(<FundVersionPage />);
-    expect(component.find("Figure").at(5).props().value).toEqual("50");
+    expect(component.find("Figure").at(6).props().value).toEqual("50");
     expect(
       component.find("AllocationRow").at(0).props().allocation.ticker,
     ).toEqual("SLV");
@@ -379,7 +391,7 @@ describe("fund version page", () => {
     expect(
       component.find("AllocationRow").at(0).props().allocation.ticker,
     ).toEqual("SLV");
-    expect(component.find("Figure").at(5).props().value).toEqual("1050");
+    expect(component.find("Figure").at(6).props().value).toEqual("1050");
     expect(component.find("Skeleton").length).toEqual(0);
     expect(component.find("ScopeTitle").length).toEqual(1);
   });

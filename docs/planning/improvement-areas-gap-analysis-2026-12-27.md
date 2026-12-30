@@ -39,7 +39,7 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 
 **Gap:** `FundVersion.shares` (total fund allocation units for the version) is returned by the API but never labeled on the portfolio version page or the fund version header row. Users see remaining pool and per-ticker fund shares, not “total fund shares” or “allocated / total”.
 
-### Proposed PR slice: **Show total fund shares on fund version page**
+### Proposed PR slice: **Show total fund shares on fund version page** — **Done** (fund version `Figure` with allocated / remaining detail)
 
 - **Scope:** Add a `Figure` (or Budget detail augmentation) for total `fund.shares`, e.g. “Total fund shares” with optional detail “X allocated · Y remaining” using existing `remaining_shares` and `sum(allocation.shares)`.
 - **Components:** `FundVersionPage.tsx`, `terms.ts` (new `totalFundShares` label/hint), tests in `FundVersionPage.test.tsx`.
@@ -129,6 +129,8 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 ---
 
 ## Area 4: Clicking into confidence lands mid-page (scroll)
+
+**Status (2026-12-30):** Done on branch `feature/scroll-to-top`. `useScrollToTop` in `src/components/root/useScrollToTop.ts` runs from `Top.tsx`; pattern note `docs/patterns/app-route-scroll-to-top.md`.
 
 ### Current codebase (verified)
 
@@ -271,7 +273,7 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 
 | Order | Slice | Backend needed |
 | ----- | ----- | ---------------- |
-| 1 | Area 4 – scroll to top | No |
+| 1 | Area 4 – scroll to top | No (shipped 2026-12-30) |
 | 2 | Area 1 – total fund shares on fund version | No |
 | 3 | ~~Area 5A – confidence deltas on confidence page~~ (done) | No |
 | 4 | Area 7 – dashboard allocation share counts | Likely small serializer change |

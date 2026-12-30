@@ -180,3 +180,26 @@ export function confidenceInteger(value: number | null | undefined): string {
   }
   return String(value);
 }
+
+/** Sum allocation `shares` across positions (fund allocation units, not brokerage). */
+export function sumAllocationFundShares(
+  allocations: Pick<Allocation, "shares">[],
+): number {
+  return allocations.reduce(
+    (total, allocation) => total + allocation.shares,
+    0,
+  );
+}
+
+/** Subtitle for the total fund shares figure: allocated pool vs unallocated remainder. */
+export function totalFundSharesDetail(
+  allocated: number,
+  remaining: number | null | undefined,
+): string | undefined {
+  if (remaining == null) {
+    return undefined;
+  }
+  const allocatedLabel = `${allocated} allocated`;
+  const remainingLabel = `${remaining} remaining`;
+  return `${allocatedLabel} · ${remainingLabel}`;
+}

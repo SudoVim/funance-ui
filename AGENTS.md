@@ -64,6 +64,7 @@ Non-obvious rules live in `docs/patterns/`, one file per pattern, same schema as
 | `date-slice-before-dayjs`       | Slice timestamps to `YYYY-MM-DD` before formatting |
 | `bond-equivalent-vs-annualized` | Bond equivalent yield vs annualized return         |
 | `weekly-profit-bar-order`       | Weekly profit bars are chronological               |
+| `app-route-scroll-to-top`       | Scroll to top on `/app` route changes              |
 
 ## Easy to get wrong
 
@@ -72,6 +73,7 @@ Non-obvious rules live in `docs/patterns/`, one file per pattern, same schema as
 - Calendar days from ISO timestamps → `date-slice-before-dayjs`
 - Yield, annualized return, realized vs unrealized figures → `bond-equivalent-vs-annualized`
 - Weekly profit bar order and chart hover → `weekly-profit-bar-order`
+- Client-side navigation scroll position on `/app` routes → `app-route-scroll-to-top`
 - Portfolio version page payloads, fund vs position actions, and the HOLD pill → `docs/portfolio-version-view.md`
 - Fund version page, allocation actions, and apply → `docs/fund-version-view.md`
 - Allocation confidence integers, candlesticks, and the past-version trend → `docs/confidence-update.md`

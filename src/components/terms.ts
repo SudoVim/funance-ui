@@ -244,6 +244,10 @@ export const terms = {
     label: "Remaining shares",
     hint: "Fund allocation units that are not assigned to a position. Removing a position returns that row's fund shares here. These are not brokerage share counts.",
   },
+  totalFundShares: {
+    label: "Total fund shares",
+    hint: "The cap on fund allocation units for this fund version. Allocated units are assigned to positions; remaining units are not. These are not portfolio shares or brokerage share counts.",
+  },
   removePosition: {
     label: "Remove position",
     hint: "Drop this ticker from the active fund version. The brokerage holding stays in the account.",

@@ -134,6 +134,11 @@ Challenge these directly. They are the current reading of the requirements, the 
 - Closed-version allocation `position_value` stays live after the version closes. The trend graph plots confidence integers, not that live value.
 - A tap or click on the trend graph selects one version and shows its three integers.
 
+### Navigation and scroll
+
+- Entry from a fund version position row uses the **Confidence** link on `AllocationRow.tsx`. The route is under `/app/…/tickers/:symbol`.
+- The app shell (`useScrollToTop` in `Top.tsx`) resets `window` scroll on every `/app` pathname change with instant behavior, so a long fund version page does not leave this view mid-page. Breadcrumbs and the ticker title are the first things visible on phone and desktop.
+
 ### Mobile and desktop
 
 - Preset buttons on a phone use a 44px tap target, matching `tapTargetSx` and the version-page Save fund button (`minHeight` 44 on `xs`).
