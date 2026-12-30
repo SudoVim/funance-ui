@@ -116,6 +116,7 @@ export const FundVersionPage: React.FC = () => {
   const interestEndpoint = useSelector(selectors.week.interest(portfolioId));
   const appliedHere = useRef(false);
   const refreshAfterSave = useRef(false);
+  const fundEntityIdRef = useRef<string | undefined>(undefined);
   const [savedAllocations, setSavedAllocations] = useState<
     Record<string, Allocation>
   >({});
@@ -137,21 +138,16 @@ export const FundVersionPage: React.FC = () => {
           as_of,
         }),
       );
-      if (
-        options?.withActivity &&
-        fundEndpoint.isFilled &&
-        fundEndpoint.success &&
-        fundEndpoint.data.fund
-      ) {
+      if (options?.withActivity && fundEntityIdRef.current) {
         dispatch(
           actions.week.versionActivity.request({
             versionId,
-            fund: fundEndpoint.data.fund,
+            fund: fundEntityIdRef.current,
           }),
         );
       }
     },
-    [dispatch, fundEndpoint, fundVersionId, versionId],
+    [dispatch, fundVersionId, versionId],
   );
 
   const onAllocationSaved = useCallback(
@@ -242,6 +238,7 @@ export const FundVersionPage: React.FC = () => {
     ? dropRemovedAllocations(overlaidFund, removedAllocations)
     : overlaidFund;
   const fundEntityId = fund?.fund;
+  fundEntityIdRef.current = fundEntityId;
   const versionActivityEndpoint = useSelector(
     selectors.week.versionActivity(versionId, fundEntityId ?? "__pending__"),
   );
