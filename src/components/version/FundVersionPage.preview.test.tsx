@@ -225,6 +225,23 @@ function pageStore({
         );
       });
     }
+    if (action.type === "week.interest/request") {
+      queueMicrotask(() => {
+        store.dispatch(
+          actions.week.interest.finish({
+            request: payload,
+            response: {
+              status: 200,
+              success: true,
+              data: {
+                available_interest: null,
+                funds: [{ id: "f1", name: "Gold", available_interest: null }],
+              },
+            },
+          }),
+        );
+      });
+    }
     return result;
   };
   store = configureStore({
