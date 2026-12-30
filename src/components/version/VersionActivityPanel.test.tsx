@@ -62,7 +62,10 @@ describe("VersionActivityPanel", () => {
     runEffects();
     dispatch.mockClear();
     useEffect.mockClear();
-    tree.find("Select").props().onChange({ target: { value: "f1" } });
+    tree
+      .find("Select")
+      .props()
+      .onChange({ target: { value: "f1" } });
     runEffects();
     expect(dispatch).toHaveBeenCalledWith({
       type: "week.versionActivity/request",
@@ -78,7 +81,10 @@ describe("VersionActivityPanel", () => {
       />,
     );
     runEffects();
-    tree.find("Select").props().onChange({ target: { value: "f1" } });
+    tree
+      .find("Select")
+      .props()
+      .onChange({ target: { value: "f1" } });
     dispatch.mockClear();
     useEffect.mockClear();
     tree.update(
