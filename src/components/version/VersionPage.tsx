@@ -21,6 +21,7 @@ import { VersionSummary } from "./VersionSummary";
 import { shoppingListPath } from "components/shopping/paths";
 import { tapTargetSx } from "components/utils/tapTarget";
 import { portfolioVersionPath } from "./paths";
+import { tradeWindowAsOfParam } from "./tradeWindowWarning";
 import { overlayFundVersions, overlayNestedFunds } from "./savedRows";
 import {
   fundCurrentValue,
@@ -75,6 +76,7 @@ export const VersionPage: React.FC = () => {
       actions.week.fundVersions.list.fetchPage({
         ...PAGE,
         portfolioVersion: versionId,
+        as_of: tradeWindowAsOfParam(),
       }),
     );
   }, [dispatch, versionId]);

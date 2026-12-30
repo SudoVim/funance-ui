@@ -189,6 +189,23 @@ describe("week sagas", () => {
       .isDone();
   });
 
+  it("passes as_of when retrieving a fund version", () => {
+    const request = { id: "fv-1", as_of: "2026-12-20" };
+    testSaga(retrieveFundVersion, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_versions/fv-1/?as_of=2026-12-20",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.fundVersions.retrieve.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
   it("loads one ticker range reading", () => {
     const request = { symbol: "BRK.B", period: "weekly" as const };
     testSaga(loadTickerCandles, { payload: request })

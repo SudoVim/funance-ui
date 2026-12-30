@@ -84,7 +84,7 @@ Shared chrome: crumbs back to Portfolios and to the portfolio version. The fund 
 | Request                                                 | What it is for                                                                                                                                           |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /api/v1/portfolio_versions/{id}/`                  | Active flag, dates, and nested allocation `start_value` and `end_value`.                                                                                 |
-| `GET /api/v1/fund_versions/{id}/`                       | One fund version: confidence, actions, budgets, and nested allocations with the three confidence integers, position actions, and brokerage share counts. |
+| `GET /api/v1/fund_versions/{id}/`                       | One fund version: confidence, actions, budgets, and nested allocations with the three confidence integers, position actions, brokerage share counts, and optional trade-window fields. Pass `as_of=YYYY-MM-DD` (the user's local calendar day) so `last_buy_on` / `last_sell_on` on each allocation match the server's wash-sale lookback. |
 | `GET /api/v1/tickers/{symbol}/candles/?period=&limit=1` | Last finished range and break probabilities for one ticker and cadence. Active versions only.                                                            |
 | `POST /api/v1/fund_versions/{id}/preview_version_actions/` | Dry-run of apply position actions. Optional unsaved allocation overlays. Active versions only.                                                         |
 
@@ -170,6 +170,17 @@ Assumptions:
 - A failed request shows the API error and does not pretend the reset succeeded.
 - After a reset started on this page succeeds, the fund version reloads. A leftover success from an earlier visit is cleared and does not reload again. The same `appliedHere` ref used by the apply buttons owns that distinction.
 - Reset-portfolio-to-value is a different job. It rewrites fund `portfolio_shares` and stays off this page.
+
+### Trade-window badge (wash-sale awareness)
+
+Purpose: remind the planner when a ticker had a realized buy or sell in linked brokerage accounts within the recent calendar-day window, so they can consider wash-sale rules before planning another trade.
+
+Assumptions:
+
+- The API accepts optional `as_of=YYYY-MM-DD` on `GET /api/v1/fund_versions/{id}/` (and list). The UI sends the user's local calendar date via `tradeWindowAsOfParam()` in `tradeWindowWarning.ts`, matching `localCalendarDay` / `date-slice-before-dayjs`.
+- `FundVersion.trade_window_as_of` and `trade_window_days` (default 30) describe the window. Each allocation may include `last_buy_on` and `last_sell_on` (`YYYY-MM-DD` or null), already limited to `[as_of − days, as_of]` inclusive. Buys include dividend reinvestments; dividends, transfers, splits, and planned `version_action` alone do not count. Closed versions still use live brokerage dates, not trades confined to the version period.
+- When either date is set, `AllocationRow` shows one compact **Recent trade** badge with a `TermLabel` tooltip naming the date(s) and stating the hint is informational and does not block saves. On phones the badge sits on the ticker title line; from `sm` up it sits on the same row before the position action control.
+- Fields are optional in UI types so this app can deploy before funance ships the serializer fields; no badge appears when the API omits them.
 
 ### Remove position
 

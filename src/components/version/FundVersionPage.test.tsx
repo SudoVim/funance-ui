@@ -493,7 +493,10 @@ describe("fund version page", () => {
     runEffects();
     expect(dispatch).toHaveBeenCalledWith({
       type: "week.fundVersions.retrieve/request",
-      payload: { id: "fv-1" },
+      payload: expect.objectContaining({
+        id: "fv-1",
+        as_of: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      }),
     });
     expect(dispatch).toHaveBeenCalledWith({
       type: "week.actions.allocateFromPositions/clear",

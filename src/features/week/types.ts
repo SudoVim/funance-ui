@@ -147,6 +147,10 @@ export type Allocation = {
   suggested_change: string | null;
   start_value?: string | null;
   end_value?: string | null;
+  /** Last buy in the trade window (`as_of`); omitted until the API ships it. */
+  last_buy_on?: string | null;
+  /** Last sell in the trade window (`as_of`); omitted until the API ships it. */
+  last_sell_on?: string | null;
   updated_at?: string;
 };
 
@@ -213,6 +217,10 @@ export type FundVersion = {
   suggested_portfolio_change_percent?: string | null;
   suggested_portfolio_change_value: string | null;
   allocations: Allocation[];
+  /** Window end date used for trade-window fields; optional until the API ships it. */
+  trade_window_as_of?: string | null;
+  /** Lookback length in calendar days; defaults to 30 when absent. */
+  trade_window_days?: number | null;
   updated_at?: string;
 };
 

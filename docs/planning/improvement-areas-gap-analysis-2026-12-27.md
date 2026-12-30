@@ -73,7 +73,7 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 
 **Gap:** The UI has no data source for “last buy/sell date per ticker (or allocation)” and no warning component.
 
-### Proposed PR slice: **Wash-sale window badge on fund version positions** (blocked on backend)
+### Proposed PR slice: **Wash-sale window badge on fund version positions** — **Done** (optional API fields; badge on `AllocationRow` when `last_buy_on` / `last_sell_on` present)
 
 - **Scope:** When `last_buy_at` / `last_sell_at` (or a single `recent_trade_at` + side) is inside 30 calendar days, show a compact warning on `AllocationRow` (badge + `TermLabel` tooltip). On mobile: badge on the ticker title line; on desktop: same line before action select.
 - **Components:** New helper alongside `fundVersionView.ts` / `confidenceView.ts` (e.g. `tradeWindowWarning.ts` using `calendarDay` per `date-slice-before-dayjs`), `AllocationRow.tsx`, optional reuse on `ConfidencePage.tsx` header, `terms.ts`.
@@ -278,7 +278,7 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 | 3 | ~~Area 5A – confidence deltas on confidence page~~ (done) | No |
 | 4 | Area 7 – dashboard allocation share counts | Likely small serializer change |
 | 5 | Area 3C – available interest on fund version | No |
-| 6 | Area 2 – 30-day trade warning | Yes |
+| 6 | Area 2 – 30-day trade warning | Shipped in UI; requires funance trade-window fields |
 | 7 | Area 3A/B – structured sales/generations | Yes |
 | 8 | Area 5B/C – fund/position rolled-up deltas | Optional / small |
 | 9 | Area 6 – lock version | Yes |
