@@ -78,27 +78,31 @@ describe("saved rows", () => {
       portfolio_shares: 12,
       version_action: "ADD",
       modify_shares: 2,
+      confidence_percentage: "0.62",
+      previous_confidence_percentage: "0.55",
     };
     expect(overlayFundVersions([fund], { "fv-1": saved })[0]).toEqual(saved);
-    expect(
-      overlayNestedFunds(
-        [
-          {
-            id: "fv-1",
-            fund: "f1",
-            fund_name: "Gold",
-            portfolio_shares: 505,
-            version_action: "HOLD",
-            modify_shares: 15,
-            position_value: "80",
-            budget: "90",
-            budget_delta: "10",
-            suggested_portfolio_shares: 453,
-            suggested_portfolio_change: -52,
-          },
-        ],
-        { "fv-1": saved },
-      )[0].portfolio_shares,
-    ).toEqual(12);
+    const nested = overlayNestedFunds(
+      [
+        {
+          id: "fv-1",
+          fund: "f1",
+          fund_name: "Gold",
+          portfolio_shares: 505,
+          version_action: "HOLD",
+          modify_shares: 15,
+          position_value: "80",
+          budget: "90",
+          budget_delta: "10",
+          suggested_portfolio_shares: 453,
+          suggested_portfolio_change: -52,
+          confidence_percentage: "0.10",
+        },
+      ],
+      { "fv-1": saved },
+    )[0];
+    expect(nested.portfolio_shares).toEqual(12);
+    expect(nested.confidence_percentage).toEqual("0.62");
+    expect(nested.previous_confidence_percentage).toEqual("0.55");
   });
 });

@@ -15,6 +15,7 @@ export const FUND_ACTIONS = [
 
 export type VersionFundRow = VersionFund & {
   confidence_percentage?: string | null;
+  previous_confidence_percentage?: string | null;
   suggested_portfolio_change_percent?: string | null;
   suggested_portfolio_change_value?: string | null;
   allocationActions?: Array<{
@@ -212,6 +213,9 @@ export function mergeFundRows(
         extra.suggested_portfolio_change ?? fund.suggested_portfolio_change,
       confidence_percentage:
         extra.confidence_percentage ?? fund.confidence_percentage,
+      previous_confidence_percentage:
+        extra.previous_confidence_percentage ??
+        fund.previous_confidence_percentage,
       suggested_portfolio_change_percent:
         extra.suggested_portfolio_change_percent ??
         fund.suggested_portfolio_change_percent,

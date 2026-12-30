@@ -89,6 +89,7 @@ const fundVersion = {
   budget: "90",
   budget_delta: "10",
   confidence_percentage: "0.10",
+  previous_confidence_percentage: "0.07",
   shares: 1050,
   remaining_shares: 50,
   suggested_portfolio_change: -52,
@@ -255,6 +256,9 @@ describe("fund version page", () => {
     ).toEqual("Gold");
     expect(component.find("Figure").at(1).props().value).toEqual("$80.00");
     expect(component.find("Figure").at(4).props().value).toEqual("10.00%");
+    expect(
+      component.find("Figure").at(4).props().valueCompanion.props.change,
+    ).toEqual(3);
     expect(component.find("Figure").at(5).props().label).toEqual(
       "Total fund shares",
     );

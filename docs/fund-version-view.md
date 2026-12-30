@@ -126,6 +126,18 @@ Assumptions:
 - `percent()` is the formatter. The three cadence integers stay 0 to 100 and do not go through `percent()`.
 - This page shows the rolled-up value and does not edit it. Cadence edits stay on the confidence page.
 - A missing value is an em dash. The figure stays visible on a closed version.
+- Beside the rolled-up figure, a compact delta (`+N`, `−N`, `=`, or `—`) shows the change in percentage points versus `previous_position_confidence_percentage` from the parent portfolio version (funance `FundVersionAllocationSerializer`). An em dash means there is no parent version or this ticker was not on it—not zero change. The label uses `terms.confidenceRolledUpDeltaVsPrevious` (`ConfidenceRolledUpDelta.tsx`).
+
+### Fund `confidence_percentage` delta
+
+Purpose: show how rolled-up fund conviction moved since the prior rebalance, the same professional signal as cadence deltas on the confidence page but on the planning row.
+
+Assumptions:
+
+- The API field is `previous_confidence_percentage` on `GET /api/v1/fund_versions/` retrieve (and list). It is absent on nested rows inside `GET /api/v1/portfolio_versions/`.
+- The delta is `(confidence_percentage − previous_confidence_percentage) × 100`, rounded to one decimal, shown inline beside the confidence figure (`rolledUpConfidenceDeltaPoints` in `confidenceDelta.ts`).
+- “Previous” means `PortfolioVersion.parent`, not the prior calendar week.
+- A missing `previous_confidence_percentage` shows an em dash, not zero.
 
 ### Total fund `shares` on the fund header
 
