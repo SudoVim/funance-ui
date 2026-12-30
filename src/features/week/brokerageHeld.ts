@@ -1,6 +1,6 @@
-import { Position } from "features/week/types";
+import { Position } from "./types";
 
-/** Sum live brokerage quantity for one ticker across portfolio-linked accounts. */
+/** Sum live brokerage quantity for one ticker across the given holding accounts. */
 export function sumBrokerageHeld(
   positions: Position[],
   holdingAccountIds: readonly string[],

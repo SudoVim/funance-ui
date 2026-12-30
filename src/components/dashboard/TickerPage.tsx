@@ -20,7 +20,6 @@ import {
   HoldingSummary,
   ScopeCharts,
 } from "./scope";
-import { formatBrokerageHeldQuantity, sumBrokerageHeld } from "./brokerageHeld";
 import {
   fundChoices,
   portfolioValuePoints,
@@ -30,7 +29,6 @@ import {
 } from "./valueHistory";
 
 const PAGE = { page: 1 };
-const OPEN_POSITIONS = { ...PAGE, open: true as const };
 
 export const TickerPage: React.FC = () => {
   const { portfolioId = "", fundId = "", symbol = "" } = useParams();
@@ -52,7 +50,9 @@ export const TickerPage: React.FC = () => {
       ticker: symbol,
     }),
   );
-  const positionsPage = useSelector(selectors.week.positions(OPEN_POSITIONS));
+  const brokerageHeldEndpoint = useSelector(
+    selectors.week.tickerBrokerageHeld(portfolioId, fundId, symbol),
+  );
 
   useEffect(() => {
     dispatch(actions.week.portfolios.list.fetchPage(PAGE));
@@ -75,11 +75,25 @@ export const TickerPage: React.FC = () => {
         ticker: symbol,
       }),
     );
-    dispatch(actions.week.positions.list.fetchPage(OPEN_POSITIONS));
   }, [dispatch, portfolioId, fundId, symbol]);
 
   const portfolios = pageResults<Portfolio>(portfoliosPage);
   const portfolio = portfolios.find((item) => item.id === portfolioId);
+
+  useEffect(() => {
+    if (!portfolio) {
+      return;
+    }
+    dispatch(
+      actions.week.tickerBrokerageHeld.request({
+        portfolioId,
+        fundId,
+        symbol,
+        holdingAccountIds: portfolio.holding_accounts,
+      }),
+    );
+  }, [dispatch, portfolioId, fundId, symbol, portfolio]);
+
   const versions = pageResults<PortfolioVersion>(versionsPage).filter(
     (version) => version.portfolio === portfolioId,
   );
@@ -100,12 +114,11 @@ export const TickerPage: React.FC = () => {
       ? activityEndpoint.data
       : null;
   const positions = tickerPositionValue(versions, fundId, symbol);
-  const openPositions = pageResults(positionsPage);
   const brokerageHeldTotal =
-    positionsPage.isFilled && positionsPage.success && portfolio
-      ? formatBrokerageHeldQuantity(
-          sumBrokerageHeld(openPositions, portfolio.holding_accounts, symbol),
-        )
+    brokerageHeldEndpoint.isFilled &&
+    brokerageHeldEndpoint.success &&
+    brokerageHeldEndpoint.data
+      ? brokerageHeldEndpoint.data.quantity
       : "";
   const activeConfidence = pageResults<AllocationHistory>(
     confidenceHistoryPage,
@@ -145,8 +158,11 @@ export const TickerPage: React.FC = () => {
             held="Shares of this ticker"
             brokerageHeld={
               <BrokerageHeldFigure
-                filled={positionsPage.isFilled}
-                success={positionsPage.isFilled && positionsPage.success}
+                filled={brokerageHeldEndpoint.isFilled}
+                success={
+                  brokerageHeldEndpoint.isFilled &&
+                  brokerageHeldEndpoint.success
+                }
                 quantity={brokerageHeldTotal}
               />
             }

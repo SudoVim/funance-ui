@@ -6,6 +6,9 @@ import {
   paginatedSearchParams,
 } from "features/api/endpoint";
 import { APIResponse } from "features/api/request";
+import { Position } from "./types";
+import { PaginatedEndpointResponse } from "features/api/endpoint/paginated";
+import { formatBrokerageHeldQuantity, sumBrokerageHeld } from "./brokerageHeld";
 import {
   documentForm,
   endpoints,
@@ -14,6 +17,7 @@ import {
   IdRequest,
   VersionActivityRequest,
   TickerCandlesRequest,
+  TickerBrokerageHeldRequest,
   TickerRequest,
   replacementForm,
   UpdateAllocationRequest,
@@ -58,6 +62,63 @@ export function* loadTickerActivity({
     method: "GET",
   });
   yield call(endpoints.tickerActivity.handleResponse, { request, response });
+}
+
+export function* listAllOpenPositionsForAccount(holdingAccount: string) {
+  const positions: Position[] = [];
+  let request: FilteredPageRequest = { page: 1, holdingAccount, open: true };
+  while (true) {
+    const searchParams = paginatedSearchParams(request);
+    searchParams.set("holding_account", holdingAccount);
+    searchParams.set("open", "true");
+    const response: APIResponse = yield call(authRequest, {
+      path: `/holding_account_positions/?${searchParams.toString()}`,
+      method: "GET",
+    });
+    if (!response.success) {
+      return { ok: false as const, response };
+    }
+    const page = response.data as PaginatedEndpointResponse<Position>;
+    positions.push(...page.results);
+    if (!page.next) {
+      return { ok: true as const, positions };
+    }
+    request = { ...request, url: page.next };
+  }
+}
+
+export function* loadTickerBrokerageHeld({
+  payload: request,
+}: EndpointAction<TickerBrokerageHeldRequest>) {
+  let total = 0;
+  for (const holdingAccount of request.holdingAccountIds) {
+    const result: {
+      ok: boolean;
+      positions?: Position[];
+      response?: APIResponse;
+    } = yield call(listAllOpenPositionsForAccount, holdingAccount);
+    if (!result.ok) {
+      yield call(endpoints.tickerBrokerageHeld.handleResponse, {
+        request,
+        response: result.response!,
+      });
+      return;
+    }
+    total += sumBrokerageHeld(
+      result.positions!,
+      [holdingAccount],
+      request.symbol,
+    );
+  }
+  const response: APIResponse = {
+    success: true,
+    status: 200,
+    data: { quantity: formatBrokerageHeldQuantity(total) },
+  };
+  yield call(endpoints.tickerBrokerageHeld.handleResponse, {
+    request,
+    response,
+  });
 }
 
 export function* loadTickerInterest({
@@ -515,6 +576,7 @@ export function* sagas() {
   yield takeEvery("week.fundActivity/request", loadFundActivity);
   yield takeEvery("week.versionActivity/request", loadVersionActivity);
   yield takeEvery("week.tickerActivity/request", loadTickerActivity);
+  yield takeEvery("week.tickerBrokerageHeld/request", loadTickerBrokerageHeld);
   yield takeEvery("week.tickerInterest/request", loadTickerInterest);
   yield takeEvery("week.shoppingList/request", loadShoppingList);
   yield takeEvery("week.shoppingListCheck/request", updateShoppingListCheck);

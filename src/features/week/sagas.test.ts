@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { testSaga } from "redux-saga-test-plan";
 import { authRequest } from "features/api";
+import { formatBrokerageHeldQuantity, sumBrokerageHeld } from "./brokerageHeld";
 import { documentForm, endpoints, replacementForm } from "./endpoints";
 import {
   allocateFromPositions,
@@ -18,6 +19,7 @@ import {
   loadVersionActivity,
   loadInterest,
   loadTickerActivity,
+  listAllOpenPositionsForAccount,
   loadTickerInterest,
   listPositions,
   listVersions,
@@ -80,6 +82,66 @@ describe("week sagas", () => {
       .call(endpoints.fundActivity.handleResponse, { request, response })
       .next()
       .isDone();
+  });
+
+  it("paginates open positions per account for brokerage held", () => {
+    const request = {
+      portfolioId: "p1",
+      fundId: "g",
+      symbol: "AAPL",
+      holdingAccountIds: ["acct-1"],
+    };
+    const openPosition = {
+      id: "pos-1",
+      holding_account: "acct-1",
+      ticker_symbol: "AAPL",
+      quantity: "100",
+      cost_basis: null,
+      current_price: null,
+      value: null,
+    };
+    const page1 = {
+      success: true,
+      status: 200,
+      data: {
+        count: 2,
+        next: "http://localhost:8005/api/v1/holding_account_positions/?page=2&holding_account=acct-1&open=true",
+        previous: null,
+        results: [openPosition],
+      },
+    };
+    const page2 = {
+      success: true,
+      status: 200,
+      data: {
+        count: 2,
+        next: null,
+        previous: null,
+        results: [{ ...openPosition, id: "pos-2", quantity: "50" }],
+      },
+    };
+    testSaga(listAllOpenPositionsForAccount, "acct-1")
+      .next()
+      .call(authRequest, {
+        path: "/holding_account_positions/?page=1&holding_account=acct-1&open=true",
+        method: "GET",
+      })
+      .next(page1)
+      .call(authRequest, {
+        path: "/holding_account_positions/?page=2&holding_account=acct-1&open=true",
+        method: "GET",
+      })
+      .next(page2)
+      .returns({ ok: true, positions: [openPosition, page2.data.results[0]] });
+    expect(
+      formatBrokerageHeldQuantity(
+        sumBrokerageHeld(
+          [openPosition, page2.data.results[0]],
+          ["acct-1"],
+          request.symbol,
+        ),
+      ),
+    ).toEqual("150");
   });
 
   it("loads one ticker's activity and open-lot yield", () => {

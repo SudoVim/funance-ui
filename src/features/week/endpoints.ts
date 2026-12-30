@@ -13,6 +13,7 @@ import {
   FundActivity,
   FundVersion,
   VersionActivity,
+  TickerBrokerageHeld,
   TickerCandles,
   TickerInterest,
   Portfolio,
@@ -77,6 +78,10 @@ export type TickerRequest = EndpointRequest & {
 export function tickerKey({ portfolioId, fundId, symbol }: TickerRequest) {
   return `${portfolioId}:${fundId}:${symbol}`;
 }
+
+export type TickerBrokerageHeldRequest = TickerRequest & {
+  holdingAccountIds: string[];
+};
 
 export type CandlePeriod = "weekly" | "monthly" | "quarterly";
 
@@ -253,6 +258,13 @@ export const endpoints = {
   }),
   tickerActivity: createIndirectEndpointSlice<TickerRequest, FundActivity>({
     name: "week.tickerActivity",
+    getKeyFromRequest: tickerKey,
+  }),
+  tickerBrokerageHeld: createIndirectEndpointSlice<
+    TickerBrokerageHeldRequest,
+    TickerBrokerageHeld
+  >({
+    name: "week.tickerBrokerageHeld",
     getKeyFromRequest: tickerKey,
   }),
   versionActivity: createIndirectEndpointSlice<

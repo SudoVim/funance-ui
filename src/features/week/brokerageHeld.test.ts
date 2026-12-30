@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Position } from "features/week/types";
+import { Position } from "./types";
 import { formatBrokerageHeldQuantity, sumBrokerageHeld } from "./brokerageHeld";
 
 function position(

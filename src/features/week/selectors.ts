@@ -60,6 +60,17 @@ export const selectors = {
         fundId,
         symbol,
       }),
+  tickerBrokerageHeld:
+    (portfolioId: string, fundId: string, symbol: string) =>
+    (state: WeekRoot) =>
+      endpoints.tickerBrokerageHeld.getEndpoint(
+        state.week.tickerBrokerageHeld,
+        {
+          portfolioId,
+          fundId,
+          symbol,
+        },
+      ),
   versionActivity: (versionId: string, fund?: string) => (state: WeekRoot) =>
     endpoints.versionActivity.getEndpoint(state.week.versionActivity, {
       versionId,

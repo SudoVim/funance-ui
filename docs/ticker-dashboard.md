@@ -7,7 +7,7 @@ Scope page for one fund ticker: market value and cost basis from portfolio-versi
 | Figure | Source |
 | ------ | ------ |
 | Market value, cost basis, unrealized gain/return | `portfolio_versions` list (same as fund dashboard), scoped to fund + ticker |
-| Held (brokerage shares) | `GET /api/v1/holding_account_positions/?open=true` — sums `quantity` for the ticker on holding accounts linked to the portfolio |
+| Held (brokerage shares) | For each portfolio-linked holding account, `GET /api/v1/holding_account_positions/?open=true&holding_account=…` (all pages), then sum `quantity` for the ticker |
 | Annualized return | `GET …/tickers/:symbol/interest` |
 | Purchases, proceeds, … | `GET …/tickers/:symbol/activity` |
 
