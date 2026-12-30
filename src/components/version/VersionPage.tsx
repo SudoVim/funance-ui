@@ -18,6 +18,7 @@ import { FundVersionRow } from "./FundVersionRow";
 import { useHeldPage, useHeldRetrieve } from "./heldRetrieve";
 import { VersionPageSkeleton } from "./PageSkeletons";
 import { VersionSummary } from "./VersionSummary";
+import { VersionActivityPanel } from "./VersionActivityPanel";
 import { shoppingListPath } from "components/shopping/paths";
 import { tapTargetSx } from "components/utils/tapTarget";
 import { portfolioVersionPath } from "./paths";
@@ -280,6 +281,14 @@ export const VersionPage: React.FC = () => {
           marker="value-change-ex-basis"
         />
       </FigureRow>
+      <VersionActivityPanel
+        key={versionId}
+        versionId={versionId}
+        funds={funds.map((fund) => ({
+          fundId: fund.fund,
+          fundName: fund.fund_name,
+        }))}
+      />
       <Typography variant="h6">Funds</Typography>
       {funds.length === 0 ? (
         <Typography variant="body2">No funds on this version.</Typography>
