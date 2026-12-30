@@ -12,6 +12,7 @@ import {
   CashRow,
   FundActivity,
   FundVersion,
+  VersionActivity,
   TickerCandles,
   TickerInterest,
   Portfolio,
@@ -53,6 +54,18 @@ export type FundActivityRequest = EndpointRequest & {
 
 export function fundActivityKey({ portfolioId, fundId }: FundActivityRequest) {
   return `${portfolioId}:${fundId}`;
+}
+
+export type VersionActivityRequest = EndpointRequest & {
+  versionId: string;
+  fund?: string;
+};
+
+export function versionActivityKey({
+  versionId,
+  fund,
+}: VersionActivityRequest) {
+  return `${versionId}:${fund ?? ""}`;
 }
 
 export type TickerRequest = EndpointRequest & {
@@ -241,6 +254,13 @@ export const endpoints = {
   tickerActivity: createIndirectEndpointSlice<TickerRequest, FundActivity>({
     name: "week.tickerActivity",
     getKeyFromRequest: tickerKey,
+  }),
+  versionActivity: createIndirectEndpointSlice<
+    VersionActivityRequest,
+    VersionActivity
+  >({
+    name: "week.versionActivity",
+    getKeyFromRequest: versionActivityKey,
   }),
   shoppingList: createIndirectEndpointSlice<ShoppingListRequest, ShoppingList>({
     name: "week.shoppingList",

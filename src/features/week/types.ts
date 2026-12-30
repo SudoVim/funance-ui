@@ -69,6 +69,55 @@ export type FundActivity = {
   total_profit: string;
 };
 
+export type VersionActivityFundRef = {
+  id: string;
+  name: string;
+};
+
+export type VersionActivityAction = {
+  ticker: string;
+  date: string;
+  action: "buy" | "sell";
+  quantity: string;
+  price: string;
+  notional: string;
+  funds: VersionActivityFundRef[];
+};
+
+export type VersionActivitySale = {
+  ticker: string;
+  sale_date: string;
+  quantity: string;
+  sale_price: string;
+  proceeds: string;
+  purchase_date: string;
+  purchase_price: string;
+  realized_gain: string;
+  funds: VersionActivityFundRef[];
+};
+
+export type VersionActivityGeneration = {
+  ticker: string;
+  date: string;
+  event: string;
+  amount: string;
+  cost_basis: string;
+  funds: VersionActivityFundRef[];
+};
+
+/** GET /api/v1/portfolio_versions/{id}/activity/ */
+export type VersionActivity = {
+  portfolio_version_id: string;
+  active: boolean;
+  started_at: string;
+  ended_at: string | null;
+  window_start: string;
+  window_end: string | null;
+  actions: VersionActivityAction[];
+  sales: VersionActivitySale[];
+  generations: VersionActivityGeneration[];
+};
+
 export type VersionAllocation = {
   ticker_symbol: string;
   start_value?: string | null;
@@ -309,6 +358,7 @@ export type WeekState = {
   fundActivity: IndirectEndpoint<FundActivity>;
   tickerInterest: IndirectEndpoint<TickerInterest>;
   tickerActivity: IndirectEndpoint<FundActivity>;
+  versionActivity: IndirectEndpoint<VersionActivity>;
   shoppingList: IndirectEndpoint<ShoppingList>;
   shoppingListCheck: IndirectEndpoint<ShoppingListCheck>;
   actions: {

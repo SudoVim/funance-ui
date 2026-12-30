@@ -60,6 +60,11 @@ export const selectors = {
         fundId,
         symbol,
       }),
+  versionActivity: (versionId: string, fund?: string) => (state: WeekRoot) =>
+    endpoints.versionActivity.getEndpoint(state.week.versionActivity, {
+      versionId,
+      fund,
+    }),
   shoppingList: (id: string, threshold: string) => (state: WeekRoot) =>
     endpoints.shoppingList.getEndpoint(state.week.shoppingList, {
       id,

@@ -1,0 +1,521 @@
+import React, { useState } from "react";
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Box,
+  Button,
+  Typography,
+} from "@mui/material";
+import {
+  VersionActivityAction,
+  VersionActivityGeneration,
+  VersionActivitySale,
+} from "features/week/types";
+import { terms } from "components/terms";
+import { TermLabel } from "components/TermLabel";
+import { money } from "components/week/format";
+import {
+  activityFundNames,
+  capActivityRows,
+  tradeActionLabel,
+} from "./versionActivityView";
+
+type ExpandState = {
+  trades: boolean;
+  sales: boolean;
+  generations: boolean;
+};
+
+function ShowAllButton({
+  hiddenCount,
+  onClick,
+}: {
+  hiddenCount: number;
+  onClick: () => void;
+}) {
+  if (hiddenCount <= 0) {
+    return null;
+  }
+  return (
+    <Button size="small" onClick={onClick} sx={{ minHeight: 44, mt: 0.5 }}>
+      Show all ({hiddenCount} more)
+    </Button>
+  );
+}
+
+function tradeTone(action: VersionActivityAction["action"]) {
+  return action === "buy" ? "secondary.main" : "primary.main";
+}
+
+function gainTone(value: string): "up" | "down" | "flat" {
+  const parsed = Number(value);
+  if (Number.isNaN(parsed) || parsed === 0) {
+    return "flat";
+  }
+  return parsed > 0 ? "up" : "down";
+}
+
+export function VersionActivityTrades({
+  actions,
+  expanded,
+}: {
+  actions: VersionActivityAction[];
+  expanded: boolean;
+}) {
+  const { visible, hiddenCount } = capActivityRows(actions, expanded);
+  if (actions.length === 0) {
+    return (
+      <Typography variant="body2" color="text.secondary">
+        No trades in this window.
+      </Typography>
+    );
+  }
+  return (
+    <Box>
+      {visible.map((row) => (
+        <Box
+          key={`${row.ticker}:${row.date}:${row.action}:${row.notional}`}
+          data-activity-trade={`${row.ticker}:${row.date}`}
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "minmax(0, 1fr)",
+              sm: "72px minmax(72px, 0.6fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(0, 1fr)",
+            },
+            columnGap: 1.5,
+            rowGap: 0.5,
+            py: 1,
+            borderTop: 1,
+            borderColor: "divider",
+          }}
+        >
+          <Typography
+            variant="body2"
+            sx={{ display: { xs: "inline", sm: "block" } }}
+          >
+            <Box
+              component="span"
+              sx={{ display: { sm: "none" }, fontWeight: 600 }}
+            >
+              {terms.symbol.label}:{" "}
+            </Box>
+            {row.ticker}
+          </Typography>
+          <Typography variant="body2">
+            <Box
+              component="span"
+              sx={{ display: { sm: "none" }, fontWeight: 600 }}
+            >
+              {terms.tradeDate.label}:{" "}
+            </Box>
+            {row.date}
+          </Typography>
+          <Typography
+            variant="body2"
+            sx={{ fontWeight: 700, color: tradeTone(row.action) }}
+          >
+            <Box
+              component="span"
+              sx={{
+                display: { sm: "none" },
+                fontWeight: 600,
+                color: "text.primary",
+              }}
+            >
+              {terms.tradeType.label}:{" "}
+            </Box>
+            {tradeActionLabel(row.action)}
+          </Typography>
+          <Typography variant="body2">
+            <Box
+              component="span"
+              sx={{ display: { sm: "none" }, fontWeight: 600 }}
+            >
+              {terms.quantity.label}:{" "}
+            </Box>
+            {row.quantity}
+          </Typography>
+          <Typography variant="body2">
+            <Box
+              component="span"
+              sx={{ display: { sm: "none" }, fontWeight: 600 }}
+            >
+              {terms.price.label}:{" "}
+            </Box>
+            {money(row.price)}
+          </Typography>
+          <Typography variant="body2">
+            <Box
+              component="span"
+              sx={{ display: { sm: "none" }, fontWeight: 600 }}
+            >
+              {terms.amount.label}:{" "}
+            </Box>
+            {money(row.notional)}
+          </Typography>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ gridColumn: { sm: "1 / -1" } }}
+          >
+            {terms.activityFunds.label}: {activityFundNames(row.funds)}
+          </Typography>
+        </Box>
+      ))}
+      {hiddenCount > 0 && !expanded && (
+        <Typography variant="caption" color="text.secondary">
+          {hiddenCount} more trade{hiddenCount === 1 ? "" : "s"} not shown.
+        </Typography>
+      )}
+    </Box>
+  );
+}
+
+export function VersionActivitySales({
+  sales,
+  expanded,
+}: {
+  sales: VersionActivitySale[];
+  expanded: boolean;
+}) {
+  const { visible, hiddenCount } = capActivityRows(sales, expanded);
+  if (sales.length === 0) {
+    return (
+      <Typography variant="body2" color="text.secondary">
+        No closed lots in this window.
+      </Typography>
+    );
+  }
+  return (
+    <Box>
+      {visible.map((row) => {
+        const tone = gainTone(row.realized_gain);
+        const gainColor =
+          tone === "up"
+            ? "secondary.main"
+            : tone === "down"
+              ? "primary.main"
+              : "text.primary";
+        return (
+          <Box
+            key={`${row.ticker}:${row.sale_date}:${row.purchase_date}:${row.quantity}`}
+            data-activity-sale={`${row.ticker}:${row.sale_date}`}
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "minmax(0, 1fr)",
+                sm: "minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.45fr) minmax(72px, 0.45fr) minmax(72px, 0.45fr) minmax(72px, 0.55fr)",
+              },
+              columnGap: 1.5,
+              rowGap: 0.5,
+              py: 1,
+              borderTop: 1,
+              borderColor: "divider",
+            }}
+          >
+            <Typography variant="body2">{row.ticker}</Typography>
+            <Typography variant="body2">
+              <Box
+                component="span"
+                sx={{ display: { sm: "none" }, fontWeight: 600 }}
+              >
+                {terms.saleDate.label}:{" "}
+              </Box>
+              {row.sale_date}
+            </Typography>
+            <Typography variant="body2">
+              {row.quantity} @ {money(row.sale_price)}
+            </Typography>
+            <Typography variant="body2">{money(row.proceeds)}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              {row.purchase_date} @ {money(row.purchase_price)}
+            </Typography>
+            <Typography
+              variant="body2"
+              sx={{ fontWeight: 700, color: gainColor }}
+            >
+              {money(row.realized_gain)}
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ gridColumn: { sm: "1 / -1" } }}
+            >
+              {terms.activityFunds.label}: {activityFundNames(row.funds)}
+            </Typography>
+          </Box>
+        );
+      })}
+      {hiddenCount > 0 && !expanded && (
+        <Typography variant="caption" color="text.secondary">
+          {hiddenCount} more lot{hiddenCount === 1 ? "" : "s"} not shown.
+        </Typography>
+      )}
+    </Box>
+  );
+}
+
+export function VersionActivityGenerations({
+  generations,
+  expanded,
+}: {
+  generations: VersionActivityGeneration[];
+  expanded: boolean;
+}) {
+  const { visible, hiddenCount } = capActivityRows(generations, expanded);
+  if (generations.length === 0) {
+    return (
+      <Typography variant="body2" color="text.secondary">
+        No generations in this window.
+      </Typography>
+    );
+  }
+  return (
+    <Box>
+      {visible.map((row) => (
+        <Box
+          key={`${row.ticker}:${row.date}:${row.event}:${row.amount}`}
+          data-activity-generation={`${row.ticker}:${row.date}`}
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "minmax(0, 1fr)",
+              sm: "minmax(72px, 0.5fr) minmax(72px, 0.45fr) minmax(0, 1fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr)",
+            },
+            columnGap: 1.5,
+            rowGap: 0.5,
+            py: 1,
+            borderTop: 1,
+            borderColor: "divider",
+          }}
+        >
+          <Typography variant="body2">{row.ticker}</Typography>
+          <Typography variant="body2">{row.date}</Typography>
+          <Typography variant="body2">{row.event}</Typography>
+          <Typography variant="body2">{money(row.amount)}</Typography>
+          <Typography variant="body2" color="text.secondary">
+            {money(row.cost_basis)}
+          </Typography>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ gridColumn: { sm: "1 / -1" } }}
+          >
+            {terms.activityFunds.label}: {activityFundNames(row.funds)}
+          </Typography>
+        </Box>
+      ))}
+      {hiddenCount > 0 && !expanded && (
+        <Typography variant="caption" color="text.secondary">
+          {hiddenCount} more generation{hiddenCount === 1 ? "" : "s"} not shown.
+        </Typography>
+      )}
+    </Box>
+  );
+}
+
+type SectionProps = {
+  actions: VersionActivityAction[];
+  sales: VersionActivitySale[];
+  generations: VersionActivityGeneration[];
+  compact?: boolean;
+};
+
+export function VersionActivitySections({
+  actions,
+  sales,
+  generations,
+  compact = false,
+}: SectionProps) {
+  const [expanded, setExpanded] = useState<ExpandState>({
+    trades: false,
+    sales: false,
+    generations: false,
+  });
+
+  const sectionHeader = (term: { label: string; hint?: string }) => (
+    <Typography variant="subtitle1" component="div" sx={{ fontWeight: 700 }}>
+      <TermLabel hint={term.hint ?? ""}>{term.label}</TermLabel>
+    </Typography>
+  );
+
+  const desktopColumn = (
+    title: { label: string; hint?: string },
+    body: React.ReactNode,
+    sectionKey: keyof ExpandState,
+    hiddenCount: number,
+  ) => (
+    <Box sx={{ minWidth: 0, flex: 1 }}>
+      {sectionHeader(title)}
+      {body}
+      <ShowAllButton
+        hiddenCount={expanded[sectionKey] ? 0 : hiddenCount}
+        onClick={() =>
+          setExpanded((current) => ({ ...current, [sectionKey]: true }))
+        }
+      />
+    </Box>
+  );
+
+  const tradesHidden =
+    actions.length - capActivityRows(actions, expanded.trades).visible.length;
+  const salesHidden =
+    sales.length - capActivityRows(sales, expanded.sales).visible.length;
+  const generationsHidden =
+    generations.length -
+    capActivityRows(generations, expanded.generations).visible.length;
+
+  if (compact) {
+    return (
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+        {actions.length > 0 && (
+          <Box>
+            {sectionHeader(terms.versionTrades)}
+            <VersionActivityTrades
+              actions={actions}
+              expanded={expanded.trades}
+            />
+            <ShowAllButton
+              hiddenCount={expanded.trades ? 0 : tradesHidden}
+              onClick={() =>
+                setExpanded((current) => ({ ...current, trades: true }))
+              }
+            />
+          </Box>
+        )}
+        {sales.length > 0 && (
+          <Box>
+            {sectionHeader(terms.versionSalesLots)}
+            <VersionActivitySales sales={sales} expanded={expanded.sales} />
+            <ShowAllButton
+              hiddenCount={expanded.sales ? 0 : salesHidden}
+              onClick={() =>
+                setExpanded((current) => ({ ...current, sales: true }))
+              }
+            />
+          </Box>
+        )}
+        {generations.length > 0 && (
+          <Box>
+            {sectionHeader(terms.versionGenerations)}
+            <VersionActivityGenerations
+              generations={generations}
+              expanded={expanded.generations}
+            />
+            <ShowAllButton
+              hiddenCount={expanded.generations ? 0 : generationsHidden}
+              onClick={() =>
+                setExpanded((current) => ({ ...current, generations: true }))
+              }
+            />
+          </Box>
+        )}
+      </Box>
+    );
+  }
+
+  return (
+    <>
+      <Box
+        sx={{
+          display: { xs: "none", sm: "flex" },
+          columnGap: 2,
+          rowGap: 2,
+          flexWrap: "wrap",
+          alignItems: "flex-start",
+        }}
+      >
+        {desktopColumn(
+          terms.versionTrades,
+          <VersionActivityTrades
+            actions={actions}
+            expanded={expanded.trades}
+          />,
+          "trades",
+          tradesHidden,
+        )}
+        {desktopColumn(
+          terms.versionSalesLots,
+          <VersionActivitySales sales={sales} expanded={expanded.sales} />,
+          "sales",
+          salesHidden,
+        )}
+        {desktopColumn(
+          terms.versionGenerations,
+          <VersionActivityGenerations
+            generations={generations}
+            expanded={expanded.generations}
+          />,
+          "generations",
+          generationsHidden,
+        )}
+      </Box>
+      <Box sx={{ display: { xs: "block", sm: "none" } }}>
+        <Accordion
+          defaultExpanded
+          disableGutters
+          elevation={0}
+          sx={{ borderBottom: 1, borderColor: "divider" }}
+        >
+          <AccordionSummary expandIcon={<span aria-hidden>▾</span>}>
+            <TermLabel hint={terms.versionTrades.hint}>
+              {terms.versionTrades.label}
+            </TermLabel>
+          </AccordionSummary>
+          <AccordionDetails>
+            <VersionActivityTrades
+              actions={actions}
+              expanded={expanded.trades}
+            />
+            <ShowAllButton
+              hiddenCount={expanded.trades ? 0 : tradesHidden}
+              onClick={() =>
+                setExpanded((current) => ({ ...current, trades: true }))
+              }
+            />
+          </AccordionDetails>
+        </Accordion>
+        <Accordion
+          disableGutters
+          elevation={0}
+          sx={{ borderBottom: 1, borderColor: "divider" }}
+        >
+          <AccordionSummary expandIcon={<span aria-hidden>▾</span>}>
+            <TermLabel hint={terms.versionSalesLots.hint}>
+              {terms.versionSalesLots.label}
+            </TermLabel>
+          </AccordionSummary>
+          <AccordionDetails>
+            <VersionActivitySales sales={sales} expanded={expanded.sales} />
+            <ShowAllButton
+              hiddenCount={expanded.sales ? 0 : salesHidden}
+              onClick={() =>
+                setExpanded((current) => ({ ...current, sales: true }))
+              }
+            />
+          </AccordionDetails>
+        </Accordion>
+        <Accordion disableGutters elevation={0}>
+          <AccordionSummary expandIcon={<span aria-hidden>▾</span>}>
+            <TermLabel hint={terms.versionGenerations.hint}>
+              {terms.versionGenerations.label}
+            </TermLabel>
+          </AccordionSummary>
+          <AccordionDetails>
+            <VersionActivityGenerations
+              generations={generations}
+              expanded={expanded.generations}
+            />
+            <ShowAllButton
+              hiddenCount={expanded.generations ? 0 : generationsHidden}
+              onClick={() =>
+                setExpanded((current) => ({ ...current, generations: true }))
+              }
+            />
+          </AccordionDetails>
+        </Accordion>
+      </Box>
+    </>
+  );
+}

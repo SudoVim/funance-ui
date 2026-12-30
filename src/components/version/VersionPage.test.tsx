@@ -177,6 +177,7 @@ describe("portfolio version page", () => {
       "every position in the portfolio's holding accounts",
     );
     expect(component.find("Figure").at(4).props().value).toEqual("$1.25");
+    expect(component.find("VersionActivityPanel")).toHaveLength(1);
     expect(component.find("Figure").at(5).props().label).toEqual(
       "Cost basis change",
     );

@@ -12,6 +12,7 @@ import {
   FilteredPageRequest,
   FundActivityRequest,
   IdRequest,
+  VersionActivityRequest,
   TickerCandlesRequest,
   TickerRequest,
   replacementForm,
@@ -32,6 +33,21 @@ export function* loadFundActivity({
     method: "GET",
   });
   yield call(endpoints.fundActivity.handleResponse, { request, response });
+}
+
+export function* loadVersionActivity({
+  payload: request,
+}: EndpointAction<VersionActivityRequest>) {
+  const searchParams = new URLSearchParams();
+  if (request.fund) {
+    searchParams.set("fund", request.fund);
+  }
+  const query = searchParams.toString();
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolio_versions/${encodeURIComponent(request.versionId)}/activity/${query ? `?${query}` : ""}`,
+    method: "GET",
+  });
+  yield call(endpoints.versionActivity.handleResponse, { request, response });
 }
 
 export function* loadTickerActivity({
@@ -497,6 +513,7 @@ export function* sagas() {
   yield takeEvery("week.tickerCandles/request", loadTickerCandles);
   yield takeEvery("week.interest/request", loadInterest);
   yield takeEvery("week.fundActivity/request", loadFundActivity);
+  yield takeEvery("week.versionActivity/request", loadVersionActivity);
   yield takeEvery("week.tickerActivity/request", loadTickerActivity);
   yield takeEvery("week.tickerInterest/request", loadTickerInterest);
   yield takeEvery("week.shoppingList/request", loadShoppingList);

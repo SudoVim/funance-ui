@@ -325,4 +325,56 @@ export const terms = {
     label: "Amount",
     hint: "Quantity times price.",
   },
+  versionActivity: {
+    label: "Brokerage activity",
+    hint: "Synced trades, FIFO sale lots, and cash generations in this portfolio version's calendar window. Sale and dividend revenue figures above are portfolio totals; these rows are the line items. A sell on the trade blotter and its FIFO lots are two views of the same disposal—do not add them together.",
+  },
+  versionActivityWindow: {
+    label: "Activity window",
+    hint: "Inclusive calendar dates used to filter brokerage rows for this version. The active version caps at today when it has not ended.",
+  },
+  versionTrades: {
+    label: "Trades",
+    hint: "Buy and sell actions synced from holding accounts, including dividend reinvest buys.",
+  },
+  versionSalesLots: {
+    label: "Sales",
+    hint: "FIFO lots closed in this window with purchase cost and realized gain. Complements the sell rows in Trades; do not sum proceeds with trade notionals.",
+  },
+  versionGenerations: {
+    label: "Generations",
+    hint: "Cash events such as dividends, capital gains, interest, and fees synced for tickers allocated on this version.",
+  },
+  recentActivity: {
+    label: "Recent activity",
+    hint: "Brokerage trades, sale lots, and generations for this ticker in the portfolio version window.",
+  },
+  generationEvent: {
+    label: "Event",
+    hint: "The generation type from the synced ledger.",
+  },
+  generationCostBasis: {
+    label: "Cost basis",
+    hint: "Cost basis attributed to this generation row in the synced ledger.",
+  },
+  activityFunds: {
+    label: "Funds",
+    hint: "Funds on this portfolio version that allocated this ticker.",
+  },
+  purchaseDate: {
+    label: "Purchased",
+    hint: "FIFO lot purchase date for this sale.",
+  },
+  purchasePrice: {
+    label: "Purchase price",
+    hint: "FIFO lot purchase price per share.",
+  },
+  saleDate: {
+    label: "Sold",
+    hint: "Date this lot closed.",
+  },
+  versionRealizedGain: {
+    label: "Realized gain",
+    hint: "Proceeds minus FIFO purchase cost for this lot in the version window.",
+  },
 } as const satisfies Record<string, Term>;

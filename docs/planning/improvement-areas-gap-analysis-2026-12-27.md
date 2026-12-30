@@ -103,14 +103,14 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 
 **Gap:** The portfolio version page already shows **version-window sale and dividend revenue totals** for active and closed versions. What is missing is **per-fund / per-position** brokerage activity for that window, **structured** Actions and Generations (not prose in `version_summary`), and **available interest** next to position planning. Closed versions still depend on parsing summary text for line-item sales and generations.
 
-### Proposed PR slice A: **Version activity panel on portfolio version** (backend-heavy)
+### Proposed PR slice A: **Version activity panel on portfolio version** — **Done**
 
 - **Scope:** Card below summary figures: tabs or sections Sales | Generations | Available interest for the version date range, filterable by fund.
 - **Components:** New `VersionActivityPanel.tsx` on `VersionPage.tsx`; reuse `money` formatters and `TermLabel`.
 - **Backend:** Structured payload, e.g. `GET /api/v1/portfolio_versions/{id}/activity/` mirroring what `version_summary.py` already aggregates for Actions/Generations, plus interest splits. Prose summary can remain; UI should not parse new formats.
 - **Mobile / desktop:** Accordion on `xs`, side-by-side columns from `sm` up; limit rows with “show all” to avoid crowding.
 
-### Proposed PR slice B: **Per-position sales / generations on fund version** (narrower)
+### Proposed PR slice B: **Per-position sales / generations on fund version** — **Done**
 
 - **Scope:** Collapsible “Recent activity” under each `AllocationRow` when API returns rows for that ticker.
 - **Backend:** `GET …/fund_versions/{id}/allocations/{id}/activity/` or nested arrays on allocation serializer.
