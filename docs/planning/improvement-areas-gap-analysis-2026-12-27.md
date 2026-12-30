@@ -253,10 +253,10 @@ This is not a bad hash or focus trap in `ConfidencePage.tsx` (no scroll or focus
 - **Scope:** Extend `AllocationBar` labels (or tooltips) with fund `shares` when nested version allocations include them. Today nested `VersionAllocation` on the portfolio version payload omits `shares` (value fields only).
 - **Backend:** Add `shares` to funance `PortfolioAllocationValueSerializer` (or a dashboard-specific endpoint)—same dependency called out in the implementation order table.
 
-### Proposed PR slice B: **Brokerage quantity on ticker dashboard**
+### Proposed PR slice B: **Brokerage quantity on ticker dashboard** — **Done**
 
-- **Scope:** Show `position_shares` on `TickerPage` summary if we add a retrieve that includes live holding quantity (positions list filtered by ticker, or field on activity endpoint).
-- **Backend:** May reuse `GET /api/v1/positions/?…` filtered by ticker.
+- **Scope:** Show live brokerage `quantity` on `TickerPage` via `holding_account_positions?open=true`, summed client-side for the portfolio’s accounts and ticker. See [ticker-dashboard.md](../ticker-dashboard.md).
+- **Backend:** None (ticker filter on positions list remains optional if the open list grows too large).
 
 ### Proposed PR slice C: **Clarify portfolio version fund list** (minimal)
 

@@ -13,7 +13,13 @@ import { pageResults } from "components/week/format";
 import { allocationConfidencePath } from "components/version/paths";
 import { fundDashboardPath, withRange } from "./paths";
 import { useHoldingRange } from "./range";
-import { Crumb, HoldingPage, HoldingSummary, ScopeCharts } from "./scope";
+import {
+  BrokerageHeldFigure,
+  Crumb,
+  HoldingPage,
+  HoldingSummary,
+  ScopeCharts,
+} from "./scope";
 import {
   fundChoices,
   portfolioValuePoints,
@@ -44,6 +50,9 @@ export const TickerPage: React.FC = () => {
       ticker: symbol,
     }),
   );
+  const brokerageHeldEndpoint = useSelector(
+    selectors.week.tickerBrokerageHeld(portfolioId, fundId, symbol),
+  );
 
   useEffect(() => {
     dispatch(actions.week.portfolios.list.fetchPage(PAGE));
@@ -70,6 +79,21 @@ export const TickerPage: React.FC = () => {
 
   const portfolios = pageResults<Portfolio>(portfoliosPage);
   const portfolio = portfolios.find((item) => item.id === portfolioId);
+
+  useEffect(() => {
+    if (!portfolio) {
+      return;
+    }
+    dispatch(
+      actions.week.tickerBrokerageHeld.request({
+        portfolioId,
+        fundId,
+        symbol,
+        holdingAccountIds: portfolio.holding_accounts,
+      }),
+    );
+  }, [dispatch, portfolioId, fundId, symbol, portfolio]);
+
   const versions = pageResults<PortfolioVersion>(versionsPage).filter(
     (version) => version.portfolio === portfolioId,
   );
@@ -90,6 +114,12 @@ export const TickerPage: React.FC = () => {
       ? activityEndpoint.data
       : null;
   const positions = tickerPositionValue(versions, fundId, symbol);
+  const brokerageHeldTotal =
+    brokerageHeldEndpoint.isFilled &&
+    brokerageHeldEndpoint.success &&
+    brokerageHeldEndpoint.data
+      ? brokerageHeldEndpoint.data.quantity
+      : "";
   const activeConfidence = pageResults<AllocationHistory>(
     confidenceHistoryPage,
   ).find((row) => row.version_active && row.portfolio_version);
@@ -126,6 +156,16 @@ export const TickerPage: React.FC = () => {
             success={interestEndpoint.isFilled && interestEndpoint.success}
             rate={rate}
             held="Shares of this ticker"
+            brokerageHeld={
+              <BrokerageHeldFigure
+                filled={brokerageHeldEndpoint.isFilled}
+                success={
+                  brokerageHeldEndpoint.isFilled &&
+                  brokerageHeldEndpoint.success
+                }
+                quantity={brokerageHeldTotal}
+              />
+            }
             activity={activity}
             activityError={
               activityEndpoint.isFilled && !activityEndpoint.success

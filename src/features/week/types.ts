@@ -58,6 +58,10 @@ export type TickerInterest = {
   available_interest: string | null;
 };
 
+export type TickerBrokerageHeld = {
+  quantity: string;
+};
+
 export type FundActivity = {
   purchased: string;
   sale_amount: string;
@@ -365,6 +369,7 @@ export type WeekState = {
   fundActivity: IndirectEndpoint<FundActivity>;
   tickerInterest: IndirectEndpoint<TickerInterest>;
   tickerActivity: IndirectEndpoint<FundActivity>;
+  tickerBrokerageHeld: IndirectEndpoint<TickerBrokerageHeld>;
   versionActivity: IndirectEndpoint<VersionActivity>;
   shoppingList: IndirectEndpoint<ShoppingList>;
   shoppingListCheck: IndirectEndpoint<ShoppingListCheck>;
