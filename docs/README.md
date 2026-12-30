@@ -13,6 +13,7 @@ Living product notes sit next to this file. `AGENTS.md` at the repo root is the 
 | Document | Page or feature |
 | -------- | ---------------- |
 | [portfolio-version-view.md](portfolio-version-view.md) | Portfolio version |
+| [version-activity.md](version-activity.md) | Version-window brokerage activity API and UI |
 | [fund-version-view.md](fund-version-view.md) | Fund version (positions) |
 | [confidence-update.md](confidence-update.md) | Per-ticker confidence |
 | [shopping-list.md](shopping-list.md) | Shopping list |
