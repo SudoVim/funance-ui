@@ -16,7 +16,10 @@ import {
   CandlePeriod,
   Portfolio,
   TickerCandles,
+  WeekState,
 } from "features/week/types";
+
+type WeekRootState = { week: WeekState };
 import { terms } from "components/terms";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
@@ -30,8 +33,8 @@ import {
   ScopeLayout,
   ScopeTitle,
 } from "components/dashboard/scope";
-import { WeekState } from "features/week/types";
 import { pageResults } from "components/week/format";
+import { selectAllocationHistoryForFundTicker } from "./allocationHistorySlice";
 import { CandleChart } from "./CandleChart";
 import { ConfidenceCadenceDelta } from "./ConfidenceCadenceDelta";
 import { ConfidencePageSkeleton } from "./PageSkeletons";
@@ -50,12 +53,11 @@ import {
   trendPoints,
 } from "./confidenceView";
 import {
-  allocationHistoryKeySuffix,
-  allocationHistoryTailPage,
   confidenceCadenceDeltas,
   mergeAllocationHistoryPages,
   previousAllocationHistoryRow,
 } from "./confidenceDelta";
+import { dispatchMissingAllocationHistoryPages } from "./confidenceHistoryFetch";
 import { CANDLE_PERIODS, confidenceInteger } from "./fundVersionView";
 import { fundVersionPath, portfolioVersionPath } from "./paths";
 import { versionLabel } from "./versionView";
@@ -119,8 +121,17 @@ export const ConfidencePage: React.FC = () => {
       ticker: symbol,
     }),
   );
-  const allocationHistoryEndpoint = useSelector(
-    (state: { week: WeekState }) => state.week.allocationHistory,
+  const allocationHistoryRoot = useSelector(
+    (state: WeekRootState) => state.week.allocationHistory,
+  );
+  const scopedHistory = useMemo(
+    () =>
+      selectAllocationHistoryForFundTicker(
+        allocationHistoryRoot,
+        fund?.fund,
+        symbol,
+      ),
+    [allocationHistoryRoot, fund?.fund, symbol],
   );
   const heldHistoryPage = useHeldPage(
     historyPage,
@@ -140,6 +151,7 @@ export const ConfidencePage: React.FC = () => {
   );
   const savedHere = useRef(false);
   const refreshAfterSave = useRef(false);
+  const [historyFetchPass, setHistoryFetchPass] = useState(0);
   const [draft, setDraft] = useState<{
     weekly: string;
     monthly: string;
@@ -150,13 +162,7 @@ export const ConfidencePage: React.FC = () => {
     dispatch(actions.week.versions.retrieve.request({ id: versionId }));
     dispatch(actions.week.fundVersions.retrieve.request({ id: fundVersionId }));
     if (fund?.fund) {
-      dispatch(
-        actions.week.allocationHistory.list.fetchPage({
-          ...PAGE,
-          fund: fund.fund,
-          ticker: symbol,
-        }),
-      );
+      setHistoryFetchPass((pass) => pass + 1);
     }
   }, [dispatch, fund?.fund, fundVersionId, symbol, versionId]);
 
@@ -177,37 +183,26 @@ export const ConfidencePage: React.FC = () => {
         ticker: symbol,
       }),
     );
-  }, [dispatch, fund?.fund, symbol]);
+  }, [dispatch, fund?.fund, historyFetchPass, symbol]);
 
   useEffect(() => {
-    if (!allocationHistoryEndpoint.isFilled || !fund?.fund || !allocation?.id) {
+    if (!fund?.fund || !allocation?.id || !scopedHistory.isFilled) {
       return;
     }
-    const merged = mergeAllocationHistoryPages(
-      allocationHistoryEndpoint,
-      fund.fund,
-      symbol,
-    );
-    if (merged.some((row) => row.id === allocation.id)) {
-      return;
-    }
-    const tailPage = allocationHistoryTailPage(allocationHistoryEndpoint.count);
-    if (tailPage == null) {
-      return;
-    }
-    const tailKey = `${tailPage}${allocationHistoryKeySuffix(fund.fund, symbol)}`;
-    const tailPageEndpoint = allocationHistoryEndpoint.pages?.[tailKey];
-    if (tailPageEndpoint?.isFilled) {
-      return;
-    }
-    dispatch(
-      actions.week.allocationHistory.list.fetchPage({
-        page: tailPage,
-        fund: fund.fund,
-        ticker: symbol,
-      }),
-    );
-  }, [allocation?.id, allocationHistoryEndpoint, dispatch, fund?.fund, symbol]);
+    dispatchMissingAllocationHistoryPages(dispatch, {
+      fund: fund.fund,
+      ticker: symbol,
+      currentAllocationId: allocation.id,
+      endpoint: scopedHistory,
+    });
+  }, [
+    allocation?.id,
+    dispatch,
+    fund?.fund,
+    historyFetchPass,
+    scopedHistory,
+    symbol,
+  ]);
 
   const versionActive = Boolean(version?.active);
   const allocationId = allocation?.id ?? "";
@@ -262,15 +257,11 @@ export const ConfidencePage: React.FC = () => {
   const portfolios = pageResults<Portfolio>(portfoliosPage);
   const portfolio = portfolios.find((item) => item.id === portfolioId);
   const mergedHistory = useMemo(() => {
-    if (!fund?.fund || !allocationHistoryEndpoint.isFilled) {
+    if (!fund?.fund || !scopedHistory.isFilled) {
       return pageResults<AllocationHistory>(heldHistoryPage);
     }
-    return mergeAllocationHistoryPages(
-      allocationHistoryEndpoint,
-      fund.fund,
-      symbol,
-    );
-  }, [allocationHistoryEndpoint, fund?.fund, heldHistoryPage, symbol]);
+    return mergeAllocationHistoryPages(scopedHistory, fund.fund, symbol);
+  }, [fund?.fund, heldHistoryPage, scopedHistory, symbol]);
   const [heldHistory, setHeldHistory] = useState<AllocationHistory[]>([]);
   useEffect(() => {
     if (mergedHistory.length > 0) {
@@ -278,9 +269,15 @@ export const ConfidencePage: React.FC = () => {
     }
   }, [mergedHistory]);
   const history = mergedHistory.length > 0 ? mergedHistory : heldHistory;
-  const priorHistoryRow = allocation
-    ? previousAllocationHistoryRow(history, allocation.id)
-    : null;
+  const priorHistoryRow =
+    scopedHistory.isFilled && allocation && fund?.fund
+      ? previousAllocationHistoryRow(
+          scopedHistory,
+          fund.fund,
+          symbol,
+          allocation.id,
+        )
+      : null;
   const cadenceDeltas = allocation
     ? confidenceCadenceDeltas(priorHistoryRow, allocation)
     : null;

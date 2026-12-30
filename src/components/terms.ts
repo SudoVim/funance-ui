@@ -206,7 +206,7 @@ export const terms = {
   },
   confidenceDeltaVsPrevious: {
     label: "Change vs prior version",
-    hint: "How this cadence's confidence integer changed compared to the prior portfolio version that held this ticker. An em dash means there is no earlier version in the loaded history.",
+    hint: "How this cadence's confidence integer changed compared to the prior portfolio version that held this ticker. An em dash means there is no earlier version, the current row is not in the loaded history pages yet, or the true predecessor sits on a history page this view did not load (for example a closed version on a middle page when the chain has more than two pages).",
   },
   breakUp: {
     label: "Break up",

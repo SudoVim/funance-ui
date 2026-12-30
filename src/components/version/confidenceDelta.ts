@@ -1,6 +1,9 @@
 import type { Tone } from "components/dashboard/Figure";
 import { AllocationHistory } from "features/week/types";
-import { FilledPaginatedEndpoint } from "features/api/endpoint/paginated";
+import {
+  FilledPaginatedEndpoint,
+  PageEndpoint,
+} from "features/api/endpoint/paginated";
 import { pageResults } from "components/week/format";
 
 /** Page size for `GET /api/v1/fund_version_allocations/` (funance default). */
@@ -10,6 +13,12 @@ export type ConfidenceCadence = "weekly" | "monthly" | "quarterly";
 
 export type ConfidenceCadenceDeltas = Record<ConfidenceCadence, number | null>;
 
+export type AllocationHistoryPageLocation = {
+  page: number;
+  indexInPage: number;
+  row: AllocationHistory;
+};
+
 /**
  * Cache key suffix for one fund and ticker in the allocation-history paginated store.
  */
@@ -18,6 +27,159 @@ export function allocationHistoryKeySuffix(
   ticker: string,
 ): string {
   return `:${fund}:${ticker}`;
+}
+
+export function allocationHistoryPageKey(
+  page: number,
+  fund: string,
+  ticker: string,
+): string {
+  return `${page}${allocationHistoryKeySuffix(fund, ticker)}`;
+}
+
+function pageEndpoint(
+  endpoint: FilledPaginatedEndpoint<AllocationHistory>,
+  page: number,
+  fund: string,
+  ticker: string,
+): PageEndpoint<AllocationHistory> | undefined {
+  return endpoint.pages?.[allocationHistoryPageKey(page, fund, ticker)];
+}
+
+/**
+ * True when a numbered history page for this fund and ticker has a filled response.
+ */
+export function isAllocationHistoryPageLoaded(
+  endpoint: FilledPaginatedEndpoint<AllocationHistory>,
+  page: number,
+  fund: string,
+  ticker: string,
+): boolean {
+  return Boolean(pageEndpoint(endpoint, page, fund, ticker)?.isFilled);
+}
+
+/**
+ * Locates one allocation row on a loaded numbered page, if present.
+ */
+export function locateAllocationOnPage(
+  endpoint: FilledPaginatedEndpoint<AllocationHistory>,
+  page: number,
+  fund: string,
+  ticker: string,
+  allocationId: string,
+): AllocationHistoryPageLocation | null {
+  const loaded = pageEndpoint(endpoint, page, fund, ticker);
+  if (!loaded?.isFilled || !loaded.success || !loaded.data) {
+    return null;
+  }
+  const indexInPage = loaded.data.results.findIndex(
+    (row) => row.id === allocationId,
+  );
+  if (indexInPage < 0) {
+    return null;
+  }
+  return {
+    page,
+    indexInPage,
+    row: loaded.data.results[indexInPage],
+  };
+}
+
+/**
+ * Searches every loaded page for this fund and ticker (in page order).
+ */
+export function locateAllocationInLoadedPages(
+  endpoint: FilledPaginatedEndpoint<AllocationHistory>,
+  fund: string,
+  ticker: string,
+  allocationId: string,
+): AllocationHistoryPageLocation | null {
+  const suffix = allocationHistoryKeySuffix(fund, ticker);
+  const pageNumbers = Object.keys(endpoint.pages ?? {})
+    .filter((key) => key.endsWith(suffix))
+    .map((key) => Number(key.split(":")[0]))
+    .filter((page) => Number.isFinite(page))
+    .sort((left, right) => left - right);
+  for (const page of pageNumbers) {
+    const found = locateAllocationOnPage(
+      endpoint,
+      page,
+      fund,
+      ticker,
+      allocationId,
+    );
+    if (found) {
+      return found;
+    }
+  }
+  return null;
+}
+
+/**
+ * Last DRF page number for a `count` at the given page size.
+ */
+export function allocationHistoryLastPage(
+  count: number,
+  pageSize = ALLOCATION_HISTORY_PAGE_SIZE,
+): number {
+  return Math.max(1, Math.ceil(count / pageSize));
+}
+
+/**
+ * Page numbers that still need loading so deltas can resolve the true predecessor.
+ * Always includes page 1 when missing. When the current row is not on page 1,
+ * loads the last page next; when the current row is first on its page, also
+ * loads the page before it (covers 3+ page chains).
+ */
+export function allocationHistoryPagesStillNeeded({
+  count,
+  fund,
+  ticker,
+  currentAllocationId,
+  endpoint,
+  pageSize = ALLOCATION_HISTORY_PAGE_SIZE,
+}: {
+  count: number;
+  fund: string;
+  ticker: string;
+  currentAllocationId: string;
+  endpoint: FilledPaginatedEndpoint<AllocationHistory>;
+  pageSize?: number;
+}): number[] {
+  const needed: number[] = [];
+  const lastPage = allocationHistoryLastPage(count, pageSize);
+
+  if (!isAllocationHistoryPageLoaded(endpoint, 1, fund, ticker)) {
+    needed.push(1);
+  }
+
+  if (count <= pageSize) {
+    return needed;
+  }
+
+  const located = locateAllocationInLoadedPages(
+    endpoint,
+    fund,
+    ticker,
+    currentAllocationId,
+  );
+
+  if (located) {
+    if (
+      located.indexInPage === 0 &&
+      located.page > 1 &&
+      !isAllocationHistoryPageLoaded(endpoint, located.page - 1, fund, ticker)
+    ) {
+      needed.push(located.page - 1);
+    }
+    return needed;
+  }
+
+  if (!isAllocationHistoryPageLoaded(endpoint, lastPage, fund, ticker)) {
+    needed.push(lastPage);
+  }
+
+  return needed;
 }
 
 /**
@@ -31,7 +193,7 @@ export function mergeAllocationHistoryPages(
 ): AllocationHistory[] {
   const suffix = allocationHistoryKeySuffix(fund, ticker);
   const entries: { page: number; results: AllocationHistory[] }[] = [];
-  for (const [key, pageEndpoint] of Object.entries(endpoint.pages ?? {})) {
+  for (const [key, pageEndpointValue] of Object.entries(endpoint.pages ?? {})) {
     if (!key.endsWith(suffix)) {
       continue;
     }
@@ -41,7 +203,7 @@ export function mergeAllocationHistoryPages(
     }
     entries.push({
       page,
-      results: pageResults(pageEndpoint),
+      results: pageResults(pageEndpointValue),
     });
   }
   entries.sort((left, right) => left.page - right.page);
@@ -60,32 +222,43 @@ export function mergeAllocationHistoryPages(
 }
 
 /**
- * When the current allocation is not on page 1 and `count` exceeds the first page,
- * returns the last DRF page number to load. Otherwise returns null.
- */
-export function allocationHistoryTailPage(
-  count: number,
-  pageSize = ALLOCATION_HISTORY_PAGE_SIZE,
-): number | null {
-  if (count <= pageSize) {
-    return null;
-  }
-  return Math.ceil(count / pageSize);
-}
-
-/**
- * Finds the allocation-history row immediately before `currentId` in API order
- * (oldest to newest). Returns null when `currentId` is absent or is the first row.
+ * Finds the allocation-history row immediately before `currentId` in API order.
+ * Uses per-page data so gaps between loaded pages do not produce a false predecessor.
  */
 export function previousAllocationHistoryRow(
-  history: AllocationHistory[],
+  endpoint: FilledPaginatedEndpoint<AllocationHistory>,
+  fund: string,
+  ticker: string,
   currentId: string,
 ): AllocationHistory | null {
-  const index = history.findIndex((row) => row.id === currentId);
-  if (index <= 0) {
+  const located = locateAllocationInLoadedPages(
+    endpoint,
+    fund,
+    ticker,
+    currentId,
+  );
+  if (!located) {
     return null;
   }
-  return history[index - 1];
+  if (located.indexInPage > 0) {
+    const page = pageEndpoint(endpoint, located.page, fund, ticker);
+    if (!page?.isFilled || !page.success || !page.data) {
+      return null;
+    }
+    return page.data.results[located.indexInPage - 1];
+  }
+  if (located.page <= 1) {
+    return null;
+  }
+  const previousPage = pageEndpoint(endpoint, located.page - 1, fund, ticker);
+  if (!previousPage?.isFilled || !previousPage.success || !previousPage.data) {
+    return null;
+  }
+  const { results } = previousPage.data;
+  if (results.length === 0) {
+    return null;
+  }
+  return results[results.length - 1];
 }
 
 /**

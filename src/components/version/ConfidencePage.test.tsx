@@ -148,11 +148,14 @@ const candles = {
   },
 };
 
-function allocationHistoryStore(results: typeof history) {
+function allocationHistoryRoot(
+  results: typeof history,
+  count = results.length,
+) {
   return {
     isFilled: true,
     isLoading: false,
-    count: results.length,
+    count,
     next: "",
     previous: "",
     pages: {
@@ -173,7 +176,7 @@ function mockPage({
     retrieved(version),
     retrieved(fund),
     filled(history),
-    allocationHistoryStore(history),
+    allocationHistoryRoot(history),
     retrieved(candles),
     retrieved({ ...candles, period: "monthly" }),
     retrieved({ ...candles, period: "quarterly" }),
@@ -302,7 +305,7 @@ describe("confidence page", () => {
       retrieved(activeVersion),
       retrieved(fundVersion),
       filled(history),
-      allocationHistoryStore(history),
+      allocationHistoryRoot(history),
       retrieved(candles),
       retrieved({ ...candles, period: "monthly" }),
       retrieved({ ...candles, period: "quarterly" }),
