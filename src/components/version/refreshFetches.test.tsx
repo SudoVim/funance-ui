@@ -351,7 +351,8 @@ describe("confidence refresh", () => {
     });
     const component = shallow(<ConfidencePage />);
     expect(
-      component.find("ScopeTitle").at(0).props().children.props.children,
+      component.find("ScopeTitle").at(0).props().children.props.children[0]
+        .props.children,
     ).toEqual("GLDM");
 
     values[1] = { isFilled: false };
@@ -360,7 +361,8 @@ describe("confidence refresh", () => {
     component.update(<ConfidencePage />);
     expect(component.find("Skeleton").length).toEqual(0);
     expect(
-      component.find("ScopeTitle").at(0).props().children.props.children,
+      component.find("ScopeTitle").at(0).props().children.props.children[0]
+        .props.children,
     ).toEqual("GLDM");
   });
 });

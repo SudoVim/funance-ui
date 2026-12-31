@@ -4,7 +4,7 @@ Living document for updating weekly, monthly, and quarterly confidence from the 
 
 GitHub issue: [funance-ui #69](https://github.com/SudoVim/funance-ui/issues/69). Related backend investigation: [funance #125](https://github.com/SudoVim/funance/issues/125). Challenge the purpose and the assumptions below if the product meaning changes.
 
-The portfolio version page is a different job. Its living note is `docs/portfolio-version-view.md`. That page shows rolled-up fund confidence and does not edit it. The fund version page is `docs/fund-version-view.md`. That page plans positions and shows the three confidence integers. This note owns per-ticker confidence edits, cadence recommendations, candlesticks, break probabilities, presets, and the past-version trend.
+The portfolio version page is a different job. Its living note is `docs/portfolio-version-view.md`. That page shows rolled-up fund confidence and does not edit it. The fund version page is `docs/fund-version-view.md`. That page plans positions and shows the three confidence integers, including the **Recent trade** badge when applicable (see the trade-window badge section there). This note owns per-ticker confidence edits, cadence recommendations, candlesticks, break probabilities, presets, and the past-version trend. The confidence page shows the same trade-window badge beside the ticker title.
 
 The Django admin allocation pages are the current working tool for those integers. They are practical and complete enough to edit them, and they are a poor design to copy.
 

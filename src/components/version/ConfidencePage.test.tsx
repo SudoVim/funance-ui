@@ -385,6 +385,26 @@ describe("confidence page", () => {
     expect(component.find("TradeWindowBadge").length).toEqual(0);
   });
 
+  it("omits the trade-window badge when last buy or sell is outside the window", () => {
+    mockPage({
+      version: activeVersion,
+      fund: {
+        ...fundVersion,
+        trade_window_as_of: "2026-12-20",
+        trade_window_days: 30,
+        allocations: [
+          {
+            ...allocation,
+            last_buy_on: "2026-11-01",
+            last_sell_on: null,
+          },
+        ],
+      },
+    });
+    const component = shallow(<ConfidencePage />);
+    expect(component.find("TradeWindowBadge").length).toEqual(0);
+  });
+
   it("keeps the trend chart on screen while history refetches", () => {
     const values = [
       filled([portfolio]),
