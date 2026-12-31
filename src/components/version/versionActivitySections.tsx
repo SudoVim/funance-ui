@@ -165,7 +165,10 @@ export function VersionActivityTrades({
 
   return (
     <Box>
-      <Box sx={activityTableScrollSx}>
+      <Box
+        sx={activityTableScrollSx}
+        aria-label={`${terms.versionTrades.label} table`}
+      >
         <Box sx={{ minWidth: { xs: 0, sm: tableMinWidth } }}>
           <ActivityDesktopHeader
             gridTemplateColumns={tradesGridSm}
@@ -302,7 +305,10 @@ export function VersionActivitySales({
   }
   return (
     <Box>
-      <Box sx={activityTableScrollSx}>
+      <Box
+        sx={activityTableScrollSx}
+        aria-label={`${terms.versionSalesLots.label} table`}
+      >
         <Box sx={{ minWidth: { xs: 0, sm: SALES_TABLE_MIN_WIDTH } }}>
           <ActivityDesktopHeader
             gridTemplateColumns={SALES_GRID_SM}
@@ -417,7 +423,10 @@ export function VersionActivityGenerations({
   }
   return (
     <Box>
-      <Box sx={activityTableScrollSx}>
+      <Box
+        sx={activityTableScrollSx}
+        aria-label={`${terms.versionGenerations.label} table`}
+      >
         <Box sx={{ minWidth: { xs: 0, sm: GENERATIONS_TABLE_MIN_WIDTH } }}>
           <ActivityDesktopHeader
             gridTemplateColumns={GENERATIONS_GRID_SM}
