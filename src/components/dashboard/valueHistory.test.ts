@@ -9,6 +9,7 @@ import {
   fundSeries,
   tickerChoices,
   tickerCostBasis,
+  tickerNestedBrokerageHeld,
   tickerPositionValue,
   tickerSeries,
   portfolioValuePoints,
@@ -224,6 +225,30 @@ describe("portfolio value history", () => {
     ]);
     expect(tickerPositionValue([withTickers], "g", "AAPL")).toEqual("70");
     expect(tickerPositionValue([withTickers], "g", "CASH")).toEqual(null);
+  });
+
+  it("formats nested position_shares for brokerage held on the active version", () => {
+    const active = version({
+      id: "v-active",
+      active: true,
+      fund_versions: [
+        fund({
+          fund: "g",
+          fund_name: "Growth",
+          position_value: "100",
+          allocations: [
+            {
+              ticker_symbol: "AAPL",
+              position_value: "100",
+              position_shares: 484,
+            },
+          ],
+        }),
+      ],
+    });
+    expect(tickerNestedBrokerageHeld([active], "g", "AAPL")).toEqual("484");
+    expect(tickerNestedBrokerageHeld([active], "g", "MSFT")).toEqual(undefined);
+    expect(tickerNestedBrokerageHeld([closed], "g", "AAPL")).toEqual(undefined);
   });
 
   it("carries the previous snapshot forward for each window", () => {
