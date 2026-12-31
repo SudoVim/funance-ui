@@ -41,6 +41,7 @@ import { ConfidencePageSkeleton } from "./PageSkeletons";
 import { ConfidenceTrendChart } from "./ConfidenceTrendChart";
 import { useHeldPage, useHeldRetrieve } from "./heldRetrieve";
 import { overlayFundAllocation } from "./savedRows";
+import { dispatchConfidenceSave } from "./confidenceSave";
 import {
   CANDLE_CHART_LIMIT,
   CADENCE_LABELS,
@@ -345,25 +346,14 @@ export const ConfidencePage: React.FC = () => {
   }
 
   const saveConfidence = () => {
-    if (!planningEditable) {
-      return;
-    }
-    if (
-      parsed.weekly == null ||
-      parsed.monthly == null ||
-      parsed.quarterly == null
-    ) {
-      return;
-    }
-    savedHere.current = true;
-    dispatch(
-      actions.week.updateAllocation.request({
-        id: allocation.id,
-        weekly_confidence: parsed.weekly,
-        monthly_confidence: parsed.monthly,
-        quarterly_confidence: parsed.quarterly,
-      }),
-    );
+    dispatchConfidenceSave(dispatch, {
+      planningEditable,
+      allocationId: allocation.id,
+      parsed,
+      onWillDispatch: () => {
+        savedHere.current = true;
+      },
+    });
   };
 
   return (

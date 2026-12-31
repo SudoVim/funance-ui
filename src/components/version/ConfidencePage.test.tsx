@@ -4,6 +4,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router";
 import { shallow } from "test/shallow";
 import { ConfidencePage } from "./ConfidencePage";
+import { dispatchConfidenceSave } from "./confidenceSave";
+import { versionPlanningEditable } from "./versionView";
 
 vi.mock("react-redux", () => {
   return {
@@ -271,6 +273,25 @@ describe("confidence page", () => {
         type: expect.stringContaining("updateAllocation"),
       }),
     );
+  });
+
+  it("does not dispatch confidence save when save runs on a locked active version", () => {
+    const lockedVersion = {
+      ...activeVersion,
+      committed_at: "2026-12-30T18:00:00Z",
+    };
+    expect(versionPlanningEditable(lockedVersion)).toEqual(false);
+    const localDispatch = vi.fn();
+    dispatchConfidenceSave(localDispatch, {
+      planningEditable: versionPlanningEditable(lockedVersion),
+      allocationId: allocation.id,
+      parsed: {
+        weekly: allocation.weekly_confidence,
+        monthly: allocation.monthly_confidence,
+        quarterly: allocation.quarterly_confidence,
+      },
+    });
+    expect(localDispatch).not.toHaveBeenCalled();
   });
 
   it("shows a closed version as history", () => {
