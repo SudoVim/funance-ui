@@ -1,8 +1,12 @@
 # Ticker dashboard (`/app/portfolios/:portfolioId/funds/:fundId/tickers/:symbol`)
 
-Scope page for one fund ticker: market value and cost basis from portfolio-version snapshots, annualized return for shares still held in the fund, lifetime brokerage activity aggregates, a collapsible **Brokerage activity** section for the active portfolio version window (`docs/version-activity.md`), and a stacked value chart (no allocation bar).
+Scope page for one fund ticker: **Holding** and **Lifetime** figure bands from portfolio-version snapshots and lifetime aggregates, a collapsible **Brokerage activity** section for the last 30 days (`docs/version-activity.md`), and a stacked value chart (no allocation bar).
 
-## Summary row
+## Summary bands
+
+**Holding:** Market value, cost basis, unrealized gain/return, annualized return on shares still held in the fund, and brokerage **Held** share count.
+
+**Lifetime:** Purchases, proceeds, net invested, realized gain, bond equivalent yield, dividends, dividend return, and total profit from `GET …/tickers/:symbol/activity`.
 
 | Figure | Source |
 | ------ | ------ |
@@ -10,6 +14,7 @@ Scope page for one fund ticker: market value and cost basis from portfolio-versi
 | Held (brokerage shares) | When the active portfolio version’s nested allocation includes `position_shares`, use that integer. Otherwise, for each portfolio-linked holding account, `GET /api/v1/holding_account_positions/?open=true&holding_account=…` (all pages), then sum `quantity` for the ticker |
 | Annualized return | `GET …/tickers/:symbol/interest` |
 | Purchases, proceeds, … | `GET …/tickers/:symbol/activity` |
+| Brokerage activity accordion | `GET /api/v1/portfolios/{id}/recent_activity/?fund=&ticker=&as_of=` with local today as `as_of` |
 
 Brokerage **Held** is share count in the brokerage accounts, not fund allocation units (`shares` on the same nest). Prefer nested `position_shares` from `portfolio_versions` when the API provides a non-null integer; treat a missing field or JSON `null` as absent and use the open-position fallback.
 

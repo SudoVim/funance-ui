@@ -208,7 +208,7 @@ Edits apply to the active fund version's allocation. A closed version's page sho
 
 - The page lives in `src/components/version/`.
 - An active page shows the cadence prompts, candlesticks, break probabilities, presets, custom 0–100 input, and save.
-- The allocation page also has a collapsible **Brokerage activity** section for this ticker in the version window (`docs/version-activity.md`).
+- The allocation page has a collapsible **Brokerage activity** section for this ticker in the **last 30 days** (same `as_of` as the trade-window badge), placed under the title before the cadence blocks (`docs/version-activity.md`).
 - A closed page shows the stored integers and the trend, with no editors and no live candles.
 - The fund version page and the ticker dashboard open this page.
 

@@ -363,7 +363,19 @@ export const terms = {
   },
   recentActivity: {
     label: "Recent activity",
-    hint: "Brokerage trades, sale lots, and generations for this ticker in the portfolio version window.",
+    hint: "Brokerage trades, FIFO sale lots, and generations for this ticker in the last 30 days through the analysis date.",
+  },
+  recentActivityWindow: {
+    label: "Last 30 days",
+    hint: "Inclusive calendar dates in the backward trade window through the analysis date.",
+  },
+  holdingFiguresBand: {
+    label: "Holding",
+    hint: "Live market value, cost basis, and return figures for shares still held.",
+  },
+  lifetimeFiguresBand: {
+    label: "Lifetime",
+    hint: "Purchases, proceeds, dividends, and realized totals from brokerage history for this scope.",
   },
   generationEvent: {
     label: "Event",

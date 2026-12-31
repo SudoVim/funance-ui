@@ -64,6 +64,11 @@ export type Props = {
   previewEdited?: boolean;
   tradeWindow?: TradeWindowContext | null;
   recentActivity?: TickerVersionActivity | null;
+  recentActivityWindow?: {
+    window_start: string;
+    window_end: string;
+    trade_window_days: number;
+  } | null;
   onDraftChange?: (id: string, draft: AllocationDraftReport) => void;
   onSaved: (saved: AllocationRowData) => void;
   onRemoved: (removed: AllocationRowData) => void;
@@ -148,6 +153,7 @@ export const AllocationRow: React.FC<Props> = ({
   previewEdited = false,
   tradeWindow = null,
   recentActivity = null,
+  recentActivityWindow = null,
   onDraftChange,
   onSaved,
   onRemoved,
@@ -388,6 +394,12 @@ export const AllocationRow: React.FC<Props> = ({
           )
         )}
       </Box>
+      {tickerActivityHasRows(recentActivity) && recentActivity && (
+        <AllocationRecentActivity
+          activity={recentActivity}
+          window={recentActivityWindow}
+        />
+      )}
       <FigureRow>
         <Figure
           label="Start"
@@ -588,9 +600,6 @@ export const AllocationRow: React.FC<Props> = ({
             </Typography>
           )}
         </Box>
-      )}
-      {tickerActivityHasRows(recentActivity) && recentActivity && (
-        <AllocationRecentActivity activity={recentActivity} />
       )}
     </Box>
   );

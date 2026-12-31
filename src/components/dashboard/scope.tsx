@@ -1,6 +1,7 @@
 import React from "react";
 import { Link as RouterLink } from "react-router";
 import { Box, Typography } from "@mui/material";
+import { TermLabel } from "components/TermLabel";
 import { FundActivity, PortfolioVersion } from "features/week/types";
 import { terms } from "components/terms";
 import { money, percent } from "components/week/format";
@@ -220,25 +221,49 @@ export function HoldingSummary({
   after?: React.ReactNode;
   activityError?: string | null;
 }) {
+  const holdingRow = (
+    <FigureRow>
+      {before}
+      <MarketValueFigure value={value} />
+      {afterValue}
+      <BasisFigures value={value} basis={basis} />
+      {brokerageHeld}
+      <AnnualizedReturn
+        filled={filled}
+        success={success}
+        rate={rate}
+        held={held}
+      />
+      {!activity ? after : null}
+    </FigureRow>
+  );
+  if (!activity) {
+    return (
+      <>
+        {holdingRow}
+        {activityError && <UnavailableNote>{activityError}</UnavailableNote>}
+      </>
+    );
+  }
   return (
-    <>
+    <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1 }}>
+      <Typography variant="subtitle2">
+        <TermLabel hint={terms.holdingFiguresBand.hint}>
+          {terms.holdingFiguresBand.label}
+        </TermLabel>
+      </Typography>
+      {holdingRow}
+      <Typography variant="subtitle2">
+        <TermLabel hint={terms.lifetimeFiguresBand.hint}>
+          {terms.lifetimeFiguresBand.label}
+        </TermLabel>
+      </Typography>
       <FigureRow>
-        {before}
-        <MarketValueFigure value={value} />
-        {afterValue}
-        <BasisFigures value={value} basis={basis} />
-        {brokerageHeld}
-        <AnnualizedReturn
-          filled={filled}
-          success={success}
-          rate={rate}
-          held={held}
-        />
-        {activity && <ActivityFigures activity={activity} />}
+        <ActivityFigures activity={activity} />
         {after}
       </FigureRow>
       {activityError && <UnavailableNote>{activityError}</UnavailableNote>}
-    </>
+    </Box>
   );
 }
 

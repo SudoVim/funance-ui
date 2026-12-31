@@ -233,9 +233,9 @@ describe("confidence page", () => {
         .props.children,
     ).toEqual("GLDM");
     expect(component.find("CandleChart").length).toEqual(3);
-    expect(component.find("VersionActivityPanel").props()).toEqual(
+    expect(component.find("RecentActivityPanel").props()).toEqual(
       expect.objectContaining({
-        versionId: "v-now",
+        portfolioId: "p1",
         fund: "f1",
         ticker: "GLDM",
       }),

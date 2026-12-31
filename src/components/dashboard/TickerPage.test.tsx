@@ -218,10 +218,12 @@ describe("ticker dashboard page", () => {
     const component = shallow(<TickerPage />);
     const activity = component.find("HoldingPage").props()
       .brokerageActivity as React.ReactElement;
-    expect(activity.props).toEqual({
-      versionId: "v-now",
-      fund: "f1",
-      ticker: "GLDM",
-    });
+    expect(activity.props).toEqual(
+      expect.objectContaining({
+        portfolioId: "p1",
+        fund: "f1",
+        ticker: "GLDM",
+      }),
+    );
   });
 });

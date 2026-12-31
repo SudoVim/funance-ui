@@ -33,7 +33,7 @@ function childNames(component: ReturnType<typeof shallow>) {
 }
 
 describe("shared holding layout", () => {
-  it("puts market value, basis, and annualized return in one row", () => {
+  it("splits holding and lifetime bands when activity is set", () => {
     const component = shallow(
       <HoldingSummary
         before={<Figure {...terms.cash} value="$1" />}
@@ -49,15 +49,15 @@ describe("shared holding layout", () => {
         activityError="Fund activity is unavailable."
       />,
     );
-    expect(childNames(component.find("FigureRow"))).toEqual([
+    const rows = component.find("FigureRow");
+    expect(childNames(rows.at(0))).toEqual([
       "Figure",
       "MarketValueFigure",
       "Figure",
       "BasisFigures",
       "AnnualizedReturn",
-      "ActivityFigures",
-      "Figure",
     ]);
+    expect(childNames(rows.at(1))).toEqual(["ActivityFigures", "Figure"]);
     const interest = component.find("AnnualizedReturn").at(0).props();
     expect(interest.held).toEqual("Shares you still hold");
     expect(interest.rate).toEqual("0.04");

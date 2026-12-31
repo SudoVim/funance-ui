@@ -34,6 +34,7 @@ export const actions = {
   tickerActivity: endpoints.tickerActivity.actions,
   tickerBrokerageHeld: endpoints.tickerBrokerageHeld.actions,
   versionActivity: endpoints.versionActivity.actions,
+  recentActivity: endpoints.recentActivity.actions,
   shoppingList: endpoints.shoppingList.actions,
   shoppingListCheck: endpoints.shoppingListCheck.actions,
   parsePositions: endpoints.actions.parsePositions.actions,
