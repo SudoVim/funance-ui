@@ -125,6 +125,9 @@ export const FundVersionPage: React.FC = () => {
   const appliedHere = useRef(false);
   const refreshAfterSave = useRef(false);
   const fundEntityIdRef = useRef<string | undefined>(undefined);
+  const allocationsForTradeWindowRef = useRef<
+    Array<{ version_action?: string | null }>
+  >([]);
   const [savedAllocations, setSavedAllocations] = useState<
     Record<string, Allocation>
   >({});
@@ -136,13 +139,18 @@ export const FundVersionPage: React.FC = () => {
     {},
   );
 
+  useEffect(() => {
+    if (fundEndpoint.isFilled && fundEndpoint.success) {
+      allocationsForTradeWindowRef.current =
+        fundEndpoint.data.allocations ?? [];
+    }
+  }, [fundEndpoint]);
+
   const reload = useCallback(
     (options?: { withActivity?: boolean }) => {
-      const cachedAllocations =
-        fundEndpoint.isFilled && fundEndpoint.success
-          ? (fundEndpoint.data.allocations ?? [])
-          : [];
-      const as_of = tradeWindowAsOfForAllocations(cachedAllocations);
+      const as_of = tradeWindowAsOfForAllocations(
+        allocationsForTradeWindowRef.current,
+      );
       dispatch(actions.week.versions.retrieve.request({ id: versionId }));
       dispatch(
         actions.week.fundVersions.retrieve.request({
@@ -159,7 +167,7 @@ export const FundVersionPage: React.FC = () => {
         );
       }
     },
-    [dispatch, fundEndpoint, fundVersionId, versionId],
+    [dispatch, fundVersionId, versionId],
   );
 
   const onAllocationSaved = useCallback(

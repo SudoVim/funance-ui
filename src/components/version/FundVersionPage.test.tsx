@@ -223,6 +223,16 @@ describe("fund version page", () => {
       .filter((action) => action?.type === "week.versionActivity/request");
   }
 
+  it("does not refetch fund version in a loop after trade-window correction", () => {
+    mockPage({ version: activeVersion, fund: fundVersion });
+    shallow(<FundVersionPage />);
+    runEffects();
+    const retrieves = dispatch.mock.calls.filter(
+      ([action]) => action.type === "week.fundVersions.retrieve/request",
+    );
+    expect(retrieves.length).toBeLessThanOrEqual(2);
+  });
+
   it("retrieves with sale-session as_of when a position is planned to sell", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 23));

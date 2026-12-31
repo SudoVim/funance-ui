@@ -76,14 +76,24 @@ export const VersionPage: React.FC = () => {
 
   const refreshAfterSave = useRef(false);
   const committedHere = useRef(false);
+  const fundVersionsForTradeWindowRef = useRef<
+    Array<{
+      allocations?: Array<{ version_action?: string | null }>;
+    }>
+  >([]);
   const [savedFunds, setSavedFunds] = useState<Record<string, FundVersion>>({});
 
+  useEffect(() => {
+    if (fundVersionsPage.isFilled && fundVersionsPage.success) {
+      fundVersionsForTradeWindowRef.current =
+        pageResults<FundVersion>(fundVersionsPage);
+    }
+  }, [fundVersionsPage]);
+
   const reload = useCallback(() => {
-    const funds =
-      fundVersionsPage.isFilled && fundVersionsPage.success
-        ? pageResults<FundVersion>(fundVersionsPage)
-        : [];
-    const as_of = tradeWindowAsOfForFundVersions(funds);
+    const as_of = tradeWindowAsOfForFundVersions(
+      fundVersionsForTradeWindowRef.current,
+    );
     dispatch(actions.week.versions.retrieve.request({ id: versionId }));
     dispatch(
       actions.week.fundVersions.list.fetchPage({
@@ -92,7 +102,7 @@ export const VersionPage: React.FC = () => {
         as_of,
       }),
     );
-  }, [dispatch, fundVersionsPage, versionId]);
+  }, [dispatch, versionId]);
 
   const onFundSaved = useCallback(
     (saved: FundVersion) => {
