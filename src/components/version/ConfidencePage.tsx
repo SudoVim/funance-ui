@@ -39,7 +39,7 @@ import { CandleChart } from "./CandleChart";
 import { ConfidenceCadenceDelta } from "./ConfidenceCadenceDelta";
 import { ConfidencePageSkeleton } from "./PageSkeletons";
 import { ConfidenceTrendChart } from "./ConfidenceTrendChart";
-import { VersionActivityPanel } from "./VersionActivityPanel";
+import { RecentActivityPanel } from "./RecentActivityPanel";
 import { useHeldPage, useHeldRetrieve } from "./heldRetrieve";
 import { overlayFundAllocation } from "./savedRows";
 import { dispatchConfidenceSave } from "./confidenceSave";
@@ -460,6 +460,14 @@ export const ConfidencePage: React.FC = () => {
       <Typography variant="body2" color="text.secondary">
         {terms.allocationConfidence.hint}
       </Typography>
+      {fund?.fund && (
+        <RecentActivityPanel
+          portfolioId={portfolioId}
+          asOf={tradeWindowAsOf()}
+          fund={fund.fund}
+          ticker={symbol}
+        />
+      )}
       {!planningEditable && cadenceDeltas && (
         <>
           <FigureRow>
@@ -649,11 +657,6 @@ export const ConfidencePage: React.FC = () => {
           )}
         </Box>
       )}
-      <VersionActivityPanel
-        versionId={versionId}
-        fund={fund.fund}
-        ticker={allocation.ticker}
-      />
       <Typography variant="h6">{terms.confidenceTrend.label}</Typography>
       <Typography variant="body2" color="text.secondary">
         {terms.confidenceTrend.hint}

@@ -110,10 +110,11 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 - **Backend:** `GET /api/v1/portfolio_versions/{id}/activity/` (funance #169). Prose summary can remain; UI does not parse new formats.
 - **Mobile / desktop:** Accordion on `xs`, side-by-side columns from `sm` up; limit rows with “show all” to avoid crowding.
 
-### Proposed PR slice B: **Per-position sales / generations on fund version** — **Done**
+### Proposed PR slice B: **Per-position sales / generations on fund version** — **Done** (version window); **In progress:** 30-day recent list
 
 - **Scope:** Collapsible “Recent activity” under each `AllocationRow` when API returns rows for that ticker.
-- **Backend:** Reuses `GET /api/v1/portfolio_versions/{id}/activity/?fund=` (one fetch per fund version page; per-ticker filter client-side).
+- **Backend (updated):** `GET /api/v1/portfolios/{id}/recent_activity/?fund=&as_of=` for allocation rows, fund/ticker dashboards, and confidence (funance #177). Fund version page blotter stays on `GET /api/v1/portfolio_versions/{id}/activity/?fund=`.
+- **UI branch:** `cursor/recent-activity-analysis-ec9c` — Holding/Lifetime bands on dashboards; `RecentActivityPanel` and recent-scoped allocation accordion.
 
 ### Proposed PR slice C: **Surface available interest on fund version** — **Done**
 

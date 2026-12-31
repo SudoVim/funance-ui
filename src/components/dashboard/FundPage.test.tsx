@@ -91,9 +91,11 @@ describe("fund dashboard page", () => {
     const component = shallow(<FundPage />);
     const activity = component.find("HoldingPage").props()
       .brokerageActivity as React.ReactElement;
-    expect(activity.props).toEqual({
-      versionId: "v-now",
-      fund: "f1",
-    });
+    expect(activity.props).toEqual(
+      expect.objectContaining({
+        portfolioId: "p1",
+        fund: "f1",
+      }),
+    );
   });
 });

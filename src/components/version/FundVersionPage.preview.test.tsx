@@ -242,21 +242,19 @@ function pageStore({
         );
       });
     }
-    if (action.type === "week.versionActivity/request") {
+    if (action.type === "week.recentActivity/request") {
       queueMicrotask(() => {
         store.dispatch(
-          actions.week.versionActivity.finish({
+          actions.week.recentActivity.finish({
             request: payload,
             response: {
               status: 200,
               success: true,
               data: {
-                portfolio_version_id: payload.versionId,
-                active: true,
-                started_at: version.started_at,
-                ended_at: version.ended_at,
-                window_start: "2026-12-08",
-                window_end: null,
+                portfolio_id: payload.portfolioId,
+                window_start: "2026-11-28",
+                window_end: payload.as_of,
+                trade_window_days: 30,
                 actions: [],
                 sales: [],
                 generations: [],

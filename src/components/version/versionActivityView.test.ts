@@ -6,6 +6,7 @@ import {
   capActivityRows,
   filterActivityByTicker,
   formatActivityWindow,
+  formatRecentActivityWindow,
   tickerActivityHasRows,
 } from "./versionActivityView";
 import { VersionActivity } from "features/week/types";
@@ -51,6 +52,15 @@ const sample: VersionActivity = {
 };
 
 describe("versionActivityView", () => {
+  it("formats recent activity window dates", () => {
+    expect(formatRecentActivityWindow("2026-01-01", "2026-01-31", 30)).toEqual(
+      "2026-01-01 through 2026-01-31",
+    );
+    expect(formatRecentActivityWindow("2026-12-31", "2026-12-31", 30)).toEqual(
+      "2026-12-31 (30 days)",
+    );
+  });
+
   it("formats inclusive window dates", () => {
     expect(formatActivityWindow("2026-01-01", "2026-01-31")).toEqual(
       "2026-01-01 through 2026-01-31",

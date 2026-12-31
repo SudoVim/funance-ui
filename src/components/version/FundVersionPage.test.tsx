@@ -217,10 +217,10 @@ describe("fund version page", () => {
     });
   });
 
-  function versionActivityDispatches() {
+  function recentActivityDispatches() {
     return dispatch.mock.calls
       .map((call) => call[0])
-      .filter((action) => action?.type === "week.versionActivity/request");
+      .filter((action) => action?.type === "week.recentActivity/request");
   }
 
   it("does not refetch fund version in a loop after trade-window correction", () => {
@@ -275,7 +275,9 @@ describe("fund version page", () => {
     vi.useRealTimers();
   });
 
-  it("requests version activity once with the fund entity id", () => {
+  it("requests recent activity once with the fund entity id", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 23));
     mockPage({ version: activeVersion, fund: fundVersion });
     const component = shallow(<FundVersionPage />);
     expect(component.find("AllocationRow").length).toEqual(1);
@@ -283,12 +285,17 @@ describe("fund version page", () => {
       expect.objectContaining({ versionId: "v-now", fund: "f1" }),
     );
     runEffects();
-    const activityCalls = versionActivityDispatches();
+    const activityCalls = recentActivityDispatches();
     expect(activityCalls.length).toEqual(1);
     expect(activityCalls[0]).toEqual({
-      type: "week.versionActivity/request",
-      payload: { versionId: "v-now", fund: "f1" },
+      type: "week.recentActivity/request",
+      payload: {
+        portfolioId: "p1",
+        fund: "f1",
+        as_of: "2026-12-28",
+      },
     });
+    vi.useRealTimers();
   });
 
   it("loads portfolio interest once and shows fund annualized return", () => {

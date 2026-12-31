@@ -159,15 +159,19 @@ export const FundVersionPage: React.FC = () => {
         }),
       );
       if (options?.withActivity && fundEntityIdRef.current) {
+        const as_of = tradeWindowAsOfForAllocations(
+          allocationsForTradeWindowRef.current,
+        );
         dispatch(
-          actions.week.versionActivity.request({
-            versionId,
+          actions.week.recentActivity.request({
+            portfolioId,
             fund: fundEntityIdRef.current,
+            as_of,
           }),
         );
       }
     },
-    [dispatch, fundVersionId, versionId],
+    [dispatch, fundVersionId, portfolioId, versionId],
   );
 
   const onAllocationSaved = useCallback(
@@ -278,15 +282,22 @@ export const FundVersionPage: React.FC = () => {
     : overlaidFund;
   const fundEntityId = fund?.fund;
   fundEntityIdRef.current = fundEntityId;
-  const versionActivityEndpoint = useSelector(
-    selectors.week.versionActivity(versionId, fundEntityId ?? "__pending__"),
+  const tradeWindowAsOf = tradeWindowAsOfForAllocations(
+    fund?.allocations ?? [],
   );
-  const versionActivityData =
+  const recentActivityEndpoint = useSelector(
+    selectors.week.recentActivity(
+      portfolioId,
+      tradeWindowAsOf,
+      fundEntityId ?? "__pending__",
+    ),
+  );
+  const recentActivityData =
     fundEntityId &&
-    versionActivityEndpoint.isFilled &&
-    versionActivityEndpoint.success &&
-    versionActivityEndpoint.data
-      ? versionActivityEndpoint.data
+    recentActivityEndpoint.isFilled &&
+    recentActivityEndpoint.success &&
+    recentActivityEndpoint.data
+      ? recentActivityEndpoint.data
       : null;
   const nestedFund = version?.fund_versions.find(
     (item) => item.id === fundVersionId,
@@ -320,13 +331,23 @@ export const FundVersionPage: React.FC = () => {
     if (!fundEntityId) {
       return;
     }
+    if (recentActivityEndpoint.isFilled) {
+      return;
+    }
     dispatch(
-      actions.week.versionActivity.request({
-        versionId,
+      actions.week.recentActivity.request({
+        portfolioId,
         fund: fundEntityId,
+        as_of: tradeWindowAsOf,
       }),
     );
-  }, [dispatch, versionId, fundEntityId]);
+  }, [
+    dispatch,
+    fundEntityId,
+    portfolioId,
+    tradeWindowAsOf,
+    recentActivityEndpoint.isFilled,
+  ]);
 
   useEffect(() => {
     if (!refreshAfterSave.current || !liveFund) {
@@ -724,9 +745,18 @@ export const FundVersionPage: React.FC = () => {
               trade_window_days: fund.trade_window_days,
             }}
             recentActivity={activityForTicker(
-              versionActivityData,
+              recentActivityData,
               allocation.ticker,
             )}
+            recentActivityWindow={
+              recentActivityData
+                ? {
+                    window_start: recentActivityData.window_start,
+                    window_end: recentActivityData.window_end,
+                    trade_window_days: recentActivityData.trade_window_days,
+                  }
+                : null
+            }
           />
         ))
       )}

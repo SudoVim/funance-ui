@@ -17,6 +17,7 @@ import {
   loadTickerCandles,
   listPortfolios,
   loadFundActivity,
+  loadRecentActivity,
   loadVersionActivity,
   loadInterest,
   loadTickerActivity,
@@ -81,6 +82,24 @@ describe("week sagas", () => {
       })
       .next(response)
       .call(endpoints.versionActivity.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
+  it("loads portfolio recent activity with fund and as_of", () => {
+    const request = {
+      portfolioId: "p1",
+      fund: "fund-uuid",
+      as_of: "2025-12-31",
+    };
+    testSaga(loadRecentActivity, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolios/p1/recent_activity/?as_of=2025-12-31&fund=fund-uuid",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.recentActivity.handleResponse, { request, response })
       .next()
       .isDone();
   });

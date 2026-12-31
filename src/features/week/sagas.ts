@@ -15,6 +15,7 @@ import {
   FilteredPageRequest,
   FundActivityRequest,
   IdRequest,
+  RecentActivityRequest,
   VersionActivityRequest,
   TickerCandlesRequest,
   TickerBrokerageHeldRequest,
@@ -55,6 +56,25 @@ export function* loadVersionActivity({
     method: "GET",
   });
   yield call(endpoints.versionActivity.handleResponse, { request, response });
+}
+
+export function* loadRecentActivity({
+  payload: request,
+}: EndpointAction<RecentActivityRequest>) {
+  const searchParams = new URLSearchParams();
+  searchParams.set("as_of", request.as_of);
+  if (request.fund) {
+    searchParams.set("fund", request.fund);
+  }
+  if (request.ticker) {
+    searchParams.set("ticker", request.ticker);
+  }
+  const query = searchParams.toString();
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolios/${encodeURIComponent(request.portfolioId)}/recent_activity/?${query}`,
+    method: "GET",
+  });
+  yield call(endpoints.recentActivity.handleResponse, { request, response });
 }
 
 export function* loadTickerActivity({
@@ -591,6 +611,7 @@ export function* sagas() {
   yield takeEvery("week.interest/request", loadInterest);
   yield takeEvery("week.fundActivity/request", loadFundActivity);
   yield takeEvery("week.versionActivity/request", loadVersionActivity);
+  yield takeEvery("week.recentActivity/request", loadRecentActivity);
   yield takeEvery("week.tickerActivity/request", loadTickerActivity);
   yield takeEvery("week.tickerBrokerageHeld/request", loadTickerBrokerageHeld);
   yield takeEvery("week.tickerInterest/request", loadTickerInterest);

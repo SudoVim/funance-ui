@@ -1,6 +1,7 @@
 import React from "react";
 import { Link as RouterLink } from "react-router";
 import { Box, Typography } from "@mui/material";
+import { TermLabel } from "components/TermLabel";
 import { FundActivity, PortfolioVersion } from "features/week/types";
 import { terms } from "components/terms";
 import { money, percent } from "components/week/format";
@@ -206,6 +207,7 @@ export function HoldingSummary({
   activity = null,
   after = null,
   activityError = null,
+  lifetimeBand = false,
 }: {
   before?: React.ReactNode;
   value: string | null;
@@ -219,26 +221,66 @@ export function HoldingSummary({
   activity?: FundActivity | null;
   after?: React.ReactNode;
   activityError?: string | null;
+  /** Fund and ticker dashboards: always label the holding band; lifetime when loaded. */
+  lifetimeBand?: boolean;
 }) {
+  const showLifetimeSection = Boolean(lifetimeBand || activity);
+  const holdingRow = (
+    <FigureRow>
+      {before}
+      <MarketValueFigure value={value} />
+      {afterValue}
+      <BasisFigures value={value} basis={basis} />
+      {brokerageHeld}
+      <AnnualizedReturn
+        filled={filled}
+        success={success}
+        rate={rate}
+        held={held}
+      />
+      {!showLifetimeSection ? after : null}
+    </FigureRow>
+  );
+  if (!showLifetimeSection) {
+    return (
+      <>
+        {holdingRow}
+        {activityError && <UnavailableNote>{activityError}</UnavailableNote>}
+      </>
+    );
+  }
   return (
-    <>
-      <FigureRow>
-        {before}
-        <MarketValueFigure value={value} />
-        {afterValue}
-        <BasisFigures value={value} basis={basis} />
-        {brokerageHeld}
-        <AnnualizedReturn
-          filled={filled}
-          success={success}
-          rate={rate}
-          held={held}
-        />
-        {activity && <ActivityFigures activity={activity} />}
-        {after}
-      </FigureRow>
-      {activityError && <UnavailableNote>{activityError}</UnavailableNote>}
-    </>
+    <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1 }}>
+      <Typography variant="subtitle2">
+        <TermLabel hint={terms.holdingFiguresBand.hint}>
+          {terms.holdingFiguresBand.label}
+        </TermLabel>
+      </Typography>
+      {holdingRow}
+      {activity && (
+        <>
+          <Typography variant="subtitle2">
+            <TermLabel hint={terms.lifetimeFiguresBand.hint}>
+              {terms.lifetimeFiguresBand.label}
+            </TermLabel>
+          </Typography>
+          <FigureRow>
+            <ActivityFigures activity={activity} />
+            {after}
+          </FigureRow>
+        </>
+      )}
+      {!activity && activityError && (
+        <>
+          <Typography variant="subtitle2">
+            <TermLabel hint={terms.lifetimeFiguresBand.hint}>
+              {terms.lifetimeFiguresBand.label}
+            </TermLabel>
+          </Typography>
+          <UnavailableNote>{activityError}</UnavailableNote>
+        </>
+      )}
+    </Box>
   );
 }
 

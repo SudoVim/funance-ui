@@ -122,6 +122,17 @@ export type VersionActivity = {
   generations: VersionActivityGeneration[];
 };
 
+/** GET /api/v1/portfolios/{id}/recent_activity/ */
+export type RecentActivity = {
+  portfolio_id: string;
+  window_start: string;
+  window_end: string;
+  trade_window_days: number;
+  actions: VersionActivityAction[];
+  sales: VersionActivitySale[];
+  generations: VersionActivityGeneration[];
+};
+
 export type VersionAllocation = {
   ticker_symbol: string;
   start_value?: string | null;
@@ -375,6 +386,7 @@ export type WeekState = {
   tickerActivity: IndirectEndpoint<FundActivity>;
   tickerBrokerageHeld: IndirectEndpoint<TickerBrokerageHeld>;
   versionActivity: IndirectEndpoint<VersionActivity>;
+  recentActivity: IndirectEndpoint<RecentActivity>;
   shoppingList: IndirectEndpoint<ShoppingList>;
   shoppingListCheck: IndirectEndpoint<ShoppingListCheck>;
   actions: {

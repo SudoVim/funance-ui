@@ -6,6 +6,11 @@ import {
   VersionActivitySale,
 } from "features/week/types";
 
+export type ActivityRowBundle = Pick<
+  VersionActivity,
+  "actions" | "sales" | "generations"
+>;
+
 export const VERSION_ACTIVITY_ROW_CAP = 5;
 
 export type TickerVersionActivity = {
@@ -13,6 +18,17 @@ export type TickerVersionActivity = {
   sales: VersionActivitySale[];
   generations: VersionActivityGeneration[];
 };
+
+export function formatRecentActivityWindow(
+  windowStart: string,
+  windowEnd: string,
+  tradeWindowDays: number,
+): string {
+  if (windowStart === windowEnd) {
+    return `${windowStart} (${tradeWindowDays} days)`;
+  }
+  return `${windowStart} through ${windowEnd}`;
+}
 
 export function formatActivityWindow(
   windowStart: string,
@@ -55,7 +71,7 @@ export function capActivityRows<T>(
 }
 
 export function filterActivityByTicker(
-  activity: Pick<VersionActivity, "actions" | "sales" | "generations">,
+  activity: ActivityRowBundle,
   ticker: string,
 ): TickerVersionActivity {
   const symbol = ticker.toUpperCase();
@@ -68,7 +84,7 @@ export function filterActivityByTicker(
 }
 
 export function activityForTicker(
-  activity: VersionActivity | null | undefined,
+  activity: ActivityRowBundle | null | undefined,
   ticker: string,
 ): TickerVersionActivity | null {
   if (

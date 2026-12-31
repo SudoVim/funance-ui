@@ -10,9 +10,9 @@ import {
   PortfolioVersion,
 } from "features/week/types";
 import { pageResults } from "components/week/format";
-import { VersionActivityPanel } from "components/version/VersionActivityPanel";
+import { RecentActivityPanel } from "components/version/RecentActivityPanel";
 import { allocationConfidencePath } from "components/version/paths";
-import { activePortfolioVersionId } from "components/version/versionActivityView";
+import { localCalendarDay } from "components/version/confidenceView";
 import { fundDashboardPath, withRange } from "./paths";
 import { useHoldingRange } from "./range";
 import {
@@ -133,7 +133,7 @@ export const TickerPage: React.FC = () => {
       ? activityEndpoint.data
       : null;
   const positions = tickerPositionValue(versions, fundId, symbol);
-  const activityVersionId = activePortfolioVersionId(versions);
+  const analysisAsOf = localCalendarDay(new Date());
   const useNestedBrokerageHeld =
     versionsPage.isFilled && nestedBrokerageHeld !== undefined;
   const brokerageHeldTotal = useNestedBrokerageHeld
@@ -179,6 +179,7 @@ export const TickerPage: React.FC = () => {
             success={interestEndpoint.isFilled && interestEndpoint.success}
             rate={rate}
             held="Shares of this ticker"
+            lifetimeBand
             brokerageHeld={
               <BrokerageHeldFigure
                 filled={
@@ -216,13 +217,12 @@ export const TickerPage: React.FC = () => {
         </>
       }
       brokerageActivity={
-        activityVersionId ? (
-          <VersionActivityPanel
-            versionId={activityVersionId}
-            fund={fundId}
-            ticker={symbol}
-          />
-        ) : null
+        <RecentActivityPanel
+          portfolioId={portfolioId}
+          asOf={analysisAsOf}
+          fund={fundId}
+          ticker={symbol}
+        />
       }
       charts={
         <ScopeCharts

@@ -78,6 +78,15 @@ export const selectors = {
         fund,
         ticker,
       }),
+  recentActivity:
+    (portfolioId: string, as_of: string, fund?: string, ticker?: string) =>
+    (state: WeekRoot) =>
+      endpoints.recentActivity.getEndpoint(state.week.recentActivity, {
+        portfolioId,
+        as_of,
+        fund,
+        ticker,
+      }),
   shoppingList: (id: string, threshold: string) => (state: WeekRoot) =>
     endpoints.shoppingList.getEndpoint(state.week.shoppingList, {
       id,
