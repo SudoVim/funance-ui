@@ -371,12 +371,12 @@ describe("confidence page", () => {
     });
     const component = shallow(<ConfidencePage />);
     expect(component.find("TradeWindowBadge").length).toEqual(1);
-    expect(component.find("TradeWindowBadge").at(0).props().badge.label).toEqual(
-      "Recent trade",
-    );
-    expect(component.find("TradeWindowBadge").at(0).props().badge.hint).toContain(
-      "2026-12-01",
-    );
+    expect(
+      component.find("TradeWindowBadge").at(0).props().badge.label,
+    ).toEqual("Recent trade");
+    expect(
+      component.find("TradeWindowBadge").at(0).props().badge.hint,
+    ).toContain("2026-12-01");
   });
 
   it("omits the trade-window badge when trade dates are absent", () => {
