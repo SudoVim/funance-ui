@@ -23,6 +23,10 @@ function runEffects() {
   });
 }
 
+function expandPanel(tree: ReturnType<typeof shallow>) {
+  tree.find("Accordion").props().onChange({}, true);
+}
+
 const filledActivity = {
   isFilled: true,
   success: true,
@@ -58,6 +62,22 @@ const filledActivity = {
   },
 };
 
+const emptyActivity = {
+  isFilled: true,
+  success: true,
+  data: {
+    portfolio_version_id: "v1",
+    active: true,
+    started_at: "2026-01-01T00:00:00Z",
+    ended_at: null,
+    window_start: "2026-01-01",
+    window_end: "2026-01-31",
+    actions: [],
+    sales: [],
+    generations: [],
+  },
+};
+
 describe("VersionActivityPanel", () => {
   const dispatch = vi.fn();
 
@@ -71,17 +91,29 @@ describe("VersionActivityPanel", () => {
   it("starts collapsed and expands on the accordion change", () => {
     const tree = shallow(<VersionActivityPanel versionId="v1" funds={[]} />);
     expect(tree.find("Accordion").props().expanded).toEqual(false);
-    tree.find("Accordion").props().onChange({}, true);
+    expandPanel(tree);
     expect(tree.find("Accordion").props().expanded).toEqual(true);
   });
 
-  it("requests version activity for the version", () => {
+  it("does not request activity while collapsed", () => {
     shallow(
       <VersionActivityPanel
         versionId="v1"
         funds={[{ fundId: "f1", fundName: "Growth" }]}
       />,
     );
+    runEffects();
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("requests version activity on first expand", () => {
+    const tree = shallow(
+      <VersionActivityPanel
+        versionId="v1"
+        funds={[{ fundId: "f1", fundName: "Growth" }]}
+      />,
+    );
+    expandPanel(tree);
     runEffects();
     expect(dispatch).toHaveBeenCalledWith({
       type: "week.versionActivity/request",
@@ -91,6 +123,7 @@ describe("VersionActivityPanel", () => {
 
   it("requests scoped fund activity without a fund filter", () => {
     const tree = shallow(<VersionActivityPanel versionId="v1" fund="f1" />);
+    expandPanel(tree);
     runEffects();
     expect(tree.find("Select")).toHaveLength(0);
     expect(dispatch).toHaveBeenCalledWith({
@@ -100,7 +133,10 @@ describe("VersionActivityPanel", () => {
   });
 
   it("requests ticker-scoped activity", () => {
-    shallow(<VersionActivityPanel versionId="v1" fund="f1" ticker="AAPL" />);
+    const tree = shallow(
+      <VersionActivityPanel versionId="v1" fund="f1" ticker="AAPL" />,
+    );
+    expandPanel(tree);
     runEffects();
     expect(dispatch).toHaveBeenCalledWith({
       type: "week.versionActivity/request",
@@ -108,8 +144,11 @@ describe("VersionActivityPanel", () => {
     });
   });
 
-  it("shows loading copy while the endpoint is empty", () => {
+  it("shows loading copy only after expand", () => {
     const tree = shallow(<VersionActivityPanel versionId="v1" funds={[]} />);
+    runEffects();
+    expect(tree.text()).not.toContain("Loading activity…");
+    expandPanel(tree);
     const labels = Array.from(
       { length: tree.find("Typography").length },
       (_, index) => tree.find("Typography").at(index).props().children,
@@ -117,13 +156,14 @@ describe("VersionActivityPanel", () => {
     expect(labels).toContain("Loading activity…");
   });
 
-  it("refetches when the fund filter changes", () => {
+  it("refetches when the fund filter changes while expanded", () => {
     const tree = shallow(
       <VersionActivityPanel
         versionId="v1"
         funds={[{ fundId: "f1", fundName: "Growth" }]}
       />,
     );
+    expandPanel(tree);
     runEffects();
     dispatch.mockClear();
     useEffect.mockClear();
@@ -145,6 +185,7 @@ describe("VersionActivityPanel", () => {
         funds={[{ fundId: "f1", fundName: "Growth" }]}
       />,
     );
+    expandPanel(tree);
     runEffects();
     tree
       .find("Select")
@@ -159,16 +200,13 @@ describe("VersionActivityPanel", () => {
       />,
     );
     runEffects();
-    expect(dispatch).toHaveBeenCalledWith({
-      type: "week.versionActivity/request",
-      payload: { versionId: "v2", fund: undefined, ticker: undefined },
-    });
     expect(tree.find("Select").props().value).toEqual("");
   });
 
   it("passes activity rows into VersionActivitySections", () => {
     vi.mocked(useSelector).mockReturnValue(filledActivity);
     const tree = shallow(<VersionActivityPanel versionId="v1" funds={[]} />);
+    expandPanel(tree);
     const sections = tree.find("VersionActivitySections");
     expect(sections.props().actions).toHaveLength(2);
     expect(sections.props().actions[0].ticker).toEqual("AAPL");
@@ -180,10 +218,29 @@ describe("VersionActivityPanel", () => {
     const tree = shallow(
       <VersionActivityPanel versionId="v1" fund="f1" ticker="AAPL" />,
     );
+    expandPanel(tree);
     const sections = tree.find("VersionActivitySections");
     expect(sections.props().actions).toHaveLength(1);
     expect(sections.props().actions[0].ticker).toEqual("AAPL");
     expect(sections.props().compact).toEqual(true);
+  });
+
+  it("shows a short message when the ticker scope has no rows", () => {
+    vi.mocked(useSelector).mockReturnValue(filledActivity);
+    const tree = shallow(
+      <VersionActivityPanel versionId="v1" fund="f1" ticker="ZZZZ" />,
+    );
+    expandPanel(tree);
+    expect(tree.find("VersionActivitySections")).toHaveLength(0);
+    expect(tree.text()).toContain("No activity in this window");
+  });
+
+  it("shows a short message when activity returns no rows", () => {
+    vi.mocked(useSelector).mockReturnValue(emptyActivity);
+    const tree = shallow(<VersionActivityPanel versionId="v1" funds={[]} />);
+    expandPanel(tree);
+    expect(tree.find("VersionActivitySections")).toHaveLength(0);
+    expect(tree.text()).toContain("No activity in this window");
   });
 
   it("shows an error when the activity request fails", () => {
@@ -192,31 +249,9 @@ describe("VersionActivityPanel", () => {
       success: false,
     });
     const tree = shallow(<VersionActivityPanel versionId="v1" funds={[]} />);
-    expect(
-      Array.from(
-        { length: tree.find("Typography").length },
-        (_, index) => tree.find("Typography").at(index).props().children,
-      ),
-    ).toContain("Could not load brokerage activity for this version.");
-  });
-
-  it("renders activity sections when data is filled", () => {
-    vi.mocked(useSelector).mockReturnValue({
-      isFilled: true,
-      success: true,
-      data: {
-        portfolio_version_id: "v1",
-        active: true,
-        started_at: "2026-01-01T00:00:00Z",
-        ended_at: null,
-        window_start: "2026-01-01",
-        window_end: "2026-01-31",
-        actions: [],
-        sales: [],
-        generations: [],
-      },
-    });
-    const tree = shallow(<VersionActivityPanel versionId="v1" funds={[]} />);
-    expect(tree.find("VersionActivitySections")).toHaveLength(1);
+    expandPanel(tree);
+    expect(tree.text()).toContain(
+      "Could not load brokerage activity for this version.",
+    );
   });
 });

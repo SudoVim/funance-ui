@@ -19,6 +19,7 @@ import { TermLabel } from "components/TermLabel";
 import {
   filterActivityByTicker,
   formatActivityWindow,
+  tickerActivityHasRows,
 } from "./versionActivityView";
 import { VersionActivitySections } from "./versionActivitySections";
 
@@ -54,17 +55,17 @@ export function VersionActivityPanel({
   const previousVersionId = useRef(versionId);
 
   useEffect(() => {
-    const versionChanged = previousVersionId.current !== versionId;
+    if (previousVersionId.current === versionId) {
+      return;
+    }
     previousVersionId.current = versionId;
-    if (versionChanged && !lockedFund) {
+    if (!lockedFund) {
       setFundFilter("");
-      dispatch(
-        actions.week.versionActivity.request({
-          versionId,
-          fund: undefined,
-          ticker: tickerParam,
-        }),
-      );
+    }
+  }, [versionId, lockedFund]);
+
+  useEffect(() => {
+    if (!open) {
       return;
     }
     dispatch(
@@ -74,7 +75,7 @@ export function VersionActivityPanel({
         ticker: tickerParam,
       }),
     );
-  }, [dispatch, versionId, fundParam, tickerParam, lockedFund]);
+  }, [dispatch, open, versionId, fundParam, tickerParam]);
 
   const activity: VersionActivity | null =
     endpoint.isFilled && endpoint.success && endpoint.data
@@ -163,17 +164,17 @@ export function VersionActivityPanel({
               </Typography>
             )}
           </Box>
-          {!endpoint.isFilled && (
+          {open && !endpoint.isFilled && (
             <Typography variant="body2" color="text.secondary">
               Loading activity…
             </Typography>
           )}
-          {endpoint.isFilled && !endpoint.success && (
+          {open && endpoint.isFilled && !endpoint.success && (
             <Typography variant="body2" color="error">
               Could not load brokerage activity for this version.
             </Typography>
           )}
-          {scoped && (
+          {scoped && tickerActivityHasRows(scoped) && (
             <VersionActivitySections
               compact={Boolean(tickerParam)}
               actions={scoped.actions}
@@ -181,6 +182,15 @@ export function VersionActivityPanel({
               generations={scoped.generations}
             />
           )}
+          {open &&
+            endpoint.isFilled &&
+            endpoint.success &&
+            scoped &&
+            !tickerActivityHasRows(scoped) && (
+              <Typography variant="body2" color="text.secondary">
+                No activity in this window
+              </Typography>
+            )}
         </AccordionDetails>
       </Accordion>
     </Card>

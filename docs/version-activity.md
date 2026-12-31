@@ -18,7 +18,7 @@ The UI loads `GET /api/v1/portfolio_versions/{id}/activity/` (funance #169). Opt
 
 ## Surfaces
 
-Each surface uses a collapsible **Brokerage activity** accordion (`VersionActivityPanel`), closed until opened. Allocation rows on the fund version page keep the existing collapsible **Recent activity** block.
+Each surface uses a collapsible **Brokerage activity** accordion (`VersionActivityPanel`), closed until opened. The panel requests activity on first expand, not while collapsed. After a successful load with no rows in the current scope, the body shows **No activity in this window** (including ticker-scoped panels). Allocation rows on the fund version page keep the existing collapsible **Recent activity** block.
 
 | Surface            | Component                  | Fetch                                                                                                |
 | ------------------ | -------------------------- | ---------------------------------------------------------------------------------------------------- |
