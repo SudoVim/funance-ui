@@ -5,6 +5,7 @@ import { PaginatedTable, PageCrumbs, SimpleMenu } from "components/utils";
 import { PaginatedEndpointRequest } from "features/api/endpoint";
 import { selectors, endpoints, actions } from "features";
 import { Box } from "@mui/material";
+import { terms } from "components/terms";
 
 export type Props = {
   page?: number;
@@ -14,6 +15,14 @@ const HEADERS = [
   {
     key: "name",
     name: "Name",
+  },
+  {
+    key: "shares",
+    name: terms.totalFundShares.label,
+  },
+  {
+    key: "remaining_shares",
+    name: "Remaining shares",
   },
 ];
 
@@ -47,6 +56,11 @@ export const List: React.FC<Props> = ({ page }) => {
       link: `/app/funds/${result.id}`,
       cells: {
         name: result.name,
+        shares: result.shares == null ? "—" : String(result.shares),
+        remaining_shares:
+          result.remaining_shares == null
+            ? "—"
+            : String(result.remaining_shares),
       },
     }),
     [],
