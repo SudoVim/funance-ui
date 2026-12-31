@@ -93,8 +93,7 @@ function withTradeWindow(fund, asOf) {
   };
 }
 
-const portfolioVersion = {
-  id: "v-now",
+const portfolioVersionBase = {
   portfolio: "p1",
   parent: null,
   active: true,
@@ -115,6 +114,10 @@ const portfolioVersion = {
   value_change_ex_basis: "0",
   fund_versions: [],
 };
+
+function portfolioVersionById(id) {
+  return { ...portfolioVersionBase, id };
+}
 
 function json(res, status, body) {
   const payload = JSON.stringify(body);
@@ -181,8 +184,30 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (path.startsWith("/api/v1/portfolio_versions/") && req.method === "GET") {
-    json(res, 200, portfolioVersion);
+  if (path.startsWith("/api/v1/portfolio_versions") && req.method === "GET") {
+    if (
+      path === "/api/v1/portfolio_versions/" ||
+      path === "/api/v1/portfolio_versions"
+    ) {
+      json(res, 200, {
+        count: 2,
+        next: null,
+        previous: null,
+        results: [
+          portfolioVersionById("v-sell"),
+          portfolioVersionById("v-hold"),
+        ],
+      });
+      return;
+    }
+    const id = path
+      .replace(/^\/api\/v1\/portfolio_versions\//, "")
+      .replace(/\/$/, "");
+    if (id === "v-sell" || id === "v-hold" || id === "v-now") {
+      json(res, 200, portfolioVersionById(id === "v-now" ? "v-sell" : id));
+      return;
+    }
+    json(res, 404, { detail: `mock: unknown portfolio version ${id}` });
     return;
   }
 
@@ -194,10 +219,35 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (path.startsWith("/api/v1/fund_versions/") && req.method === "GET") {
+  if (path.startsWith("/api/v1/fund_versions") && req.method === "GET") {
     const asOf = url.searchParams.get("as_of");
-    logAsOf(path, asOf);
+    const isList =
+      path === "/api/v1/fund_versions/" || path === "/api/v1/fund_versions";
 
+    if (isList) {
+      const portfolioVersion = url.searchParams.get("portfolio_version");
+      logAsOf(`LIST portfolio_version=${portfolioVersion}`, asOf);
+      const sellBase = fundVersion(
+        "fv-sell",
+        "Gold Sell",
+        "SELL_REMOVE_SHARES",
+      );
+      const holdBase = fundVersion("fv-hold", "Gold Hold", "HOLD");
+      const anchor = asOf ?? "2026-12-30";
+      const results =
+        portfolioVersion === "v-hold"
+          ? [withTradeWindow(holdBase, anchor)]
+          : [withTradeWindow(sellBase, anchor)];
+      json(res, 200, {
+        count: results.length,
+        next: null,
+        previous: null,
+        results,
+      });
+      return;
+    }
+
+    logAsOf(path, asOf);
     if (path.includes("fv-sell")) {
       const base = fundVersion("fv-sell", "Gold Sell", "SELL_REMOVE_SHARES");
       json(res, 200, withTradeWindow(base, asOf ?? "2026-12-30"));
@@ -211,7 +261,8 @@ const server = http.createServer((req, res) => {
   }
 
   if (
-    (path.includes("/activity") || path.startsWith("/api/v1/version_activity")) &&
+    (path.includes("/activity") ||
+      path.startsWith("/api/v1/version_activity")) &&
     req.method === "GET"
   ) {
     json(res, 200, { actions: [], sales: [], generations: [] });

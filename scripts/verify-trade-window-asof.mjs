@@ -119,7 +119,10 @@ async function main() {
     };
     page.on("request", onReq);
 
-    await page.goto(spec.url, { waitUntil: "domcontentloaded", timeout: 60000 });
+    await page.goto(spec.url, {
+      waitUntil: "domcontentloaded",
+      timeout: 60000,
+    });
     await page.waitForTimeout(2000);
     const midCount = captures.length;
     await page.waitForTimeout(4000);
