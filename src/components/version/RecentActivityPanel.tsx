@@ -89,8 +89,8 @@ export function RecentActivityPanel({
           sx={{ minHeight: 44, "& .MuiAccordionSummary-content": { my: 0.5 } }}
         >
           <Typography variant="h6" component="div">
-            <TermLabel hint={terms.versionActivity.hint}>
-              {terms.versionActivity.label}
+            <TermLabel hint={terms.recentBrokerageActivity.hint}>
+              {terms.recentBrokerageActivity.label}
             </TermLabel>
           </Typography>
         </AccordionSummary>

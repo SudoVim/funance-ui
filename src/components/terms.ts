@@ -361,6 +361,10 @@ export const terms = {
     label: "Generations",
     hint: "Cash events such as dividends, capital gains, interest, and fees synced for tickers allocated on this version.",
   },
+  recentBrokerageActivity: {
+    label: "Brokerage activity",
+    hint: "Synced trades, FIFO sale lots, and cash generations in the last 30 calendar days through the analysis date. A sell on the trade blotter and its FIFO lots are two views of the same disposal—do not add them together.",
+  },
   recentActivity: {
     label: "Recent activity",
     hint: "Brokerage trades, FIFO sale lots, and generations for this ticker in the last 30 days through the analysis date.",
