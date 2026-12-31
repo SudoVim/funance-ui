@@ -38,7 +38,11 @@ describe("Fund tests", () => {
     expect(component.text()).toEqual("");
   });
   it("renders the page if the fund is found", () => {
-    const fund = { name: "fund-name" };
+    const fund = {
+      name: "fund-name",
+      shares: 1000,
+      remaining_shares: 175,
+    };
     mockSelector({ fund });
     const component = shallow(<Fund {...props} />);
     expect(component.text()).not.toEqual("");
@@ -48,5 +52,8 @@ describe("Fund tests", () => {
     ]);
     expect(component.find(Box)).toHaveLength(2);
     expect(component.find(Box).at(1).text()).toEqual("fund-name");
+    expect(component.find("Figure")).toHaveLength(2);
+    expect(component.find("Figure").at(0).props().value).toEqual("1000");
+    expect(component.find("Figure").at(1).props().value).toEqual("175");
   });
 });

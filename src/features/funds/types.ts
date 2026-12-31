@@ -2,6 +2,7 @@ export type Fund = {
   id: string;
   name: string;
   shares: number;
+  remaining_shares: number;
   created_at: string;
   updated_at: string;
 };

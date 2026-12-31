@@ -15,6 +15,14 @@ const HEADERS = [
     key: "name",
     name: "Name",
   },
+  {
+    key: "shares",
+    name: "Shares",
+  },
+  {
+    key: "remaining_shares",
+    name: "Remaining shares",
+  },
 ];
 
 const MENU_ITEMS = [
@@ -47,6 +55,8 @@ export const List: React.FC<Props> = ({ page }) => {
       link: `/app/funds/${result.id}`,
       cells: {
         name: result.name,
+        shares: String(result.shares),
+        remaining_shares: String(result.remaining_shares),
       },
     }),
     [],

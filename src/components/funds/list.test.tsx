@@ -104,4 +104,32 @@ describe("List tests", () => {
     );
     expect(component.find("PaginatedTable").props().endpoint).toEqual(endpoint);
   });
+  it("lists shares on each fund row", () => {
+    mockSelector({});
+    const component = shallow(<List {...props} />);
+    const table = component.find("PaginatedTable");
+    expect(table.props().headers).toEqual([
+      { key: "name", name: "Name" },
+      { key: "shares", name: "Shares" },
+      { key: "remaining_shares", name: "Remaining shares" },
+    ]);
+    expect(
+      table.props().getRow({
+        id: "fund-id",
+        name: "Growth",
+        shares: 1000,
+        remaining_shares: 250,
+        created_at: "",
+        updated_at: "",
+      }),
+    ).toEqual({
+      key: "fund-id",
+      link: "/app/funds/fund-id",
+      cells: {
+        name: "Growth",
+        shares: "1000",
+        remaining_shares: "250",
+      },
+    });
+  });
 });
