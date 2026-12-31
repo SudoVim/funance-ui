@@ -71,6 +71,20 @@ describe("week sagas", () => {
       .isDone();
   });
 
+  it("loads portfolio version activity with fund and ticker filters", () => {
+    const request = { versionId: "v1", fund: "fund-uuid", ticker: "GLDM" };
+    testSaga(loadVersionActivity, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolio_versions/v1/activity/?fund=fund-uuid&ticker=GLDM",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.versionActivity.handleResponse, { request, response })
+      .next()
+      .isDone();
+  });
+
   it("loads one fund's activity", () => {
     const request = { portfolioId: "p1", fundId: "g" };
     testSaga(loadFundActivity, { payload: request })

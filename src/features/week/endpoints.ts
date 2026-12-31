@@ -60,13 +60,15 @@ export function fundActivityKey({ portfolioId, fundId }: FundActivityRequest) {
 export type VersionActivityRequest = EndpointRequest & {
   versionId: string;
   fund?: string;
+  ticker?: string;
 };
 
 export function versionActivityKey({
   versionId,
   fund,
+  ticker,
 }: VersionActivityRequest) {
-  return `${versionId}:${fund ?? ""}`;
+  return `${versionId}:${fund ?? ""}:${ticker ?? ""}`;
 }
 
 export type TickerRequest = EndpointRequest & {

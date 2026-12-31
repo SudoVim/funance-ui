@@ -5,6 +5,8 @@ import dayjs from "dayjs";
 import { actions, selectors } from "features";
 import { Portfolio, PortfolioVersion } from "features/week/types";
 import { pageResults } from "components/week/format";
+import { VersionActivityPanel } from "components/version/VersionActivityPanel";
+import { activePortfolioVersionId } from "components/version/versionActivityView";
 import { tickerDashboardPath, withRange } from "./paths";
 import { useHoldingRange } from "./range";
 import { HoldingPage, HoldingSummary, ScopeCharts } from "./scope";
@@ -72,6 +74,7 @@ export const FundPage: React.FC = () => {
       ? activityEndpoint.data
       : null;
   const positions = fundPositionValue(versions, fundId);
+  const activityVersionId = activePortfolioVersionId(versions);
   const status = !versionsPage.isFilled
     ? "Loading fund…"
     : !fundName
@@ -99,6 +102,11 @@ export const FundPage: React.FC = () => {
               : null
           }
         />
+      }
+      brokerageActivity={
+        activityVersionId ? (
+          <VersionActivityPanel versionId={activityVersionId} fund={fundId} />
+        ) : null
       }
       charts={
         <ScopeCharts

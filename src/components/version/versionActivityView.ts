@@ -54,6 +54,19 @@ export function capActivityRows<T>(
   };
 }
 
+export function filterActivityByTicker(
+  activity: Pick<VersionActivity, "actions" | "sales" | "generations">,
+  ticker: string,
+): TickerVersionActivity {
+  const symbol = ticker.toUpperCase();
+  const matches = (value: string) => value.toUpperCase() === symbol;
+  return {
+    actions: activity.actions.filter((row) => matches(row.ticker)),
+    sales: activity.sales.filter((row) => matches(row.ticker)),
+    generations: activity.generations.filter((row) => matches(row.ticker)),
+  };
+}
+
 export function activityForTicker(
   activity: VersionActivity | null | undefined,
   ticker: string,
@@ -66,15 +79,21 @@ export function activityForTicker(
   ) {
     return null;
   }
-  const symbol = ticker.toUpperCase();
-  const matches = (value: string) => value.toUpperCase() === symbol;
-  const actions = activity.actions.filter((row) => matches(row.ticker));
-  const sales = activity.sales.filter((row) => matches(row.ticker));
-  const generations = activity.generations.filter((row) => matches(row.ticker));
-  if (actions.length === 0 && sales.length === 0 && generations.length === 0) {
+  const slice = filterActivityByTicker(activity, ticker);
+  if (
+    slice.actions.length === 0 &&
+    slice.sales.length === 0 &&
+    slice.generations.length === 0
+  ) {
     return null;
   }
-  return { actions, sales, generations };
+  return slice;
+}
+
+export function activePortfolioVersionId(
+  versions: { id: string; active?: boolean }[],
+): string | null {
+  return versions.find((version) => version.active)?.id ?? null;
 }
 
 export function tickerActivityHasRows(

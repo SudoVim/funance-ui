@@ -1,6 +1,6 @@
 # Ticker dashboard (`/app/portfolios/:portfolioId/funds/:fundId/tickers/:symbol`)
 
-Scope page for one fund ticker: market value and cost basis from portfolio-version snapshots, annualized return for shares still held in the fund, lifetime brokerage activity aggregates, and a stacked value chart (no allocation bar).
+Scope page for one fund ticker: market value and cost basis from portfolio-version snapshots, annualized return for shares still held in the fund, lifetime brokerage activity aggregates, a collapsible **Brokerage activity** section for the active portfolio version window (`docs/version-activity.md`), and a stacked value chart (no allocation bar).
 
 ## Summary row
 

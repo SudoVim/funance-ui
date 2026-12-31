@@ -46,6 +46,9 @@ export function* loadVersionActivity({
   if (request.fund) {
     searchParams.set("fund", request.fund);
   }
+  if (request.ticker) {
+    searchParams.set("ticker", request.ticker);
+  }
   const query = searchParams.toString();
   const response: APIResponse = yield call(authRequest, {
     path: `/portfolio_versions/${encodeURIComponent(request.versionId)}/activity/${query ? `?${query}` : ""}`,

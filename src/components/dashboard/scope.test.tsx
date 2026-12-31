@@ -165,4 +165,20 @@ describe("shared holding layout", () => {
       "Loading fund…",
     );
   });
+
+  it("places brokerage activity between the summary and the charts", () => {
+    const component = shallow(
+      <HoldingPage
+        crumbs={[{ to: "/app", label: "Portfolios" }]}
+        portfolioName="Main"
+        status={null}
+        title="Growth"
+        summary={<Figure {...terms.marketValue} value="$1" />}
+        brokerageActivity={<span>activity</span>}
+        charts={<span>chart</span>}
+      />,
+    );
+    expect(component.find("span").at(0).props().children).toEqual("activity");
+    expect(component.find("span").at(1).props().children).toEqual("chart");
+  });
 });

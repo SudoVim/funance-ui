@@ -18,6 +18,7 @@ import {
 } from "components/dashboard/scope";
 import { money, pageResults, percent } from "components/week/format";
 import { AllocationRow } from "./AllocationRow";
+import { VersionActivityPanel } from "./VersionActivityPanel";
 import { ConfidenceRolledUpDelta } from "./ConfidenceRolledUpDelta";
 import { rolledUpConfidenceDeltaPoints } from "./confidenceDelta";
 import { activityForTicker } from "./versionActivityView";
@@ -667,6 +668,7 @@ export const FundVersionPage: React.FC = () => {
                 : "Previewing the new budget…"}
           </Typography>
         )}
+      <VersionActivityPanel versionId={versionId} fund={fund.fund} />
       <Typography variant="h6">Positions</Typography>
       {allocations.length === 0 ? (
         <Typography variant="body2">No positions on this fund.</Typography>
