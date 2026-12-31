@@ -68,6 +68,15 @@ function expectLabeledScrollRegion(
   expect(scrollRegions).toHaveLength(1);
 }
 
+function stackedLabels(tree: ReturnType<typeof shallow>): string[] {
+  const labels: string[] = [];
+  const nodes = tree.find("ActivityStackedLabel");
+  for (let index = 0; index < nodes.length; index += 1) {
+    labels.push((nodes.at(index).props() as { label: string }).label);
+  }
+  return labels;
+}
+
 describe("VersionActivityTrades", () => {
   it("formats trade notionals with money()", () => {
     const tree = shallow(
@@ -83,16 +92,21 @@ describe("VersionActivityTrades", () => {
     );
     expectLabeledScrollRegion(tree, `${terms.versionTrades.label} table`);
   });
-});
 
-function stackedLabels(tree: ReturnType<typeof shallow>): string[] {
-  const labels: string[] = [];
-  const nodes = tree.find("ActivityStackedLabel");
-  for (let index = 0; index < nodes.length; index += 1) {
-    labels.push((nodes.at(index).props() as { label: string }).label);
-  }
-  return labels;
-}
+  it("labels stacked trade fields with the desktop header terms", () => {
+    const tree = shallow(
+      <VersionActivityTrades expanded actions={[sampleTrade]} />,
+    );
+    expect(stackedLabels(tree)).toEqual([
+      terms.symbol.label,
+      terms.tradeDate.label,
+      terms.tradeType.label,
+      terms.quantity.label,
+      terms.price.label,
+      terms.amount.label,
+    ]);
+  });
+});
 
 describe("VersionActivitySales", () => {
   it("labels the horizontal scroll region for assistive tech", () => {

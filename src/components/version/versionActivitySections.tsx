@@ -20,6 +20,7 @@ import {
   capActivityRows,
   tradeActionLabel,
 } from "./versionActivityView";
+import { ActivityStackedLabel } from "./ActivityStackedLabel";
 
 type ExpandState = {
   trades: boolean;
@@ -55,27 +56,6 @@ const activityTableScrollSx = {
   overflowX: { xs: "visible" as const, sm: "auto" as const },
   WebkitOverflowScrolling: "touch" as const,
 };
-
-function ActivityStackedLabel({
-  label,
-  color,
-}: {
-  label: string;
-  color?: string;
-}) {
-  return (
-    <Box
-      component="span"
-      sx={{
-        display: { sm: "none" },
-        fontWeight: 600,
-        ...(color ? { color } : {}),
-      }}
-    >
-      {label}:{" "}
-    </Box>
-  );
-}
 
 function ActivityDesktopHeader({
   columns,
@@ -220,22 +200,12 @@ export function VersionActivityTrades({
                     ...activityGridCellSx,
                   }}
                 >
-                  <Box
-                    component="span"
-                    sx={{ display: { sm: "none" }, fontWeight: 600 }}
-                  >
-                    {terms.symbol.label}:{" "}
-                  </Box>
+                  <ActivityStackedLabel label={terms.symbol.label} />
                   {row.ticker}
                 </Typography>
               )}
               <Typography variant="body2" sx={activityGridCellSx}>
-                <Box
-                  component="span"
-                  sx={{ display: { sm: "none" }, fontWeight: 600 }}
-                >
-                  {terms.tradeDate.label}:{" "}
-                </Box>
+                <ActivityStackedLabel label={terms.tradeDate.label} />
                 {row.date}
               </Typography>
               <Typography
@@ -246,43 +216,22 @@ export function VersionActivityTrades({
                   ...activityGridCellSx,
                 }}
               >
-                <Box
-                  component="span"
-                  sx={{
-                    display: { sm: "none" },
-                    fontWeight: 600,
-                    color: "text.primary",
-                  }}
-                >
-                  {terms.tradeType.label}:{" "}
-                </Box>
+                <ActivityStackedLabel
+                  label={terms.tradeType.label}
+                  color="text.primary"
+                />
                 {tradeActionLabel(row.action)}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
-                <Box
-                  component="span"
-                  sx={{ display: { sm: "none" }, fontWeight: 600 }}
-                >
-                  {terms.quantity.label}:{" "}
-                </Box>
+                <ActivityStackedLabel label={terms.quantity.label} />
                 {row.quantity}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
-                <Box
-                  component="span"
-                  sx={{ display: { sm: "none" }, fontWeight: 600 }}
-                >
-                  {terms.price.label}:{" "}
-                </Box>
+                <ActivityStackedLabel label={terms.price.label} />
                 {money(row.price)}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
-                <Box
-                  component="span"
-                  sx={{ display: { sm: "none" }, fontWeight: 600 }}
-                >
-                  {terms.amount.label}:{" "}
-                </Box>
+                <ActivityStackedLabel label={terms.amount.label} />
                 {money(row.notional)}
               </Typography>
               <Typography

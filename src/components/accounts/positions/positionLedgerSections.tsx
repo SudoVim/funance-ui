@@ -20,6 +20,7 @@ import {
   capActivityRows,
   tradeActionLabel,
 } from "components/version/versionActivityView";
+import { ActivityStackedLabel } from "components/version/ActivityStackedLabel";
 
 const TRADES_GRID_SM =
   "72px minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr)";
@@ -44,27 +45,6 @@ const activityTableScrollSx = {
   overflowX: { xs: "visible" as const, sm: "auto" as const },
   WebkitOverflowScrolling: "touch" as const,
 };
-
-function ActivityStackedLabel({
-  label,
-  color,
-}: {
-  label: string;
-  color?: string;
-}) {
-  return (
-    <Box
-      component="span"
-      sx={{
-        display: { sm: "none" },
-        fontWeight: 600,
-        ...(color ? { color } : {}),
-      }}
-    >
-      {label}:{" "}
-    </Box>
-  );
-}
 
 function ActivityDesktopHeader({
   columns,
