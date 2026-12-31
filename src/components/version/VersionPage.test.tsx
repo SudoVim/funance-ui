@@ -1,10 +1,18 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { describe, beforeEach, it, expect, vi } from "vitest";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router";
 import { shallow } from "test/shallow";
 import { VersionPage } from "./VersionPage";
 import { VersionRedirect } from "./VersionRedirect";
+
+vi.mock("react", async (importOriginal) => {
+  const original = await importOriginal<typeof import("react")>();
+  return {
+    ...original,
+    useEffect: vi.fn(),
+  };
+});
 
 vi.mock("react-redux", () => {
   return {
@@ -32,6 +40,13 @@ function retrieved(data) {
 
 function emptyEndpoint() {
   return { isFilled: false };
+}
+
+function runEffects() {
+  const effects = useEffect.mock.calls.map(([effect]) => effect);
+  effects.forEach((effect) => {
+    effect();
+  });
 }
 
 const portfolio = { id: "p1", name: "Main" };
@@ -152,15 +167,67 @@ function versionButtons(component: ReturnType<typeof shallow>) {
   return found;
 }
 
+const listAllocation = {
+  id: "a1",
+  version: "fv-sell",
+  ticker: "GLDM",
+  current_price: "72",
+  weekly_confidence: 10,
+  monthly_confidence: 10,
+  quarterly_confidence: 10,
+  shares: 1000,
+  version_action: "SELL_REMOVE_SHARES",
+  modify_shares: 7,
+  position_shares: 484,
+  position_value: "80",
+  budget: "90",
+  budget_delta: "10",
+  suggested_shares: 1000,
+  suggested_change: "0",
+};
+
+const fundWithPlannedSell = {
+  id: "fv-sell",
+  fund: "f1",
+  fund_name: "Gold",
+  portfolio_version: "v-now",
+  active: true,
+  portfolio_shares: 505,
+  version_action: "HOLD",
+  modify_shares: 0,
+  position_value: "80",
+  trade_window_as_of: "2026-12-23",
+  trade_window_days: 30,
+  allocations: [listAllocation],
+};
+
 describe("portfolio version page", () => {
+  const dispatch = vi.fn();
+
   beforeEach(() => {
+    dispatch.mockReset();
+    useEffect.mockReset();
     useDispatch.mockReset();
-    useDispatch.mockReturnValue(vi.fn());
+    useDispatch.mockReturnValue(dispatch);
     useSelector.mockReset();
     useNavigate.mockReset();
     useNavigate.mockReturnValue(vi.fn());
     useParams.mockReset();
     useParams.mockReturnValue({ portfolioId: "p1", versionId: "v-now" });
+  });
+
+  it("corrects fund-versions list as_of when trade_window_as_of mismatches a planned sell", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 23));
+    mockPage({ version: activeVersion, funds: [fundWithPlannedSell] });
+    shallow(<VersionPage />);
+    runEffects();
+    const lists = dispatch.mock.calls
+      .filter(([action]) => action.type === "week.fundVersions.list/fetchPage")
+      .map(([action]) => action.payload.as_of);
+    expect(lists.at(-1)).toEqual("2026-12-28");
+    expect(lists).toContain("2026-12-28");
+    vi.useRealTimers();
   });
 
   it("shows the active plan with live values and editable funds", () => {

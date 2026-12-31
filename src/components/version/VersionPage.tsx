@@ -118,6 +118,28 @@ export const VersionPage: React.FC = () => {
     reload();
   }, [dispatch, portfolioId, reload]);
 
+  useEffect(() => {
+    if (!fundVersionsPage.isFilled || !fundVersionsPage.success) {
+      return;
+    }
+    const funds = pageResults<FundVersion>(fundVersionsPage);
+    if (funds.length === 0) {
+      return;
+    }
+    const expectedAsOf = tradeWindowAsOfForFundVersions(funds);
+    const asOfFromApi = funds[0]?.trade_window_as_of;
+    if (asOfFromApi == null || asOfFromApi === expectedAsOf) {
+      return;
+    }
+    dispatch(
+      actions.week.fundVersions.list.fetchPage({
+        ...PAGE,
+        portfolioVersion: versionId,
+        as_of: expectedAsOf,
+      }),
+    );
+  }, [dispatch, fundVersionsPage, versionId]);
+
   const liveVersion =
     versionEndpoint.isFilled && versionEndpoint.success
       ? versionEndpoint.data

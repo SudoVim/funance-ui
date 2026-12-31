@@ -186,7 +186,7 @@ export const ConfidencePage: React.FC = () => {
 
   const tradeWindowAsOf = useCallback(
     () =>
-      tradeWindowAsOfParam(undefined, {
+      tradeWindowAsOfParam(new Date(), {
         plannedSell: isPlannedPositionSell(
           positionActionForTradeWindowRef.current,
         ),

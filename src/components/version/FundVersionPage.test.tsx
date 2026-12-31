@@ -233,6 +233,30 @@ describe("fund version page", () => {
     expect(retrieves.length).toBeLessThanOrEqual(2);
   });
 
+  it("corrects retrieve as_of when trade_window_as_of mismatches a planned sell", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 23));
+    mockPage({
+      version: activeVersion,
+      fund: {
+        ...fundVersion,
+        trade_window_as_of: "2026-12-23",
+        trade_window_days: 30,
+        allocations: [{ ...allocation, version_action: "SELL_REMOVE_SHARES" }],
+      },
+    });
+    shallow(<FundVersionPage />);
+    runEffects();
+    const asOfValues = dispatch.mock.calls
+      .filter(
+        ([action]) => action.type === "week.fundVersions.retrieve/request",
+      )
+      .map(([action]) => action.payload.as_of);
+    expect(asOfValues.at(-1)).toEqual("2026-12-28");
+    expect(asOfValues).toContain("2026-12-28");
+    vi.useRealTimers();
+  });
+
   it("retrieves with sale-session as_of when a position is planned to sell", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 23));
