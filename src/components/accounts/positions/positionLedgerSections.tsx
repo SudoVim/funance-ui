@@ -20,6 +20,7 @@ import {
   capActivityRows,
   tradeActionLabel,
 } from "components/version/versionActivityView";
+import { ActivityStackedLabel } from "components/version/ActivityStackedLabel";
 
 const TRADES_GRID_SM =
   "72px minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr) minmax(72px, 0.5fr)";
@@ -156,6 +157,7 @@ export function PositionLedgerTrades({
               }}
             >
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.tradeDate.label} />
                 {row.purchased_on}
               </Typography>
               <Typography
@@ -166,18 +168,26 @@ export function PositionLedgerTrades({
                   ...activityGridCellSx,
                 }}
               >
+                <ActivityStackedLabel
+                  label={terms.tradeType.label}
+                  color="text.primary"
+                />
                 {tradeActionLabel(row.action)}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.quantity.label} />
                 {row.quantity}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.remainingQuantity.label} />
                 {row.remaining_quantity ?? "—"}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.price.label} />
                 {money(row.price)}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.amount.label} />
                 {notional(row.quantity, row.price)}
               </Typography>
             </Box>
@@ -249,18 +259,23 @@ export function PositionLedgerSales({
               }}
             >
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.purchaseDate.label} />
                 {row.purchase_date}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.purchasePrice.label} />
                 {money(row.purchase_price)}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.saleDate.label} />
                 {row.sale_date}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.price.label} />
                 {money(row.sale_price)}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.quantity.label} />
                 {row.quantity}
               </Typography>
               <Typography
@@ -276,6 +291,10 @@ export function PositionLedgerSales({
                   ...activityGridCellSx,
                 }}
               >
+                <ActivityStackedLabel
+                  label={terms.realizedGain.label}
+                  color="text.primary"
+                />
                 {money(row.profit)}
               </Typography>
             </Box>
@@ -345,15 +364,19 @@ export function PositionLedgerGenerations({
               }}
             >
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.tradeDate.label} />
                 {row.date}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.generationEvent.label} />
                 {row.event}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.amount.label} />
                 {money(row.amount)}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.generationCostBasis.label} />
                 {money(row.cost_basis)}
               </Typography>
             </Box>
@@ -423,15 +446,19 @@ export function PositionLedgerAvailableLots({
               }}
             >
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.tradeDate.label} />
                 {row.purchased_on}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.quantity.label} />
                 {row.quantity}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.remainingQuantity.label} />
                 {row.remaining_quantity}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.price.label} />
                 {money(row.price)}
               </Typography>
             </Box>

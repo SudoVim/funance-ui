@@ -68,6 +68,15 @@ function expectLabeledScrollRegion(
   expect(scrollRegions).toHaveLength(1);
 }
 
+function stackedLabels(tree: ReturnType<typeof shallow>): string[] {
+  const labels: string[] = [];
+  const nodes = tree.find("ActivityStackedLabel");
+  for (let index = 0; index < nodes.length; index += 1) {
+    labels.push((nodes.at(index).props() as { label: string }).label);
+  }
+  return labels;
+}
+
 describe("VersionActivityTrades", () => {
   it("formats trade notionals with money()", () => {
     const tree = shallow(
@@ -83,6 +92,20 @@ describe("VersionActivityTrades", () => {
     );
     expectLabeledScrollRegion(tree, `${terms.versionTrades.label} table`);
   });
+
+  it("labels stacked trade fields with the desktop header terms", () => {
+    const tree = shallow(
+      <VersionActivityTrades expanded actions={[sampleTrade]} />,
+    );
+    expect(stackedLabels(tree)).toEqual([
+      terms.symbol.label,
+      terms.tradeDate.label,
+      terms.tradeType.label,
+      terms.quantity.label,
+      terms.price.label,
+      terms.amount.label,
+    ]);
+  });
 });
 
 describe("VersionActivitySales", () => {
@@ -92,6 +115,20 @@ describe("VersionActivitySales", () => {
     );
     expectLabeledScrollRegion(tree, `${terms.versionSalesLots.label} table`);
   });
+
+  it("labels stacked sale fields with the desktop header terms", () => {
+    const tree = shallow(
+      <VersionActivitySales expanded sales={[sampleSale]} />,
+    );
+    expect(stackedLabels(tree)).toEqual([
+      terms.symbol.label,
+      terms.saleDate.label,
+      "Sale",
+      terms.proceeds.label,
+      terms.purchaseDate.label,
+      terms.versionRealizedGain.label,
+    ]);
+  });
 });
 
 describe("VersionActivityGenerations", () => {
@@ -100,6 +137,30 @@ describe("VersionActivityGenerations", () => {
       <VersionActivityGenerations expanded generations={[sampleGeneration]} />,
     );
     expectLabeledScrollRegion(tree, `${terms.versionGenerations.label} table`);
+  });
+
+  it("labels stacked generation fields with the desktop header terms", () => {
+    const tree = shallow(
+      <VersionActivityGenerations
+        expanded
+        generations={[
+          {
+            ...sampleGeneration,
+            event: "return-of-capital",
+            funds: [{ id: "f1", name: "Land" }],
+          },
+        ]}
+      />,
+    );
+    expect(stackedLabels(tree)).toEqual([
+      terms.symbol.label,
+      terms.tradeDate.label,
+      terms.generationEvent.label,
+      terms.amount.label,
+      terms.generationCostBasis.label,
+    ]);
+    expect(tree.text()).toContain(`${terms.activityFunds.label}:`);
+    expect(tree.text()).toContain("Land");
   });
 });
 

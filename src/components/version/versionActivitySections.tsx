@@ -20,6 +20,7 @@ import {
   capActivityRows,
   tradeActionLabel,
 } from "./versionActivityView";
+import { ActivityStackedLabel } from "./ActivityStackedLabel";
 
 type ExpandState = {
   trades: boolean;
@@ -199,22 +200,12 @@ export function VersionActivityTrades({
                     ...activityGridCellSx,
                   }}
                 >
-                  <Box
-                    component="span"
-                    sx={{ display: { sm: "none" }, fontWeight: 600 }}
-                  >
-                    {terms.symbol.label}:{" "}
-                  </Box>
+                  <ActivityStackedLabel label={terms.symbol.label} />
                   {row.ticker}
                 </Typography>
               )}
               <Typography variant="body2" sx={activityGridCellSx}>
-                <Box
-                  component="span"
-                  sx={{ display: { sm: "none" }, fontWeight: 600 }}
-                >
-                  {terms.tradeDate.label}:{" "}
-                </Box>
+                <ActivityStackedLabel label={terms.tradeDate.label} />
                 {row.date}
               </Typography>
               <Typography
@@ -225,43 +216,22 @@ export function VersionActivityTrades({
                   ...activityGridCellSx,
                 }}
               >
-                <Box
-                  component="span"
-                  sx={{
-                    display: { sm: "none" },
-                    fontWeight: 600,
-                    color: "text.primary",
-                  }}
-                >
-                  {terms.tradeType.label}:{" "}
-                </Box>
+                <ActivityStackedLabel
+                  label={terms.tradeType.label}
+                  color="text.primary"
+                />
                 {tradeActionLabel(row.action)}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
-                <Box
-                  component="span"
-                  sx={{ display: { sm: "none" }, fontWeight: 600 }}
-                >
-                  {terms.quantity.label}:{" "}
-                </Box>
+                <ActivityStackedLabel label={terms.quantity.label} />
                 {row.quantity}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
-                <Box
-                  component="span"
-                  sx={{ display: { sm: "none" }, fontWeight: 600 }}
-                >
-                  {terms.price.label}:{" "}
-                </Box>
+                <ActivityStackedLabel label={terms.price.label} />
                 {money(row.price)}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
-                <Box
-                  component="span"
-                  sx={{ display: { sm: "none" }, fontWeight: 600 }}
-                >
-                  {terms.amount.label}:{" "}
-                </Box>
+                <ActivityStackedLabel label={terms.amount.label} />
                 {money(row.notional)}
               </Typography>
               <Typography
@@ -347,21 +317,19 @@ export function VersionActivitySales({
                 }}
               >
                 <Typography variant="body2" sx={activityGridCellSx}>
+                  <ActivityStackedLabel label={terms.symbol.label} />
                   {row.ticker}
                 </Typography>
                 <Typography variant="body2" sx={activityGridCellSx}>
-                  <Box
-                    component="span"
-                    sx={{ display: { sm: "none" }, fontWeight: 600 }}
-                  >
-                    {terms.saleDate.label}:{" "}
-                  </Box>
+                  <ActivityStackedLabel label={terms.saleDate.label} />
                   {row.sale_date}
                 </Typography>
                 <Typography variant="body2" sx={activityGridCellSx}>
+                  <ActivityStackedLabel label="Sale" />
                   {row.quantity} @ {money(row.sale_price)}
                 </Typography>
                 <Typography variant="body2" sx={activityGridCellSx}>
+                  <ActivityStackedLabel label={terms.proceeds.label} />
                   {money(row.proceeds)}
                 </Typography>
                 <Typography
@@ -369,6 +337,10 @@ export function VersionActivitySales({
                   color="text.secondary"
                   sx={activityGridCellSx}
                 >
+                  <ActivityStackedLabel
+                    label={terms.purchaseDate.label}
+                    color="text.primary"
+                  />
                   {row.purchase_date} @ {money(row.purchase_price)}
                 </Typography>
                 <Typography
@@ -379,6 +351,10 @@ export function VersionActivitySales({
                     ...activityGridCellSx,
                   }}
                 >
+                  <ActivityStackedLabel
+                    label={terms.versionRealizedGain.label}
+                    color="text.primary"
+                  />
                   {money(row.realized_gain)}
                 </Typography>
                 <Typography
@@ -456,15 +432,19 @@ export function VersionActivityGenerations({
               }}
             >
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.symbol.label} />
                 {row.ticker}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.tradeDate.label} />
                 {row.date}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.generationEvent.label} />
                 {row.event}
               </Typography>
               <Typography variant="body2" sx={activityGridCellSx}>
+                <ActivityStackedLabel label={terms.amount.label} />
                 {money(row.amount)}
               </Typography>
               <Typography
@@ -472,6 +452,10 @@ export function VersionActivityGenerations({
                 color="text.secondary"
                 sx={activityGridCellSx}
               >
+                <ActivityStackedLabel
+                  label={terms.generationCostBasis.label}
+                  color="text.primary"
+                />
                 {money(row.cost_basis)}
               </Typography>
               <Typography

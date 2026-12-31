@@ -18,9 +18,9 @@ The UI loads `GET /api/v1/portfolio_versions/{id}/activity/` (funance #169). Opt
 
 ## Surfaces
 
-| Surface           | Component              | Fetch                                           |
-| ----------------- | ---------------------- | ----------------------------------------------- |
-| Portfolio version | `VersionActivityPanel` | `versionActivity.request({ versionId, fund? })` |
-| Fund version row | `AllocationRecentActivity` | Parent `versionActivity.request({ versionId, fund })` once; per-ticker slice via `activityForTicker` |
+| Surface           | Component                  | Fetch                                                                                                |
+| ----------------- | -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Portfolio version | `VersionActivityPanel`     | `versionActivity.request({ versionId, fund? })`                                                      |
+| Fund version row  | `AllocationRecentActivity` | Parent `versionActivity.request({ versionId, fund })` once; per-ticker slice via `activityForTicker` |
 
-Mobile (`xs`): accordion sections. From `sm` through `md`, Trades, Sales, and Generations stack as full-width tables. From `lg` up they sit in three columns; each column scrolls horizontally when the card is narrower than the table needs. Lists cap at five rows per section with **Show all**.
+Mobile (`xs`): accordion sections. Desktop column headers hide below `sm`, and each stacked value uses the same header term (`Symbol`, `Date`, `Event`, `Amount`, `Cost basis`, and the matching trade and sale headers). `Funds` stays a labeled line on every width. From `sm` through `md`, Trades, Sales, and Generations stack as full-width tables. From `lg` up they sit in three columns; each column scrolls horizontally when the card is narrower than the table needs. Lists cap at five rows per section with **Show all**.
