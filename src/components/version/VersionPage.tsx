@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link as RouterLink, useParams } from "react-router";
-import { Box, Button, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, Typography } from "@mui/material";
+import { getError } from "features/api/request";
 import { actions, selectors } from "features";
 import { FundVersion, Portfolio, PortfolioVersion } from "features/week/types";
 import { terms } from "components/terms";
@@ -32,8 +33,10 @@ import {
   sortFundsByChange,
   startTotal,
   versionCash,
+  versionCommitted,
   versionLabel,
   versionMarketValue,
+  versionPlanningEditable,
   versionTotal,
 } from "./versionView";
 
@@ -67,8 +70,12 @@ export const VersionPage: React.FC = () => {
       portfolioVersion: versionId,
     }),
   );
+  const commitEndpoint = useSelector(
+    selectors.week.commitPortfolioVersion(versionId),
+  );
 
   const refreshAfterSave = useRef(false);
+  const committedHere = useRef(false);
   const [savedFunds, setSavedFunds] = useState<Record<string, FundVersion>>({});
 
   const reload = useCallback(() => {
@@ -111,7 +118,24 @@ export const VersionPage: React.FC = () => {
   useEffect(() => {
     setSavedFunds({});
     refreshAfterSave.current = false;
-  }, [versionId]);
+    committedHere.current = false;
+    dispatch(actions.week.commitPortfolioVersion.clear({ id: versionId }));
+  }, [dispatch, versionId]);
+
+  useEffect(() => {
+    if (!commitEndpoint.isFilled || !commitEndpoint.success) {
+      if (commitEndpoint.isFilled && !commitEndpoint.success) {
+        committedHere.current = false;
+      }
+      return;
+    }
+    if (!committedHere.current) {
+      return;
+    }
+    committedHere.current = false;
+    reload();
+    dispatch(actions.week.commitPortfolioVersion.clear({ id: versionId }));
+  }, [commitEndpoint, dispatch, reload, versionId]);
 
   useEffect(() => {
     if (!refreshAfterSave.current || !liveVersion || !liveFundVersions) {
@@ -179,12 +203,42 @@ export const VersionPage: React.FC = () => {
   const nextPath = neighbors.next
     ? portfolioVersionPath(portfolioId, neighbors.next.id)
     : null;
+  const planningEditable = versionPlanningEditable(version);
+  const locked = versionCommitted(version);
+  const commitError =
+    commitEndpoint.isFilled && !commitEndpoint.success
+      ? (getError(commitEndpoint.errorData) ?? "Could not lock this version.")
+      : null;
+  const committing = commitEndpoint.isLoading === true;
 
   return (
     <ScopeLayout>
       <ScopeCrumbs links={[{ to: "/app", label: "Portfolios" }]} />
       <ScopeTitle>{versionLabel(version)}</ScopeTitle>
+      {locked && version.active && (
+        <Chip label="Locked" size="small" color="default" variant="outlined" />
+      )}
       <PortfolioName>{portfolio?.name ?? "Portfolio"}</PortfolioName>
+      {version.active && planningEditable && (
+        <Button
+          variant="contained"
+          disabled={committing}
+          sx={tapTargetSx}
+          onClick={() => {
+            committedHere.current = true;
+            dispatch(
+              actions.week.commitPortfolioVersion.request({ id: versionId }),
+            );
+          }}
+        >
+          Lock version
+        </Button>
+      )}
+      {commitError && (
+        <Alert severity="error" sx={{ width: "100%" }}>
+          {commitError}
+        </Alert>
+      )}
       {version.active && (
         <Box
           component={RouterLink}
@@ -298,7 +352,7 @@ export const VersionPage: React.FC = () => {
             key={fund.id}
             fund={fund}
             currentValue={fundCurrentValue(version, fund)}
-            editable={version.active}
+            editable={planningEditable}
             portfolioId={portfolioId}
             versionId={versionId}
             onSaved={onFundSaved}

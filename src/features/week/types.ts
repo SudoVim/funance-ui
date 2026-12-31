@@ -163,6 +163,8 @@ export type PortfolioVersion = {
   portfolio: string;
   parent: string | null;
   active: boolean;
+  /** Set when the active version is locked; planning writes are blocked. */
+  committed_at: string | null;
   started_at: string | null;
   ended_at: string | null;
   start_cash: string | null;
@@ -379,6 +381,7 @@ export type WeekState = {
     updatePortfolioTickers: IndirectEndpoint<QueuedJob>;
     syncPerformance: IndirectEndpoint<QueuedJob>;
     createNewVersions: IndirectEndpoint<PortfolioVersion>;
+    commitPortfolioVersion: IndirectEndpoint<PortfolioVersion>;
     uploadDocument: IndirectEndpoint<UploadedDocument>;
     updateDocument: IndirectEndpoint<UploadedDocument>;
     updateCash: IndirectEndpoint<CashRow>;

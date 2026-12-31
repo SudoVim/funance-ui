@@ -49,7 +49,12 @@ import {
   previewMoneyDetail,
 } from "./versionActionPreview";
 import { tradeWindowAsOfParam } from "./tradeWindowWarning";
-import { fundActionPill, moneyDelta, versionLabel } from "./versionView";
+import {
+  fundActionPill,
+  moneyDelta,
+  versionLabel,
+  versionPlanningEditable,
+} from "./versionView";
 
 const PAGE = { page: 1 };
 
@@ -255,6 +260,7 @@ export const FundVersionPage: React.FC = () => {
     (item) => item.id === fundVersionId,
   );
   const versionActive = Boolean(version?.active);
+  const planningEditable = version ? versionPlanningEditable(version) : false;
   const candleTickers = allocationTickerKey(fund?.allocations);
   const remainingAllocationIds = new Set(
     (fund?.allocations ?? []).map((allocation) => allocation.id),
@@ -272,7 +278,7 @@ export const FundVersionPage: React.FC = () => {
     pending: previewPending,
   } = useVersionActionPreview({
     fundVersionId,
-    active: versionActive,
+    active: planningEditable,
     overlays: previewOverlays,
     paused: previewPaused,
   });
@@ -557,7 +563,7 @@ export const FundVersionPage: React.FC = () => {
           />
         )}
       </FigureRow>
-      {version.active && (
+      {planningEditable && (
         <Box
           sx={{
             display: "flex",
@@ -645,21 +651,22 @@ export const FundVersionPage: React.FC = () => {
           )}
         </Box>
       )}
-      {version.active && (previewPending || previewError || previewPaused) && (
-        <Typography
-          variant="body2"
-          color={previewError ? "error" : "text.secondary"}
-          data-preview-status={
-            previewError ? "error" : previewPaused ? "paused" : "pending"
-          }
-        >
-          {previewError
-            ? `${previewError} Editing and saving still work.`
-            : previewPaused
-              ? "Enter a whole number of shares to preview the new budget."
-              : "Previewing the new budget…"}
-        </Typography>
-      )}
+      {planningEditable &&
+        (previewPending || previewError || previewPaused) && (
+          <Typography
+            variant="body2"
+            color={previewError ? "error" : "text.secondary"}
+            data-preview-status={
+              previewError ? "error" : previewPaused ? "paused" : "pending"
+            }
+          >
+            {previewError
+              ? `${previewError} Editing and saving still work.`
+              : previewPaused
+                ? "Enter a whole number of shares to preview the new budget."
+                : "Previewing the new budget…"}
+          </Typography>
+        )}
       <Typography variant="h6">Positions</Typography>
       {allocations.length === 0 ? (
         <Typography variant="body2">No positions on this fund.</Typography>
@@ -669,14 +676,14 @@ export const FundVersionPage: React.FC = () => {
             key={allocation.id}
             allocation={allocation}
             currentValue={allocationCurrentValue(version, allocation)}
-            editable={version.active}
+            editable={planningEditable}
             portfolioId={portfolioId}
             fundId={fund.fund}
             versionId={versionId}
             fundVersionId={fundVersionId}
             preview={previewAllocations[allocation.id] ?? null}
             previewEdited={Boolean(drafts[allocation.id]?.overlay)}
-            onDraftChange={version.active ? onDraftChange : undefined}
+            onDraftChange={planningEditable ? onDraftChange : undefined}
             onSaved={onAllocationSaved}
             onRemoved={onAllocationRemoved}
             tradeWindow={{

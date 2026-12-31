@@ -373,6 +373,19 @@ export function* createNewVersions({
   });
 }
 
+export function* commitPortfolioVersion({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolio_versions/${encodeURIComponent(request.id)}/commit/`,
+    method: "POST",
+  });
+  yield call(endpoints.actions.commitPortfolioVersion.handleResponse, {
+    request,
+    response,
+  });
+}
+
 export function* uploadDocument({
   payload: request,
 }: EndpointAction<UploadDocumentRequest>) {
@@ -591,6 +604,10 @@ export function* sagas() {
   );
   yield takeEvery("week.actions.syncPerformance/request", syncPerformance);
   yield takeEvery("week.actions.createNewVersions/request", createNewVersions);
+  yield takeEvery(
+    "week.actions.commitPortfolioVersion/request",
+    commitPortfolioVersion,
+  );
   yield takeEvery("week.actions.uploadDocument/request", uploadDocument);
   yield takeEvery("week.actions.updateDocument/request", updateDocument);
   yield takeEvery("week.actions.updateCash/request", updateCash);

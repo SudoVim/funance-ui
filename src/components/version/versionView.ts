@@ -109,6 +109,18 @@ export function fundActionPill(fund: VersionFundRow): {
   };
 }
 
+export function versionCommitted(
+  version: Pick<PortfolioVersion, "committed_at">,
+): boolean {
+  return version.committed_at != null && version.committed_at !== "";
+}
+
+export function versionPlanningEditable(
+  version: Pick<PortfolioVersion, "active" | "committed_at">,
+): boolean {
+  return version.active && !versionCommitted(version);
+}
+
 export function calendarDay(value: string | null | undefined): string | null {
   if (!value) {
     return null;
@@ -289,7 +301,8 @@ export function neighborVersions(
 export function versionLabel(version: PortfolioVersion): string {
   const start = calendarDay(version.started_at) ?? version.id;
   if (version.active) {
-    return `Active ${start}`;
+    const locked = versionCommitted(version) ? " · Locked" : "";
+    return `Active ${start}${locked}`;
   }
   const end = calendarDay(version.ended_at);
   const days = versionDays(version.started_at, version.ended_at);

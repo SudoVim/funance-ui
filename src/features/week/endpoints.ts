@@ -308,6 +308,13 @@ export const endpoints = {
         getKeyFromRequest: idFromRequest,
       },
     ),
+    commitPortfolioVersion: createIndirectEndpointSlice<
+      IdRequest,
+      PortfolioVersion
+    >({
+      name: "week.actions.commitPortfolioVersion",
+      getKeyFromRequest: idFromRequest,
+    }),
     uploadDocument: createIndirectEndpointSlice<
       UploadDocumentRequest,
       UploadedDocument

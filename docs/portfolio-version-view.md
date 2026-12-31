@@ -45,7 +45,7 @@ Apply does not place the brokerage order. It rewrites allocation `shares`, and f
 
 Fund `modify_shares` counts portfolio allocation units. Position `modify_shares` counts brokerage shares.
 
-## Active vs closed
+## Active vs closed vs locked
 
 The admin page is the same for both. The UI page is not.
 
@@ -56,6 +56,12 @@ The admin page is the same for both. The UI page is not.
 - You can edit each fund row’s `portfolio_shares`, `version_action`, and `modify_shares`.
 - Rolled-up fund confidence is shown, not edited.
 - Apply buttons and per-ticker position actions wait for the fund version page. Per-ticker confidence edits live on the confidence page.
+
+**Locked active version** (`committed_at` set) freezes that plan without starting the next version:
+
+- The portfolio version page shows **Lock version** only while the active version is uncommitted. **Lock version** calls `POST /api/v1/portfolio_versions/{id}/commit/` (idempotent).
+- The title and an outlined **Locked** chip show the state. `versionPlanningEditable()` in `versionView.ts` is the single rule: `active && committed_at == null`. The same helper drives fund rows, fund version apply and preview, allocation edits, confidence saves, and shopping-list check toggles.
+- **Create new versions** on the week wizard still rolls forward; the new active version starts with `committed_at = null`.
 
 **Closed version** is history:
 
@@ -120,11 +126,12 @@ The page loads two fund payloads and merges them by fund-version id.
 
 | Request                                         | What it is for                                                                                                                                                                                                                                | What it leaves out                                                                                                                                                                                       |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/portfolio_versions/{id}/`          | Version cash, value, summary, sale revenue, dividend revenue, cost-basis change, value change separate from cost basis, and nested `fund_versions` with shares, fund action, start/end/position value, budget, and allocation value snapshots | Nested fund `confidence_percentage`. Nested allocation `version_action` and `modify_shares`. Nested allocation rows are `ticker_symbol`, `start_value`, `end_value`, `position_value`, and `cost_basis`. |
+| `GET /api/v1/portfolio_versions/{id}/`          | Version cash, value, summary, `committed_at`, sale revenue, dividend revenue, cost-basis change, value change separate from cost basis, and nested `fund_versions` with shares, fund action, start/end/position value, budget, and allocation value snapshots | Nested fund `confidence_percentage`. Nested allocation `version_action` and `modify_shares`. Nested allocation rows are `ticker_symbol`, `start_value`, `end_value`, `position_value`, and `cost_basis`. |
 | `GET /api/v1/fund_versions/?portfolio_version=` | Confidence, `shares`, `remaining_shares`, each allocation's `version_action`, `modify_shares`, and allocation `shares`                                                                                                                        | Nothing else this page merges into a fund row today.                                                                                                                                                     |
 | `GET /api/v1/portfolio_versions/{id}/activity/` | Trade blotter, FIFO sales, and generations for the version window; optional `fund` filter                                                                                                                                                     | Used by `VersionActivityPanel`; optional on fund version via `fund=` and per-ticker client filter.                                                                                                         |
 
-- Fund-row edits use `PATCH /api/v1/fund_versions/{id}/` with `portfolio_shares`, `version_action`, and `modify_shares`.
+- Fund-row edits use `PATCH /api/v1/fund_versions/{id}/` with `portfolio_shares`, `version_action`, and `modify_shares`. When the active version is committed, the API returns 400; the UI does not offer those editors.
+- Lock uses `POST /api/v1/portfolio_versions/{id}/commit/` for the portfolio’s active version only.
 - The week wizard lists versions and can create a new one. `FundAdjustments.tsx` is unused leftover from the old week page.
 
 Closed-version fund rows must use `end_value`. Live `position_value` on a nested fund version is today’s holding value, even after the portfolio version has closed. The same is true of nested allocation `position_value`.
