@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { shallow } from "test/shallow";
 import { useParams } from "react-router";
 
+import { actions } from "features";
 import { PositionWrapper } from "./position-wrapper";
 
 vi.mock("react", async (importOriginal) => {
@@ -25,13 +26,21 @@ vi.mock("react-redux", async (importOriginal) => {
   };
 });
 
-function mockSelector({ position }) {
+function mockSelector({
+  position,
+  account,
+  resolveEndpoint = { isEmpty: true },
+}) {
   let iteration = -1;
   useSelector.mockImplementation(() => {
-    iteration = (iteration + 1) % 1;
+    iteration = (iteration + 1) % 3;
     switch (iteration) {
       case 0:
         return position;
+      case 1:
+        return account;
+      case 2:
+        return resolveEndpoint;
     }
   });
 }
@@ -64,7 +73,7 @@ describe("PositionWrapper tests", () => {
   });
   it("sets the current position on mount and clears it on unmount", () => {
     useParams.mockReturnValue({ symbol: "AAPL" });
-    mockSelector({});
+    mockSelector({ account: { id: "a1", portfolio: null } });
     const component = shallow(<PositionWrapper />);
     const cleanup = useEffect.mock.calls[0][0]();
     expect(cleanup).not.toEqual(undefined);
@@ -75,11 +84,16 @@ describe("PositionWrapper tests", () => {
     });
 
     cleanup();
-    expect(dispatch).toHaveBeenCalledTimes(2);
-    expect(dispatch).toHaveBeenLastCalledWith({
-      type: "holdings.accounts.positions.current/setCurrentPosition",
-      payload: undefined,
-    });
+    expect(dispatch).toHaveBeenCalledWith(
+      actions.holdings.holdingAccountPositions.resolve.clear({
+        holdingAccountId: "a1",
+        tickerSymbol: "AAPL",
+        portfolioId: undefined,
+      }),
+    );
+    expect(dispatch).toHaveBeenCalledWith(
+      actions.holdings.holdingAccountPositions.clearLedger(),
+    );
   });
   it("does not render outlet if no current position is configured", () => {
     useParams.mockReturnValue({ symbol: "AAPL" });

@@ -329,6 +329,18 @@ export const terms = {
     label: "Amount",
     hint: "Quantity times price.",
   },
+  positionSyncedLedger: {
+    label: "Synced ledger",
+    hint: "Parsed brokerage rows for this holding-account position (split-adjusted units). Manual purchase rows above are a separate legacy list. Trade sells and FIFO sale lots are complementary views—do not add them together.",
+  },
+  availableLots: {
+    label: "Available lots",
+    hint: "Open buy lots with remaining quantity still available for FIFO sales.",
+  },
+  remainingQuantity: {
+    label: "Remaining",
+    hint: "Shares still open on this buy lot after prior FIFO sales.",
+  },
   versionActivity: {
     label: "Brokerage activity",
     hint: "Synced trades, FIFO sale lots, and cash generations in this portfolio version's calendar window. Sale and dividend revenue figures above are portfolio totals; these rows are the line items. A sell on the trade blotter and its FIFO lots are two views of the same disposal—do not add them together.",
@@ -360,6 +372,10 @@ export const terms = {
   generationCostBasis: {
     label: "Cost basis",
     hint: "Cost basis attributed to this generation row in the synced ledger.",
+  },
+  generationProfit: {
+    label: "Generation profit",
+    hint: "Total cash from dividends, cap gains, fees, and other synced generations on this position, before portfolio allocation.",
   },
   activityFunds: {
     label: "Funds",

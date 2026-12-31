@@ -9,6 +9,9 @@ import {
   getPurchase,
   deletePurchase,
   reloadPurchases,
+  resolveHoldingAccountPosition,
+  positionLedgerPage,
+  loadPositionLedger,
 } from "./sagas";
 import { authRequest } from "features/api";
 import { endpoints } from "./endpoints";
@@ -223,6 +226,91 @@ describe("test reloadPurchases", () => {
       .put({
         type: "holdings.accountPurchases.list/fetchPage",
         payload: { holdingAccountId: "account-id", fetchAll: true },
+      })
+      .next()
+      .isDone();
+  });
+});
+
+describe("resolveHoldingAccountPosition", () => {
+  it("resolves via holding_account and ticker list filters", () => {
+    const request = {
+      holdingAccountId: "acct-1",
+      tickerSymbol: "AAPL",
+      portfolioId: "port-1",
+    };
+    const apiPosition = { id: "pos-1", ticker_symbol: "AAPL" };
+    testSaga(resolveHoldingAccountPosition, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/holding_account_positions/?page=1&holding_account=acct-1&ticker=AAPL&portfolio=port-1",
+        method: "GET",
+      })
+      .next({
+        success: true,
+        data: { count: 1, results: [apiPosition] },
+      })
+      .call(endpoints.holdingAccountPositions.resolve.handleResponse, {
+        request,
+        response: {
+          success: true,
+          status: 200,
+          data: apiPosition,
+        },
+      })
+      .next()
+      .isDone();
+  });
+});
+
+describe("positionLedgerPage", () => {
+  const pageRequest = { payload: { positionId: "pos-1", page: 1 } };
+  const response = {};
+
+  it("fetches a ledger subroute", () => {
+    testSaga(
+      positionLedgerPage,
+      endpoints.holdingAccountPositions.actions,
+      "actions",
+      pageRequest,
+    )
+      .next()
+      .call(authRequest, {
+        path: "/holding_account_positions/pos-1/actions/?page=1",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.holdingAccountPositions.actions.handleResponse, {
+        request: pageRequest.payload,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+});
+
+describe("loadPositionLedger", () => {
+  it("loads all four ledger lists", () => {
+    testSaga(loadPositionLedger, { payload: "pos-9" })
+      .next()
+      .put({
+        type: "holdings.holdingAccountPositions.actions/fetchPage",
+        payload: { positionId: "pos-9", page: 1, fetchAll: true },
+      })
+      .next()
+      .put({
+        type: "holdings.holdingAccountPositions.sales/fetchPage",
+        payload: { positionId: "pos-9", page: 1, fetchAll: true },
+      })
+      .next()
+      .put({
+        type: "holdings.holdingAccountPositions.generations/fetchPage",
+        payload: { positionId: "pos-9", page: 1, fetchAll: true },
+      })
+      .next()
+      .put({
+        type: "holdings.holdingAccountPositions.availableLots/fetchPage",
+        payload: { positionId: "pos-9", page: 1, fetchAll: true },
       })
       .next()
       .isDone();

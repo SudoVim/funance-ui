@@ -21,4 +21,18 @@ export const actions = {
   positions: {
     current: currentPosition.actions,
   },
+  holdingAccountPositions: {
+    resolve: endpoints.holdingAccountPositions.resolve.actions,
+    actions: endpoints.holdingAccountPositions.actions.actions,
+    sales: endpoints.holdingAccountPositions.sales.actions,
+    generations: endpoints.holdingAccountPositions.generations.actions,
+    availableLots: endpoints.holdingAccountPositions.availableLots.actions,
+    loadLedger: (positionId: string) => ({
+      type: "holdings.holdingAccountPositions/loadLedger",
+      payload: positionId,
+    }),
+    clearLedger: () => ({
+      type: "holdings.holdingAccountPositions/clearLedger",
+    }),
+  },
 };
