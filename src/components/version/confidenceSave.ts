@@ -1,4 +1,5 @@
 import { actions } from "features";
+import { Dispatch, UnknownAction } from "redux";
 
 export type ConfidenceSaveParsed = {
   weekly: number | null;
@@ -7,7 +8,7 @@ export type ConfidenceSaveParsed = {
 };
 
 export function dispatchConfidenceSave(
-  dispatch: (action: unknown) => void,
+  dispatch: Dispatch<UnknownAction>,
   options: {
     planningEditable: boolean;
     allocationId: string;
