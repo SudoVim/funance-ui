@@ -32,11 +32,13 @@ The version page label **Confidence** is a different figure: fund `confidence_pe
 
 The unused `FundAdjustments.tsx` component can already `PATCH` those three fields, together with `version_action` and `modify_shares`. That leftover week-page editor is a field inventory. It is not this page.
 
-## Active vs closed
+## Active vs closed vs locked
 
-The version page already splits one `PortfolioVersion` into a working plan and history. Confidence edits follow that same split.
+The version page already splits one `PortfolioVersion` into a working plan and history. Confidence edits follow the same `versionPlanningEditable()` rule as fund rows and the shopping list: `active && committed_at == null`.
 
 **Active version** is the working plan. The allocation being edited belongs to the active fund version of the chosen fund. Saving writes that live allocation.
+
+**Locked active version** keeps the active fund version but turns off editors, preset buttons, candlesticks, and save. Read-only Figure cards and cadence-vs-prior deltas render only when `cadenceDeltas` is available—the same pattern as a closed version.
 
 **Closed version** is history. The three integers stored on that version's allocation are a point on the trend graph. This UI does not offer confidence edits on a closed version. Live candlesticks stay off a closed version. Those bars are today's market, not that week's plan.
 

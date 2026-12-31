@@ -319,6 +319,25 @@ describe("fund version page", () => {
     expect(action?.children).toEqual("remove individual");
   });
 
+  it("keeps a locked active version read-only and hides apply", () => {
+    mockPage({
+      version: {
+        ...activeVersion,
+        committed_at: "2026-12-30T18:00:00Z",
+      },
+      fund: fundVersion,
+    });
+    const component = shallow(<FundVersionPage />);
+    expect(component.find("Figure").at(1).props().value).toEqual("$80.00");
+    expect(component.find("Button").length).toEqual(0);
+    expect(component.find("AllocationRow").at(0).props().editable).toEqual(
+      false,
+    );
+    expect(
+      component.find("AllocationRow").at(0).props().onDraftChange,
+    ).toBeUndefined();
+  });
+
   it("shows closed history from end values and hides apply", () => {
     useParams.mockReturnValue({
       portfolioId: "p1",

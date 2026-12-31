@@ -345,6 +345,9 @@ export const ConfidencePage: React.FC = () => {
   }
 
   const saveConfidence = () => {
+    if (!planningEditable) {
+      return;
+    }
     if (
       parsed.weekly == null ||
       parsed.monthly == null ||

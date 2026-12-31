@@ -34,7 +34,9 @@ A fund and a position do not share one action list. Mixing the names is the usua
 
 `modify_shares` is used by `BUY`, `SELL_REMOVE_SHARES`, and `SELL_REALLOCATE_SHARES`. `HOLD` and `FLOAT` hide that field and keep the stored count.
 
-## Active vs closed
+## Active vs closed vs locked
+
+`versionPlanningEditable()` in `versionView.ts` is the single UI rule: `active && committed_at == null`. A **locked active** portfolio version (`committed_at` set) keeps live figures on this page but turns off every editor, apply button, reset, remove, and preview—the same surfaces as a closed version for position edits.
 
 **Active fund version** is the working plan:
 
@@ -46,6 +48,12 @@ A fund and a position do not share one action list. Mixing the names is the usua
 - The last finished weekly, monthly, and quarterly range is shown beside those integers. The reading does not write confidence.
 - Apply fund shares and apply position actions are available after the plan is saved.
 - Remaining shares is the unallocated fund-share pool: `FundVersion.shares` minus the sum of allocation `shares`.
+
+**Locked active fund version** freezes the plan without closing it:
+
+- Current market value stays live `position_value`, like an open active version.
+- Position actions, apply fund shares, apply position actions, reset positions to value, and remove position are hidden. Allocation rows are read-only.
+- Confidence integers stay visible; edits live on the confidence page, which is also read-only while locked.
 
 **Closed fund version** is history:
 
