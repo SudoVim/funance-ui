@@ -302,7 +302,7 @@ export function tickerNestedBrokerageHeld(
   symbol: string,
 ): string | undefined {
   const allocation = activeTickerAllocation(versions, fundId, symbol);
-  if (!allocation || allocation.position_shares === undefined) {
+  if (!allocation || allocation.position_shares == null) {
     return undefined;
   }
   return formatBrokerageHeldQuantity(allocation.position_shares);

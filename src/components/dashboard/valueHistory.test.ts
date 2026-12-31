@@ -249,6 +249,27 @@ describe("portfolio value history", () => {
     expect(tickerNestedBrokerageHeld([active], "g", "AAPL")).toEqual("484");
     expect(tickerNestedBrokerageHeld([active], "g", "MSFT")).toEqual(undefined);
     expect(tickerNestedBrokerageHeld([closed], "g", "AAPL")).toEqual(undefined);
+    const nullShares = version({
+      id: "v-null",
+      active: true,
+      fund_versions: [
+        fund({
+          fund: "g",
+          fund_name: "Growth",
+          position_value: "100",
+          allocations: [
+            {
+              ticker_symbol: "AAPL",
+              position_value: "100",
+              position_shares: null,
+            },
+          ],
+        }),
+      ],
+    });
+    expect(tickerNestedBrokerageHeld([nullShares], "g", "AAPL")).toEqual(
+      undefined,
+    );
   });
 
   it("carries the previous snapshot forward for each window", () => {

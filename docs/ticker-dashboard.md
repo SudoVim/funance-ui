@@ -11,4 +11,6 @@ Scope page for one fund ticker: market value and cost basis from portfolio-versi
 | Annualized return | `GET …/tickers/:symbol/interest` |
 | Purchases, proceeds, … | `GET …/tickers/:symbol/activity` |
 
-Brokerage **Held** is share count in the brokerage accounts, not fund allocation units (`shares` on the same nest). Prefer nested `position_shares` from `portfolio_versions` when the API provides it; otherwise total live open positions across the portfolio’s holding accounts.
+Brokerage **Held** is share count in the brokerage accounts, not fund allocation units (`shares` on the same nest). Prefer nested `position_shares` from `portfolio_versions` when the API provides a non-null integer; treat a missing field or JSON `null` as absent and use the open-position fallback.
+
+Nested **Held** is an integer: funance sums brokerage `quantity` and truncates with `int(sum(…))`, the same shape as `position_shares` on fund-version allocation rows. The fallback saga sums raw decimal quantities per account and may show up to eight fraction digits. This page does not mix the two formats—when the nest is present, **Held** shows the integer only.

@@ -131,7 +131,7 @@ export type VersionAllocation = {
   /** Fund allocation units for this ticker; optional until funance #166 ships. */
   shares?: number;
   /** Brokerage share count when nested under portfolio_versions (funance #176). */
-  position_shares?: number;
+  position_shares?: number | null;
   version_action?: string | null;
   modify_shares?: number;
 };
