@@ -223,6 +223,24 @@ describe("fund version page", () => {
       .filter((action) => action?.type === "week.versionActivity/request");
   }
 
+  it("retrieves with sale-session as_of when a position is planned to sell", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 23));
+    mockPage({ version: activeVersion, fund: fundVersion });
+    shallow(<FundVersionPage />);
+    runEffects();
+    const retrieve = dispatch.mock.calls.find(
+      ([action]) => action.type === "week.fundVersions.retrieve/request",
+    )?.[0];
+    expect(retrieve?.payload).toEqual(
+      expect.objectContaining({
+        id: "fv-1",
+        as_of: "2026-12-28",
+      }),
+    );
+    vi.useRealTimers();
+  });
+
   it("requests version activity once with the fund entity id", () => {
     mockPage({ version: activeVersion, fund: fundVersion });
     const component = shallow(<FundVersionPage />);

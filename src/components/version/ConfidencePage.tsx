@@ -64,6 +64,7 @@ import { CANDLE_PERIODS, confidenceInteger } from "./fundVersionView";
 import { fundVersionPath, portfolioVersionPath } from "./paths";
 import { TradeWindowBadge } from "./TradeWindowBadge";
 import {
+  isPlannedPositionSell,
   tradeWindowAsOfParam,
   tradeWindowBadgeModel,
 } from "./tradeWindowWarning";
@@ -165,8 +166,20 @@ export const ConfidencePage: React.FC = () => {
     quarterly: string;
   } | null>(null);
 
+  const tradeWindowAsOf = useCallback(() => {
+    const action =
+      allocation?.version_action ??
+      (fundEndpoint.isFilled && fundEndpoint.success
+        ? fundEndpoint.data.allocations.find((item) => item.ticker === symbol)
+            ?.version_action
+        : undefined);
+    return tradeWindowAsOfParam(undefined, {
+      plannedSell: isPlannedPositionSell(action),
+    });
+  }, [allocation?.version_action, fundEndpoint, symbol]);
+
   const reload = useCallback(() => {
-    const as_of = tradeWindowAsOfParam();
+    const as_of = tradeWindowAsOf();
     dispatch(actions.week.versions.retrieve.request({ id: versionId }));
     dispatch(
       actions.week.fundVersions.retrieve.request({ id: fundVersionId, as_of }),
@@ -174,16 +187,16 @@ export const ConfidencePage: React.FC = () => {
     if (fund?.fund) {
       setHistoryFetchPass((pass) => pass + 1);
     }
-  }, [dispatch, fund?.fund, fundVersionId, symbol, versionId]);
+  }, [dispatch, fund?.fund, fundVersionId, tradeWindowAsOf, versionId]);
 
   useEffect(() => {
-    const as_of = tradeWindowAsOfParam();
+    const as_of = tradeWindowAsOf();
     dispatch(actions.week.portfolios.list.fetchPage(PAGE));
     dispatch(actions.week.versions.retrieve.request({ id: versionId }));
     dispatch(
       actions.week.fundVersions.retrieve.request({ id: fundVersionId, as_of }),
     );
-  }, [dispatch, fundVersionId, portfolioId, versionId]);
+  }, [dispatch, fundVersionId, portfolioId, tradeWindowAsOf, versionId]);
 
   useEffect(() => {
     if (!fund?.fund) {

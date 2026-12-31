@@ -23,7 +23,7 @@ import { VersionActivityPanel } from "./VersionActivityPanel";
 import { shoppingListPath } from "components/shopping/paths";
 import { tapTargetSx } from "components/utils/tapTarget";
 import { portfolioVersionPath } from "./paths";
-import { tradeWindowAsOfParam } from "./tradeWindowWarning";
+import { tradeWindowAsOfForFundVersions } from "./tradeWindowWarning";
 import { overlayFundVersions, overlayNestedFunds } from "./savedRows";
 import {
   fundCurrentValue,
@@ -79,15 +79,20 @@ export const VersionPage: React.FC = () => {
   const [savedFunds, setSavedFunds] = useState<Record<string, FundVersion>>({});
 
   const reload = useCallback(() => {
+    const funds =
+      fundVersionsPage.isFilled && fundVersionsPage.success
+        ? pageResults<FundVersion>(fundVersionsPage)
+        : [];
+    const as_of = tradeWindowAsOfForFundVersions(funds);
     dispatch(actions.week.versions.retrieve.request({ id: versionId }));
     dispatch(
       actions.week.fundVersions.list.fetchPage({
         ...PAGE,
         portfolioVersion: versionId,
-        as_of: tradeWindowAsOfParam(),
+        as_of,
       }),
     );
-  }, [dispatch, versionId]);
+  }, [dispatch, fundVersionsPage, versionId]);
 
   const onFundSaved = useCallback(
     (saved: FundVersion) => {
