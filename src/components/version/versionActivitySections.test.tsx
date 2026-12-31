@@ -85,12 +85,35 @@ describe("VersionActivityTrades", () => {
   });
 });
 
+function stackedLabels(tree: ReturnType<typeof shallow>): string[] {
+  const labels: string[] = [];
+  const nodes = tree.find("ActivityStackedLabel");
+  for (let index = 0; index < nodes.length; index += 1) {
+    labels.push((nodes.at(index).props() as { label: string }).label);
+  }
+  return labels;
+}
+
 describe("VersionActivitySales", () => {
   it("labels the horizontal scroll region for assistive tech", () => {
     const tree = shallow(
       <VersionActivitySales expanded sales={[sampleSale]} />,
     );
     expectLabeledScrollRegion(tree, `${terms.versionSalesLots.label} table`);
+  });
+
+  it("labels stacked sale fields with the desktop header terms", () => {
+    const tree = shallow(
+      <VersionActivitySales expanded sales={[sampleSale]} />,
+    );
+    expect(stackedLabels(tree)).toEqual([
+      terms.symbol.label,
+      terms.saleDate.label,
+      "Sale",
+      terms.proceeds.label,
+      terms.purchaseDate.label,
+      terms.versionRealizedGain.label,
+    ]);
   });
 });
 
@@ -100,6 +123,30 @@ describe("VersionActivityGenerations", () => {
       <VersionActivityGenerations expanded generations={[sampleGeneration]} />,
     );
     expectLabeledScrollRegion(tree, `${terms.versionGenerations.label} table`);
+  });
+
+  it("labels stacked generation fields with the desktop header terms", () => {
+    const tree = shallow(
+      <VersionActivityGenerations
+        expanded
+        generations={[
+          {
+            ...sampleGeneration,
+            event: "return-of-capital",
+            funds: [{ id: "f1", name: "Land" }],
+          },
+        ]}
+      />,
+    );
+    expect(stackedLabels(tree)).toEqual([
+      terms.symbol.label,
+      terms.tradeDate.label,
+      terms.generationEvent.label,
+      terms.amount.label,
+      terms.generationCostBasis.label,
+    ]);
+    expect(tree.text()).toContain(`${terms.activityFunds.label}:`);
+    expect(tree.text()).toContain("Land");
   });
 });
 
