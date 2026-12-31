@@ -32,6 +32,7 @@ Assumptions:
 - Checked rows stay on the list, struck through and dimmed, so a finished trade can be unchecked.
 - A ticker with no current price is omitted from the trades and listed in `skipped_no_price`. The page shows a notice naming those tickers.
 - No active version means there is no working plan to shop. The page says so and does not offer checks.
+- A **locked** active version (`committed_at` set) still has a shopping list, but checkboxes stay disabled until Michael creates a new version with `committed_at = null`. The page loads the active version retrieve to apply the same `versionPlanningEditable()` rule as the portfolio version page. Until that retrieve succeeds, checks stay disabled (fail-closed, not a lock bypass).
 - The shopping list does not place a brokerage order. Apply on the fund version page still only rewrites allocation shares.
 
 ## Data
