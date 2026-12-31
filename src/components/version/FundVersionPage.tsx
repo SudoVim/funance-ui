@@ -331,15 +331,23 @@ export const FundVersionPage: React.FC = () => {
     if (!fundEntityId) {
       return;
     }
-    const as_of = tradeWindowAsOfForAllocations(fund?.allocations ?? []);
+    if (recentActivityEndpoint.isFilled) {
+      return;
+    }
     dispatch(
       actions.week.recentActivity.request({
         portfolioId,
         fund: fundEntityId,
-        as_of,
+        as_of: tradeWindowAsOf,
       }),
     );
-  }, [dispatch, fund?.allocations, fundEntityId, portfolioId]);
+  }, [
+    dispatch,
+    fundEntityId,
+    portfolioId,
+    tradeWindowAsOf,
+    recentActivityEndpoint.isFilled,
+  ]);
 
   useEffect(() => {
     if (!refreshAfterSave.current || !liveFund) {

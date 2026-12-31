@@ -95,6 +95,7 @@ export const FundPage: React.FC = () => {
           success={interestEndpoint.isFilled && interestEndpoint.success}
           rate={rate}
           held="Shares in this fund"
+          lifetimeBand
           activity={activity}
           activityError={
             activityEndpoint.isFilled && !activityEndpoint.success

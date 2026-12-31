@@ -207,6 +207,7 @@ export function HoldingSummary({
   activity = null,
   after = null,
   activityError = null,
+  lifetimeBand = false,
 }: {
   before?: React.ReactNode;
   value: string | null;
@@ -220,7 +221,10 @@ export function HoldingSummary({
   activity?: FundActivity | null;
   after?: React.ReactNode;
   activityError?: string | null;
+  /** Fund and ticker dashboards: always label the holding band; lifetime when loaded. */
+  lifetimeBand?: boolean;
 }) {
+  const showLifetimeSection = Boolean(lifetimeBand || activity);
   const holdingRow = (
     <FigureRow>
       {before}
@@ -234,10 +238,10 @@ export function HoldingSummary({
         rate={rate}
         held={held}
       />
-      {!activity ? after : null}
+      {!showLifetimeSection ? after : null}
     </FigureRow>
   );
-  if (!activity) {
+  if (!showLifetimeSection) {
     return (
       <>
         {holdingRow}
@@ -253,16 +257,29 @@ export function HoldingSummary({
         </TermLabel>
       </Typography>
       {holdingRow}
-      <Typography variant="subtitle2">
-        <TermLabel hint={terms.lifetimeFiguresBand.hint}>
-          {terms.lifetimeFiguresBand.label}
-        </TermLabel>
-      </Typography>
-      <FigureRow>
-        <ActivityFigures activity={activity} />
-        {after}
-      </FigureRow>
-      {activityError && <UnavailableNote>{activityError}</UnavailableNote>}
+      {activity && (
+        <>
+          <Typography variant="subtitle2">
+            <TermLabel hint={terms.lifetimeFiguresBand.hint}>
+              {terms.lifetimeFiguresBand.label}
+            </TermLabel>
+          </Typography>
+          <FigureRow>
+            <ActivityFigures activity={activity} />
+            {after}
+          </FigureRow>
+        </>
+      )}
+      {!activity && activityError && (
+        <>
+          <Typography variant="subtitle2">
+            <TermLabel hint={terms.lifetimeFiguresBand.hint}>
+              {terms.lifetimeFiguresBand.label}
+            </TermLabel>
+          </Typography>
+          <UnavailableNote>{activityError}</UnavailableNote>
+        </>
+      )}
     </Box>
   );
 }

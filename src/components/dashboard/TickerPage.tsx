@@ -179,6 +179,7 @@ export const TickerPage: React.FC = () => {
             success={interestEndpoint.isFilled && interestEndpoint.success}
             rate={rate}
             held="Shares of this ticker"
+            lifetimeBand
             brokerageHeld={
               <BrokerageHeldFigure
                 filled={

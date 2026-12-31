@@ -44,9 +44,9 @@ describe("shared holding layout", () => {
         success
         rate="0.04"
         held="Shares you still hold"
+        lifetimeBand
         activity={activity}
         after={<Figure {...terms.realizedProfit} value="Up $1" />}
-        activityError="Fund activity is unavailable."
       />,
     );
     const rows = component.find("FigureRow");
@@ -61,9 +61,42 @@ describe("shared holding layout", () => {
     const interest = component.find("AnnualizedReturn").at(0).props();
     expect(interest.held).toEqual("Shares you still hold");
     expect(interest.rate).toEqual("0.04");
+  });
+
+  it("shows lifetime band error when activity failed", () => {
+    const component = shallow(
+      <HoldingSummary
+        value="20"
+        basis="15"
+        filled
+        success
+        rate="0.04"
+        held="Shares in this fund"
+        lifetimeBand
+        activity={null}
+        activityError="Fund activity is unavailable."
+      />,
+    );
     expect(component.find("UnavailableNote").at(0).props().children).toEqual(
       "Fund activity is unavailable.",
     );
+  });
+
+  it("labels the holding band before lifetime activity loads", () => {
+    const component = shallow(
+      <HoldingSummary
+        value="20"
+        basis="15"
+        filled
+        success
+        rate="0.04"
+        held="Shares in this fund"
+        lifetimeBand
+        activity={null}
+      />,
+    );
+    expect(component.find("TermLabel").length).toEqual(1);
+    expect(component.find("FigureRow").length).toEqual(1);
   });
 
   it("can show brokerage held before annualized return", () => {
