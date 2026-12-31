@@ -62,7 +62,11 @@ import {
 import { dispatchMissingAllocationHistoryPages } from "./confidenceHistoryFetch";
 import { CANDLE_PERIODS, confidenceInteger } from "./fundVersionView";
 import { fundVersionPath, portfolioVersionPath } from "./paths";
-import { tradeWindowAsOfParam } from "./tradeWindowWarning";
+import { TradeWindowBadge } from "./TradeWindowBadge";
+import {
+  tradeWindowAsOfParam,
+  tradeWindowBadgeModel,
+} from "./tradeWindowWarning";
 import { versionLabel, versionPlanningEditable } from "./versionView";
 
 const PAGE = { page: 1 };
@@ -357,6 +361,19 @@ export const ConfidencePage: React.FC = () => {
     });
   };
 
+  const tradeWindowBadge = tradeWindowBadgeModel(
+    allocation,
+    {
+      trade_window_as_of: fund.trade_window_as_of,
+      trade_window_days: fund.trade_window_days,
+    },
+    {
+      label: terms.tradeWindowBadge.label,
+      hintLead: terms.tradeWindowBadge.hintLead,
+      hintTail: terms.tradeWindowBadge.hintTail,
+    },
+  );
+
   return (
     <ScopeLayout>
       <ScopeCrumbs
@@ -373,14 +390,25 @@ export const ConfidencePage: React.FC = () => {
         ]}
       />
       <ScopeTitle>
-        <Typography
-          component={RouterLink}
-          to={tickerDashboardPath(portfolioId, fund.fund, allocation.ticker)}
-          variant="h5"
-          sx={{ color: "inherit", textDecoration: "none" }}
+        <Box
+          sx={{
+            display: "inline-flex",
+            alignItems: "center",
+            columnGap: 1,
+            rowGap: 0.5,
+            flexWrap: "wrap",
+          }}
         >
-          {allocation.ticker}
-        </Typography>
+          <Typography
+            component={RouterLink}
+            to={tickerDashboardPath(portfolioId, fund.fund, allocation.ticker)}
+            variant="h5"
+            sx={{ color: "inherit", textDecoration: "none" }}
+          >
+            {allocation.ticker}
+          </Typography>
+          {tradeWindowBadge && <TradeWindowBadge badge={tradeWindowBadge} />}
+        </Box>
       </ScopeTitle>
       <PortfolioName>{portfolio?.name ?? "Portfolio"}</PortfolioName>
       <Typography variant="body2" color="text.secondary">
