@@ -2,16 +2,48 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TRADE_WINDOW_DAYS,
   allocationShowsTradeWindowBadge,
+  allocationsIncludePlannedSell,
   isCalendarDayInTradeWindow,
+  saleOrderSessionCalendarDay,
   shiftCalendarDay,
+  tradeWindowAsOfForAllocations,
   tradeWindowAsOfParam,
   tradeWindowBadgeModel,
   tradeWindowStart,
 } from "./tradeWindowWarning";
 
 describe("tradeWindowWarning", () => {
-  it("uses local calendar day for as_of", () => {
+  it("uses local calendar day for as_of by default", () => {
     expect(tradeWindowAsOfParam(new Date(2026, 11, 20))).toEqual("2026-12-20");
+  });
+
+  it("uses the Monday sale session when plannedSell is set", () => {
+    // Wednesday 2026-12-23 -> next Monday 2026-12-28
+    expect(
+      tradeWindowAsOfParam(new Date(2026, 11, 23), { plannedSell: true }),
+    ).toEqual("2026-12-28");
+    expect(saleOrderSessionCalendarDay(new Date(2026, 11, 27))).toEqual(
+      "2026-12-28",
+    );
+    expect(saleOrderSessionCalendarDay(new Date(2026, 11, 28))).toEqual(
+      "2026-12-28",
+    );
+  });
+
+  it("anchors as_of on the sale session when allocations include a sell", () => {
+    const wednesday = new Date(2026, 11, 23);
+    expect(
+      tradeWindowAsOfForAllocations(
+        [{ version_action: "HOLD" }, { version_action: "SELL_REMOVE_SHARES" }],
+        wednesday,
+      ),
+    ).toEqual("2026-12-28");
+    expect(
+      tradeWindowAsOfForAllocations([{ version_action: "BUY" }], wednesday),
+    ).toEqual("2026-12-23");
+    expect(
+      allocationsIncludePlannedSell([{ version_action: "FLOAT" }]),
+    ).toEqual(false);
   });
 
   it("computes inclusive backward window bounds", () => {

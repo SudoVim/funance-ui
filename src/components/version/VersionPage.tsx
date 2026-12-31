@@ -23,7 +23,7 @@ import { VersionActivityPanel } from "./VersionActivityPanel";
 import { shoppingListPath } from "components/shopping/paths";
 import { tapTargetSx } from "components/utils/tapTarget";
 import { portfolioVersionPath } from "./paths";
-import { tradeWindowAsOfParam } from "./tradeWindowWarning";
+import { tradeWindowAsOfForFundVersions } from "./tradeWindowWarning";
 import { overlayFundVersions, overlayNestedFunds } from "./savedRows";
 import {
   fundCurrentValue,
@@ -76,15 +76,30 @@ export const VersionPage: React.FC = () => {
 
   const refreshAfterSave = useRef(false);
   const committedHere = useRef(false);
+  const fundVersionsForTradeWindowRef = useRef<
+    Array<{
+      allocations?: Array<{ version_action?: string | null }>;
+    }>
+  >([]);
   const [savedFunds, setSavedFunds] = useState<Record<string, FundVersion>>({});
 
+  useEffect(() => {
+    if (fundVersionsPage.isFilled && fundVersionsPage.success) {
+      fundVersionsForTradeWindowRef.current =
+        pageResults<FundVersion>(fundVersionsPage);
+    }
+  }, [fundVersionsPage]);
+
   const reload = useCallback(() => {
+    const as_of = tradeWindowAsOfForFundVersions(
+      fundVersionsForTradeWindowRef.current,
+    );
     dispatch(actions.week.versions.retrieve.request({ id: versionId }));
     dispatch(
       actions.week.fundVersions.list.fetchPage({
         ...PAGE,
         portfolioVersion: versionId,
-        as_of: tradeWindowAsOfParam(),
+        as_of,
       }),
     );
   }, [dispatch, versionId]);
@@ -102,6 +117,28 @@ export const VersionPage: React.FC = () => {
     dispatch(actions.week.portfolios.list.fetchPage(PAGE));
     reload();
   }, [dispatch, portfolioId, reload]);
+
+  useEffect(() => {
+    if (!fundVersionsPage.isFilled || !fundVersionsPage.success) {
+      return;
+    }
+    const funds = pageResults<FundVersion>(fundVersionsPage);
+    if (funds.length === 0) {
+      return;
+    }
+    const expectedAsOf = tradeWindowAsOfForFundVersions(funds);
+    const asOfFromApi = funds[0]?.trade_window_as_of;
+    if (asOfFromApi == null || asOfFromApi === expectedAsOf) {
+      return;
+    }
+    dispatch(
+      actions.week.fundVersions.list.fetchPage({
+        ...PAGE,
+        portfolioVersion: versionId,
+        as_of: expectedAsOf,
+      }),
+    );
+  }, [dispatch, fundVersionsPage, versionId]);
 
   const liveVersion =
     versionEndpoint.isFilled && versionEndpoint.success

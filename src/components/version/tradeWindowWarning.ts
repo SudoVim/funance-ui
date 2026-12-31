@@ -15,12 +15,80 @@ export type TradeWindowBadgeModel = {
   hint: string;
 };
 
+export function isPlannedPositionSell(
+  action: string | null | undefined,
+): boolean {
+  return action === "SELL_REMOVE_SHARES" || action === "SELL_REALLOCATE_SHARES";
+}
+
 /**
- * Local calendar date (`YYYY-MM-DD`) to send as `as_of` on fund-version reads.
- * Matches the server default timezone intent: the user's today, not UTC midnight.
+ * Monday session date when the next brokerage order would go out (local calendar).
+ * On Monday, that session is today; otherwise the next Monday.
  */
-export function tradeWindowAsOfParam(now = new Date()): string {
+export function saleOrderSessionCalendarDay(now = new Date()): string {
+  const weekday = now.getDay();
+  let daysUntilMonday: number;
+  if (weekday === 1) {
+    daysUntilMonday = 0;
+  } else if (weekday === 0) {
+    daysUntilMonday = 1;
+  } else {
+    daysUntilMonday = 8 - weekday;
+  }
+  const session = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + daysUntilMonday,
+  );
+  return localCalendarDay(session);
+}
+
+export type TradeWindowAsOfOptions = {
+  /** Anchor the wash-sale lookback on the Monday sale session, not local today. */
+  plannedSell?: boolean;
+};
+
+/**
+ * Calendar date (`YYYY-MM-DD`) to send as `as_of` on fund-version reads.
+ * Uses the sale session when warning on a planned sell; otherwise local today.
+ */
+export function tradeWindowAsOfParam(
+  now = new Date(),
+  options?: TradeWindowAsOfOptions,
+): string {
+  if (options?.plannedSell) {
+    return saleOrderSessionCalendarDay(now);
+  }
   return localCalendarDay(now);
+}
+
+export function allocationsIncludePlannedSell(
+  allocations: ReadonlyArray<{ version_action?: string | null }>,
+): boolean {
+  return allocations.some((allocation) =>
+    isPlannedPositionSell(allocation.version_action),
+  );
+}
+
+export function tradeWindowAsOfForAllocations(
+  allocations: ReadonlyArray<{ version_action?: string | null }>,
+  now = new Date(),
+): string {
+  return tradeWindowAsOfParam(now, {
+    plannedSell: allocationsIncludePlannedSell(allocations),
+  });
+}
+
+export function tradeWindowAsOfForFundVersions(
+  funds: ReadonlyArray<{
+    allocations?: ReadonlyArray<{ version_action?: string | null }>;
+  }>,
+  now = new Date(),
+): string {
+  const plannedSell = funds.some((fund) =>
+    allocationsIncludePlannedSell(fund.allocations ?? []),
+  );
+  return tradeWindowAsOfParam(now, { plannedSell });
 }
 
 function parseCalendarDay(

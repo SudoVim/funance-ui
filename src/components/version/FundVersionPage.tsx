@@ -49,7 +49,7 @@ import {
   previewByAllocationId,
   previewMoneyDetail,
 } from "./versionActionPreview";
-import { tradeWindowAsOfParam } from "./tradeWindowWarning";
+import { tradeWindowAsOfForAllocations } from "./tradeWindowWarning";
 import {
   fundActionPill,
   moneyDelta,
@@ -125,6 +125,9 @@ export const FundVersionPage: React.FC = () => {
   const appliedHere = useRef(false);
   const refreshAfterSave = useRef(false);
   const fundEntityIdRef = useRef<string | undefined>(undefined);
+  const allocationsForTradeWindowRef = useRef<
+    Array<{ version_action?: string | null }>
+  >([]);
   const [savedAllocations, setSavedAllocations] = useState<
     Record<string, Allocation>
   >({});
@@ -136,9 +139,18 @@ export const FundVersionPage: React.FC = () => {
     {},
   );
 
+  useEffect(() => {
+    if (fundEndpoint.isFilled && fundEndpoint.success) {
+      allocationsForTradeWindowRef.current =
+        fundEndpoint.data.allocations ?? [];
+    }
+  }, [fundEndpoint]);
+
   const reload = useCallback(
     (options?: { withActivity?: boolean }) => {
-      const as_of = tradeWindowAsOfParam();
+      const as_of = tradeWindowAsOfForAllocations(
+        allocationsForTradeWindowRef.current,
+      );
       dispatch(actions.week.versions.retrieve.request({ id: versionId }));
       dispatch(
         actions.week.fundVersions.retrieve.request({
@@ -227,6 +239,25 @@ export const FundVersionPage: React.FC = () => {
     dispatch(actions.week.interest.request({ id: portfolioId }));
     reload();
   }, [dispatch, portfolioId, reload]);
+
+  useEffect(() => {
+    if (!fundEndpoint.isFilled || !fundEndpoint.success) {
+      return;
+    }
+    const expectedAsOf = tradeWindowAsOfForAllocations(
+      fundEndpoint.data.allocations ?? [],
+    );
+    const asOfFromApi = fundEndpoint.data.trade_window_as_of;
+    if (asOfFromApi == null || asOfFromApi === expectedAsOf) {
+      return;
+    }
+    dispatch(
+      actions.week.fundVersions.retrieve.request({
+        id: fundVersionId,
+        as_of: expectedAsOf,
+      }),
+    );
+  }, [dispatch, fundEndpoint, fundVersionId]);
 
   const liveFund =
     fundEndpoint.isFilled && fundEndpoint.success ? fundEndpoint.data : null;
