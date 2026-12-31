@@ -110,7 +110,7 @@ describe("List tests", () => {
     const table = component.find("PaginatedTable");
     expect(table.props().headers).toEqual([
       { key: "name", name: "Name" },
-      { key: "shares", name: "Shares" },
+      { key: "shares", name: "Total fund shares" },
       { key: "remaining_shares", name: "Remaining shares" },
     ]);
     expect(

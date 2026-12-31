@@ -27,12 +27,14 @@ export const Fund: React.FC<Props> = ({}) => {
       <FigureRow>
         <Figure
           {...terms.totalFundShares}
-          value={String(fund.shares)}
+          value={fund.shares == null ? "—" : String(fund.shares)}
           marker="fund-total-shares"
         />
         <Figure
           {...terms.remainingShares}
-          value={String(fund.remaining_shares)}
+          value={
+            fund.remaining_shares == null ? "—" : String(fund.remaining_shares)
+          }
           marker="fund-remaining"
         />
       </FigureRow>

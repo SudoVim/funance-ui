@@ -56,4 +56,15 @@ describe("Fund tests", () => {
     expect(component.find("Figure").at(0).props().value).toEqual("1000");
     expect(component.find("Figure").at(1).props().value).toEqual("175");
   });
+  it("shows an em dash when share fields are missing", () => {
+    const fund = {
+      name: "fund-name",
+      shares: null,
+      remaining_shares: undefined,
+    };
+    mockSelector({ fund });
+    const component = shallow(<Fund {...props} />);
+    expect(component.find("Figure").at(0).props().value).toEqual("—");
+    expect(component.find("Figure").at(1).props().value).toEqual("—");
+  });
 });
