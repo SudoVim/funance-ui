@@ -373,6 +373,10 @@ export const terms = {
     label: "Cost basis",
     hint: "Cost basis attributed to this generation row in the synced ledger.",
   },
+  generationProfit: {
+    label: "Generation profit",
+    hint: "Total cash from dividends, cap gains, fees, and other synced generations on this position, before portfolio allocation.",
+  },
   activityFunds: {
     label: "Funds",
     hint: "Funds on this portfolio version that allocated this ticker.",

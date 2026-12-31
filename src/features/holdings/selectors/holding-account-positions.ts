@@ -9,20 +9,38 @@ import {
   HoldingAccountPositionSale,
 } from "../types";
 
+function positionIdFromLedgerPages(
+  pages: PaginatedEndpoint<unknown>["pages"] | undefined,
+): string | undefined {
+  const firstKey = Object.keys(pages ?? {})[0];
+  if (!firstKey) {
+    return undefined;
+  }
+  const colon = firstKey.indexOf(":");
+  if (colon === -1) {
+    return undefined;
+  }
+  return firstKey.slice(0, colon);
+}
+
 function collectPaginatedRows<P>(
   endpoint: PaginatedEndpoint<P>,
   getPage: (
     state: PaginatedEndpoint<P>,
-    request: { page: number },
+    request: { positionId: string; page: number },
   ) => PageEndpoint<P>,
 ): P[] {
   if (!endpoint.isFilled || endpoint.next) {
     return [];
   }
+  const positionId = positionIdFromLedgerPages(endpoint.pages);
+  if (!positionId) {
+    return [];
+  }
   let page = 1;
   const rows: P[] = [];
   while (true) {
-    const pageEndpoint = getPage(endpoint, { page });
+    const pageEndpoint = getPage(endpoint, { positionId, page });
     if (!pageEndpoint.isFilled || !pageEndpoint.success) {
       break;
     }
@@ -30,6 +48,29 @@ function collectPaginatedRows<P>(
     page++;
   }
   return rows;
+}
+
+export function ledgerEndpointPending(
+  endpoint: PaginatedEndpoint<unknown>,
+): boolean {
+  if (endpoint.isEmpty) {
+    return true;
+  }
+  if (!endpoint.isFilled) {
+    return endpoint.isLoading;
+  }
+  if (endpoint.errorData) {
+    return false;
+  }
+  if (endpoint.next) {
+    return true;
+  }
+  for (const page of Object.values(endpoint.pages ?? {})) {
+    if (page.isLoading) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function getResolveRequest(
@@ -98,5 +139,6 @@ export const selectors = {
     salesEndpoint: getSalesEndpoint,
     generationsEndpoint: getGenerationsEndpoint,
     availableLotsEndpoint: getAvailableLotsEndpoint,
+    isPending: ledgerEndpointPending,
   },
 };

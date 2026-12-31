@@ -32,8 +32,9 @@ export type ResolveHoldingAccountPositionRequest = EndpointRequest & {
 export function resolveHoldingAccountPositionKey({
   holdingAccountId,
   tickerSymbol,
+  portfolioId,
 }: ResolveHoldingAccountPositionRequest) {
-  return `${holdingAccountId}:${tickerSymbol}`;
+  return `${holdingAccountId}:${tickerSymbol}:${portfolioId ?? ""}`;
 }
 
 export function holdingAccountPositionListKey({
@@ -50,11 +51,13 @@ export type PositionLedgerPageRequest = PaginatedEndpointRequest & {
   positionId: string;
 };
 
-export function positionLedgerPageKey({
-  positionId,
-  page,
-}: PositionLedgerPageRequest) {
-  return `${positionId}:${page || 1}`;
+export function positionLedgerPageKey(request: PositionLedgerPageRequest) {
+  const { positionId } = request;
+  if (request.url) {
+    const page = new URL(request.url).searchParams.get("page") ?? "1";
+    return `${positionId}:${page}`;
+  }
+  return `${positionId}:${request.page || 1}`;
 }
 
 export type ListAccountsRequest = PaginatedEndpointRequest & {};

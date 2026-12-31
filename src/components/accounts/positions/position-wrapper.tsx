@@ -30,6 +30,10 @@ export const PositionWrapper: React.FC<Props> = ({}) => {
   const resolveEndpoint = useSelector(
     selectors.holdings.holdingAccountPositions.resolve(resolveRequest),
   );
+  const resolvedPositionId =
+    resolveEndpoint.isFilled && resolveEndpoint.success
+      ? resolveEndpoint.data.id
+      : undefined;
 
   useEffect(() => {
     dispatch(actions.holdings.positions.current.setCurrentPosition({ symbol }));
@@ -54,15 +58,13 @@ export const PositionWrapper: React.FC<Props> = ({}) => {
   }, [account, dispatch, resolveRequest]);
 
   useEffect(() => {
-    if (!resolveEndpoint.isFilled || !resolveEndpoint.success) {
+    if (!resolvedPositionId) {
       return;
     }
     dispatch(
-      actions.holdings.holdingAccountPositions.loadLedger(
-        resolveEndpoint.data.id,
-      ),
+      actions.holdings.holdingAccountPositions.loadLedger(resolvedPositionId),
     );
-  }, [dispatch, resolveEndpoint]);
+  }, [dispatch, resolvedPositionId]);
 
   return <>{position ? <Outlet /> : null}</>;
 };

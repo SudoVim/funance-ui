@@ -15,9 +15,10 @@ export type Props = {
 };
 
 function ledgerLoading(
-  endpoints: Array<{ isLoading: boolean; isFilled: boolean }>,
+  endpoints: PaginatedEndpoint<unknown>[],
+  isPending: (endpoint: PaginatedEndpoint<unknown>) => boolean,
 ) {
-  return endpoints.some((endpoint) => endpoint.isLoading || !endpoint.isFilled);
+  return endpoints.some(isPending);
 }
 
 function ledgerErrorMessage(
@@ -59,15 +60,22 @@ export const PositionLedgerPanel: React.FC<Props> = ({ apiPosition }) => {
     selectors.holdings.holdingAccountPositions.ledger.availableLotsEndpoint,
   );
 
+  const ledgerPending =
+    selectors.holdings.holdingAccountPositions.ledger.isPending;
+
   const loading = useMemo(
     () =>
-      ledgerLoading([
-        actionsEndpoint,
-        salesEndpoint,
-        generationsEndpoint,
-        lotsEndpoint,
-      ]),
-    [actionsEndpoint, generationsEndpoint, lotsEndpoint, salesEndpoint],
+      ledgerLoading(
+        [actionsEndpoint, salesEndpoint, generationsEndpoint, lotsEndpoint],
+        ledgerPending,
+      ),
+    [
+      actionsEndpoint,
+      generationsEndpoint,
+      ledgerPending,
+      lotsEndpoint,
+      salesEndpoint,
+    ],
   );
 
   const ledgerError = useMemo(
@@ -122,9 +130,11 @@ export const PositionLedgerPanel: React.FC<Props> = ({ apiPosition }) => {
             {money(apiPosition.total_sale_profit)}
           </Typography>
           <Typography variant="body2">
-            <Box component="span" sx={{ fontWeight: 600 }}>
-              Generation profit:{" "}
-            </Box>
+            <TermLabel hint={terms.generationProfit.hint}>
+              <Box component="span" sx={{ fontWeight: 600 }}>
+                {terms.generationProfit.label}:{" "}
+              </Box>
+            </TermLabel>
             {money(apiPosition.total_generation_profit)}
           </Typography>
         </Box>
