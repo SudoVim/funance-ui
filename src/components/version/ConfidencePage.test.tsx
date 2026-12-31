@@ -213,7 +213,8 @@ describe("confidence page", () => {
     mockPage({ version: activeVersion, fund: fundVersion });
     const component = shallow(<ConfidencePage />);
     expect(
-      component.find("ScopeTitle").at(0).props().children.props.children,
+      component.find("ScopeTitle").at(0).props().children.props.children[0]
+        .props.children,
     ).toEqual("GLDM");
     expect(component.find("CandleChart").length).toEqual(3);
     expect(component.find("VersionActivityPanel").props()).toEqual(
@@ -350,6 +351,58 @@ describe("confidence page", () => {
     expect(component.find("ConfidencePageSkeleton").length).toEqual(1);
     expect(component.text()).not.toContain("Loading confidence");
     expect(component.find("CandleChart").length).toEqual(0);
+  });
+
+  it("shows a recent-trade badge when last buy or sell is in the window", () => {
+    mockPage({
+      version: activeVersion,
+      fund: {
+        ...fundVersion,
+        trade_window_as_of: "2026-12-20",
+        trade_window_days: 30,
+        allocations: [
+          {
+            ...allocation,
+            last_buy_on: "2026-12-01",
+            last_sell_on: null,
+          },
+        ],
+      },
+    });
+    const component = shallow(<ConfidencePage />);
+    expect(component.find("TradeWindowBadge").length).toEqual(1);
+    expect(
+      component.find("TradeWindowBadge").at(0).props().badge.label,
+    ).toEqual("Recent trade");
+    expect(
+      component.find("TradeWindowBadge").at(0).props().badge.hint,
+    ).toContain("2026-12-01");
+  });
+
+  it("omits the trade-window badge when trade dates are absent", () => {
+    mockPage({ version: activeVersion, fund: fundVersion });
+    const component = shallow(<ConfidencePage />);
+    expect(component.find("TradeWindowBadge").length).toEqual(0);
+  });
+
+  it("omits the trade-window badge when last buy or sell is outside the window", () => {
+    mockPage({
+      version: activeVersion,
+      fund: {
+        ...fundVersion,
+        trade_window_as_of: "2026-12-20",
+        trade_window_days: 30,
+        allocations: [
+          {
+            ...allocation,
+            last_buy_on: "2026-11-01",
+            last_sell_on: null,
+          },
+        ],
+      },
+    });
+    const component = shallow(<ConfidencePage />);
+    expect(component.find("TradeWindowBadge").length).toEqual(0);
   });
 
   it("keeps the trend chart on screen while history refetches", () => {
