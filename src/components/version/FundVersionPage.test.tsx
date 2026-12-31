@@ -227,6 +227,9 @@ describe("fund version page", () => {
     mockPage({ version: activeVersion, fund: fundVersion });
     const component = shallow(<FundVersionPage />);
     expect(component.find("AllocationRow").length).toEqual(1);
+    expect(component.find("VersionActivityPanel").props()).toEqual(
+      expect.objectContaining({ versionId: "v-now", fund: "f1" }),
+    );
     runEffects();
     const activityCalls = versionActivityDispatches();
     expect(activityCalls.length).toEqual(1);

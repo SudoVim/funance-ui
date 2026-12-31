@@ -10,7 +10,9 @@ import {
   PortfolioVersion,
 } from "features/week/types";
 import { pageResults } from "components/week/format";
+import { VersionActivityPanel } from "components/version/VersionActivityPanel";
 import { allocationConfidencePath } from "components/version/paths";
+import { activePortfolioVersionId } from "components/version/versionActivityView";
 import { fundDashboardPath, withRange } from "./paths";
 import { useHoldingRange } from "./range";
 import {
@@ -114,6 +116,7 @@ export const TickerPage: React.FC = () => {
       ? activityEndpoint.data
       : null;
   const positions = tickerPositionValue(versions, fundId, symbol);
+  const activityVersionId = activePortfolioVersionId(versions);
   const brokerageHeldTotal =
     brokerageHeldEndpoint.isFilled &&
     brokerageHeldEndpoint.success &&
@@ -188,6 +191,15 @@ export const TickerPage: React.FC = () => {
             </Typography>
           )}
         </>
+      }
+      brokerageActivity={
+        activityVersionId ? (
+          <VersionActivityPanel
+            versionId={activityVersionId}
+            fund={fundId}
+            ticker={symbol}
+          />
+        ) : null
       }
       charts={
         <ScopeCharts

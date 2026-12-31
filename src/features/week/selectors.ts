@@ -71,11 +71,13 @@ export const selectors = {
           symbol,
         },
       ),
-  versionActivity: (versionId: string, fund?: string) => (state: WeekRoot) =>
-    endpoints.versionActivity.getEndpoint(state.week.versionActivity, {
-      versionId,
-      fund,
-    }),
+  versionActivity:
+    (versionId: string, fund?: string, ticker?: string) => (state: WeekRoot) =>
+      endpoints.versionActivity.getEndpoint(state.week.versionActivity, {
+        versionId,
+        fund,
+        ticker,
+      }),
   shoppingList: (id: string, threshold: string) => (state: WeekRoot) =>
     endpoints.shoppingList.getEndpoint(state.week.shoppingList, {
       id,

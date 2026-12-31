@@ -1,6 +1,6 @@
 # Portfolio version brokerage activity
 
-Living note for structured ledger rows on portfolio and fund version pages.
+Living note for structured ledger rows on portfolio version, fund version, allocation, and dashboard fund/ticker pages.
 
 ## Purpose
 
@@ -18,9 +18,17 @@ The UI loads `GET /api/v1/portfolio_versions/{id}/activity/` (funance #169). Opt
 
 ## Surfaces
 
-| Surface           | Component                  | Fetch                                                                                                |
-| ----------------- | -------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Portfolio version | `VersionActivityPanel`     | `versionActivity.request({ versionId, fund? })`                                                      |
-| Fund version row  | `AllocationRecentActivity` | Parent `versionActivity.request({ versionId, fund })` once; per-ticker slice via `activityForTicker` |
+Each surface uses a collapsible **Brokerage activity** accordion (`VersionActivityPanel`), closed until opened. The panel requests activity on first expand, not while collapsed. After a successful load with no rows in the current scope, the body shows **No activity in this window** (including ticker-scoped panels). Allocation rows on the fund version page keep the existing collapsible **Recent activity** block.
 
-Mobile (`xs`): accordion sections. Desktop column headers hide below `sm`, and each stacked value uses the same header term (`Symbol`, `Date`, `Event`, `Amount`, `Cost basis`, and the matching trade and sale headers). `Funds` stays a labeled line on every width. From `sm` through `md`, Trades, Sales, and Generations stack as full-width tables. From `lg` up they sit in three columns; each column scrolls horizontally when the card is narrower than the table needs. Lists cap at five rows per section with **Show all**.
+| Surface            | Component                  | Fetch                                                                                                |
+| ------------------ | -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Portfolio version  | `VersionActivityPanel`     | `versionActivity.request({ versionId, fund? })`; fund dropdown                                       |
+| Fund dashboard     | `VersionActivityPanel`     | Active portfolio version, `fund=` this fund                                                          |
+| Ticker dashboard   | `VersionActivityPanel`     | Active portfolio version, `fund=` and `ticker=`                                                      |
+| Fund version       | `VersionActivityPanel`     | This version, `fund=` this fund                                                                      |
+| Allocation         | `VersionActivityPanel`     | This version, `fund=` and `ticker=`                                                                  |
+| Fund version row   | `AllocationRecentActivity` | Parent `versionActivity.request({ versionId, fund })` once; per-ticker slice via `activityForTicker` |
+
+Dashboard fund and ticker pages load the portfolio versions list and use the active version's window. If no version is active, the panel is omitted.
+
+Mobile (`xs`): accordion sections. Desktop column headers hide below `sm`, and each stacked value uses the same header term (`Symbol`, `Date`, `Event`, `Amount`, `Cost basis`, and the matching trade and sale headers). `Funds` stays a labeled line on every width. From `sm` through `md`, Trades, Sales, and Generations stack as full-width tables. From `lg` up they sit in three columns; each column scrolls horizontally when the card is narrower than the table needs. Lists cap at five rows per section with **Show all**. Ticker-scoped panels use the compact layout (no ticker column).

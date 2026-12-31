@@ -248,6 +248,7 @@ export function HoldingPage({
   status,
   title,
   summary,
+  brokerageActivity = null,
   charts,
 }: {
   crumbs: Crumb[];
@@ -255,6 +256,7 @@ export function HoldingPage({
   status: string | null;
   title: string;
   summary: React.ReactNode;
+  brokerageActivity?: React.ReactNode;
   charts: React.ReactNode;
 }) {
   return (
@@ -267,6 +269,7 @@ export function HoldingPage({
         <>
           <ScopeTitle>{title}</ScopeTitle>
           {summary}
+          {brokerageActivity}
           {charts}
         </>
       )}

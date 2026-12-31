@@ -216,6 +216,13 @@ describe("confidence page", () => {
       component.find("ScopeTitle").at(0).props().children.props.children,
     ).toEqual("GLDM");
     expect(component.find("CandleChart").length).toEqual(3);
+    expect(component.find("VersionActivityPanel").props()).toEqual(
+      expect.objectContaining({
+        versionId: "v-now",
+        fund: "f1",
+        ticker: "GLDM",
+      }),
+    );
     expect(component.find("Figure").at(0).props().value).toEqual("40%");
     expect(component.find("TextField").at(0).props().value).toEqual("10");
     expect(component.find("ConfidenceTrendChart").at(0).props().points).toEqual(

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   VERSION_ACTIVITY_ROW_CAP,
+  activePortfolioVersionId,
   activityForTicker,
   capActivityRows,
+  filterActivityByTicker,
   formatActivityWindow,
   tickerActivityHasRows,
 } from "./versionActivityView";
@@ -87,5 +89,23 @@ describe("versionActivityView", () => {
     expect(tickerActivityHasRows(activityForTicker(sample, "AAPL"))).toBe(true);
     expect(tickerActivityHasRows(activityForTicker(sample, "MSFT"))).toBe(true);
     expect(tickerActivityHasRows(null)).toBe(false);
+  });
+
+  it("keeps empty arrays when filtering a ticker with no rows", () => {
+    expect(filterActivityByTicker(sample, "NONE")).toEqual({
+      actions: [],
+      sales: [],
+      generations: [],
+    });
+  });
+
+  it("picks the active portfolio version id", () => {
+    expect(
+      activePortfolioVersionId([
+        { id: "old", active: false },
+        { id: "now", active: true },
+      ]),
+    ).toEqual("now");
+    expect(activePortfolioVersionId([{ id: "old", active: false }])).toBeNull();
   });
 });
