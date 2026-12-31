@@ -50,4 +50,11 @@ export const state = combineReducers({
   positions: combineReducers({
     current: currentPosition.reducer,
   }),
+  holdingAccountPositions: combineReducers({
+    resolve: endpoints.holdingAccountPositions.resolve.reducer,
+    actions: endpoints.holdingAccountPositions.actions.reducer,
+    sales: endpoints.holdingAccountPositions.sales.reducer,
+    generations: endpoints.holdingAccountPositions.generations.reducer,
+    availableLots: endpoints.holdingAccountPositions.availableLots.reducer,
+  }),
 });

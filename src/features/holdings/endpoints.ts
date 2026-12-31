@@ -9,7 +9,53 @@ import {
   HoldingAccount,
   HoldingAccountPurchase,
   AccountRequest,
+  HoldingAccountPositionApi,
+  HoldingAccountPositionAction,
+  HoldingAccountPositionSale,
+  HoldingAccountPositionGeneration,
+  HoldingAccountPositionAvailableLot,
 } from "./types";
+
+export type ListHoldingAccountPositionsRequest = PaginatedEndpointRequest & {
+  holdingAccountId?: string;
+  portfolioId?: string;
+  tickerSymbol?: string;
+  open?: boolean;
+};
+
+export type ResolveHoldingAccountPositionRequest = EndpointRequest & {
+  holdingAccountId: string;
+  tickerSymbol: string;
+  portfolioId?: string | null;
+};
+
+export function resolveHoldingAccountPositionKey({
+  holdingAccountId,
+  tickerSymbol,
+}: ResolveHoldingAccountPositionRequest) {
+  return `${holdingAccountId}:${tickerSymbol}`;
+}
+
+export function holdingAccountPositionListKey({
+  page,
+  holdingAccountId,
+  portfolioId,
+  tickerSymbol,
+  open,
+}: ListHoldingAccountPositionsRequest) {
+  return `${page || 1}:${holdingAccountId ?? ""}:${portfolioId ?? ""}:${tickerSymbol ?? ""}:${open === true ? "open" : ""}`;
+}
+
+export type PositionLedgerPageRequest = PaginatedEndpointRequest & {
+  positionId: string;
+};
+
+export function positionLedgerPageKey({
+  positionId,
+  page,
+}: PositionLedgerPageRequest) {
+  return `${positionId}:${page || 1}`;
+}
 
 export type ListAccountsRequest = PaginatedEndpointRequest & {};
 
@@ -88,6 +134,50 @@ export const endpoints = {
     delete: createIndirectEndpointSlice<PurchaseRequest>({
       name: "holdings.accountPurchases.delete",
       getKeyFromRequest: getPurchaseKeyFromRequest,
+    }),
+  },
+  holdingAccountPositions: {
+    list: createPaginatedEndpointSlice<
+      ListHoldingAccountPositionsRequest,
+      HoldingAccountPositionApi
+    >({
+      name: "holdings.holdingAccountPositions.list",
+      getKeyFromRequest: holdingAccountPositionListKey,
+    }),
+    resolve: createIndirectEndpointSlice<
+      ResolveHoldingAccountPositionRequest,
+      HoldingAccountPositionApi
+    >({
+      name: "holdings.holdingAccountPositions.resolve",
+      getKeyFromRequest: resolveHoldingAccountPositionKey,
+    }),
+    actions: createPaginatedEndpointSlice<
+      PositionLedgerPageRequest,
+      HoldingAccountPositionAction
+    >({
+      name: "holdings.holdingAccountPositions.actions",
+      getKeyFromRequest: positionLedgerPageKey,
+    }),
+    sales: createPaginatedEndpointSlice<
+      PositionLedgerPageRequest,
+      HoldingAccountPositionSale
+    >({
+      name: "holdings.holdingAccountPositions.sales",
+      getKeyFromRequest: positionLedgerPageKey,
+    }),
+    generations: createPaginatedEndpointSlice<
+      PositionLedgerPageRequest,
+      HoldingAccountPositionGeneration
+    >({
+      name: "holdings.holdingAccountPositions.generations",
+      getKeyFromRequest: positionLedgerPageKey,
+    }),
+    availableLots: createPaginatedEndpointSlice<
+      PositionLedgerPageRequest,
+      HoldingAccountPositionAvailableLot
+    >({
+      name: "holdings.holdingAccountPositions.availableLots",
+      getKeyFromRequest: positionLedgerPageKey,
     }),
   },
 };
