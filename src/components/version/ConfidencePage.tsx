@@ -159,6 +159,9 @@ export const ConfidencePage: React.FC = () => {
   );
   const savedHere = useRef(false);
   const refreshAfterSave = useRef(false);
+  const positionActionForTradeWindowRef = useRef<string | null | undefined>(
+    undefined,
+  );
   const [historyFetchPass, setHistoryFetchPass] = useState(0);
   const [draft, setDraft] = useState<{
     weekly: string;
@@ -166,17 +169,30 @@ export const ConfidencePage: React.FC = () => {
     quarterly: string;
   } | null>(null);
 
-  const tradeWindowAsOf = useCallback(() => {
-    const action =
-      allocation?.version_action ??
-      (fundEndpoint.isFilled && fundEndpoint.success
-        ? fundEndpoint.data.allocations.find((item) => item.ticker === symbol)
-            ?.version_action
-        : undefined);
-    return tradeWindowAsOfParam(undefined, {
-      plannedSell: isPlannedPositionSell(action),
-    });
+  useEffect(() => {
+    if (allocation?.version_action != null) {
+      positionActionForTradeWindowRef.current = allocation.version_action;
+      return;
+    }
+    if (fundEndpoint.isFilled && fundEndpoint.success) {
+      const found = fundEndpoint.data.allocations.find(
+        (item) => item.ticker === symbol,
+      );
+      if (found) {
+        positionActionForTradeWindowRef.current = found.version_action;
+      }
+    }
   }, [allocation?.version_action, fundEndpoint, symbol]);
+
+  const tradeWindowAsOf = useCallback(
+    () =>
+      tradeWindowAsOfParam(undefined, {
+        plannedSell: isPlannedPositionSell(
+          positionActionForTradeWindowRef.current,
+        ),
+      }),
+    [],
+  );
 
   const reload = useCallback(() => {
     const as_of = tradeWindowAsOf();
@@ -197,6 +213,23 @@ export const ConfidencePage: React.FC = () => {
       actions.week.fundVersions.retrieve.request({ id: fundVersionId, as_of }),
     );
   }, [dispatch, fundVersionId, portfolioId, tradeWindowAsOf, versionId]);
+
+  useEffect(() => {
+    if (!fundEndpoint.isFilled || !fundEndpoint.success) {
+      return;
+    }
+    const expectedAsOf = tradeWindowAsOf();
+    const asOfFromApi = fundEndpoint.data.trade_window_as_of;
+    if (asOfFromApi == null || asOfFromApi === expectedAsOf) {
+      return;
+    }
+    dispatch(
+      actions.week.fundVersions.retrieve.request({
+        id: fundVersionId,
+        as_of: expectedAsOf,
+      }),
+    );
+  }, [dispatch, fundEndpoint, fundVersionId, tradeWindowAsOf]);
 
   useEffect(() => {
     if (!fund?.fund) {

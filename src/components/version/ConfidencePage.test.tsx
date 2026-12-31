@@ -369,6 +369,22 @@ describe("confidence page", () => {
     expect(component.find("CandleChart").length).toEqual(0);
   });
 
+  it("does not refetch fund version in a loop after trade-window correction", () => {
+    mockPage({
+      version: activeVersion,
+      fund: {
+        ...fundVersion,
+        allocations: [{ ...allocation, version_action: "SELL_REMOVE_SHARES" }],
+      },
+    });
+    shallow(<ConfidencePage />);
+    runEffects();
+    const retrieves = dispatch.mock.calls.filter(
+      ([action]) => action.type === "week.fundVersions.retrieve/request",
+    );
+    expect(retrieves.length).toBeLessThanOrEqual(2);
+  });
+
   it("retrieves with sale-session as_of when this ticker is planned to sell", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 23));
