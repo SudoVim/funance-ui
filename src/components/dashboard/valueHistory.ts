@@ -4,6 +4,7 @@ import {
   VersionAllocation,
   VersionFund,
 } from "features/week/types";
+import { formatBrokerageHeldQuantity } from "features/week/brokerageHeld";
 import { money, percent } from "components/week/format";
 
 export const VALUE_RANGES = [
@@ -282,6 +283,29 @@ export function tickerPositionValue(
     return null;
   }
   return allocation.position_value;
+}
+
+function activeTickerAllocation(
+  versions: PortfolioVersion[],
+  fundId: string,
+  symbol: string,
+): VersionAllocation | undefined {
+  const active = versions.find((version) => version.active);
+  const fund = active?.fund_versions?.find((item) => item.fund === fundId);
+  return fund?.allocations?.find((item) => item.ticker_symbol === symbol);
+}
+
+/** Formatted brokerage held from nested allocation when the API sends `position_shares`. */
+export function tickerNestedBrokerageHeld(
+  versions: PortfolioVersion[],
+  fundId: string,
+  symbol: string,
+): string | undefined {
+  const allocation = activeTickerAllocation(versions, fundId, symbol);
+  if (!allocation || allocation.position_shares == null) {
+    return undefined;
+  }
+  return formatBrokerageHeldQuantity(allocation.position_shares);
 }
 
 export type ValueGap = {
