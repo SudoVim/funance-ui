@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { describe, beforeEach, it, expect, vi } from "vitest";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router";
@@ -6,6 +6,14 @@ import { shallow } from "test/shallow";
 import { ConfidencePage } from "./ConfidencePage";
 import { dispatchConfidenceSave } from "./confidenceSave";
 import { versionPlanningEditable } from "./versionView";
+
+vi.mock("react", async (importOriginal) => {
+  const original = await importOriginal<typeof import("react")>();
+  return {
+    ...original,
+    useEffect: vi.fn(),
+  };
+});
 
 vi.mock("react-redux", () => {
   return {
@@ -28,6 +36,13 @@ function filled(results) {
 
 function retrieved(data) {
   return { isFilled: true, success: true, data };
+}
+
+function runEffects() {
+  const effects = useEffect.mock.calls.map(([effect]) => effect);
+  effects.forEach((effect) => {
+    effect();
+  });
 }
 
 const portfolio = { id: "p1", name: "Main" };
@@ -197,6 +212,7 @@ describe("confidence page", () => {
 
   beforeEach(() => {
     dispatch.mockReset();
+    useEffect.mockReset();
     useDispatch.mockReset();
     useDispatch.mockReturnValue(dispatch);
     useSelector.mockReset();
@@ -351,6 +367,30 @@ describe("confidence page", () => {
     expect(component.find("ConfidencePageSkeleton").length).toEqual(1);
     expect(component.text()).not.toContain("Loading confidence");
     expect(component.find("CandleChart").length).toEqual(0);
+  });
+
+  it("retrieves with sale-session as_of when this ticker is planned to sell", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 23));
+    mockPage({
+      version: activeVersion,
+      fund: {
+        ...fundVersion,
+        allocations: [{ ...allocation, version_action: "SELL_REMOVE_SHARES" }],
+      },
+    });
+    shallow(<ConfidencePage />);
+    runEffects();
+    const retrieve = dispatch.mock.calls.find(
+      ([action]) => action.type === "week.fundVersions.retrieve/request",
+    )?.[0];
+    expect(retrieve?.payload).toEqual(
+      expect.objectContaining({
+        id: "fv-1",
+        as_of: "2026-12-28",
+      }),
+    );
+    vi.useRealTimers();
   });
 
   it("shows a recent-trade badge when last buy or sell is in the window", () => {

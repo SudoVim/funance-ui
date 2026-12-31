@@ -18,9 +18,7 @@ export type TradeWindowBadgeModel = {
 export function isPlannedPositionSell(
   action: string | null | undefined,
 ): boolean {
-  return (
-    action === "SELL_REMOVE_SHARES" || action === "SELL_REALLOCATE_SHARES"
-  );
+  return action === "SELL_REMOVE_SHARES" || action === "SELL_REALLOCATE_SHARES";
 }
 
 /**

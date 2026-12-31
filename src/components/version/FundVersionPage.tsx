@@ -49,9 +49,7 @@ import {
   previewByAllocationId,
   previewMoneyDetail,
 } from "./versionActionPreview";
-import {
-  tradeWindowAsOfForAllocations,
-} from "./tradeWindowWarning";
+import { tradeWindowAsOfForAllocations } from "./tradeWindowWarning";
 import {
   fundActionPill,
   moneyDelta,

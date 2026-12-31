@@ -41,9 +41,9 @@ describe("tradeWindowWarning", () => {
     expect(
       tradeWindowAsOfForAllocations([{ version_action: "BUY" }], wednesday),
     ).toEqual("2026-12-23");
-    expect(allocationsIncludePlannedSell([{ version_action: "FLOAT" }])).toEqual(
-      false,
-    );
+    expect(
+      allocationsIncludePlannedSell([{ version_action: "FLOAT" }]),
+    ).toEqual(false);
   });
 
   it("computes inclusive backward window bounds", () => {
