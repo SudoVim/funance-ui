@@ -123,10 +123,7 @@ function mockPage({
   });
 }
 
-function buttonByLabel(
-  component: ReturnType<typeof shallow>,
-  label: string,
-) {
+function buttonByLabel(component: ReturnType<typeof shallow>, label: string) {
   const buttons = component.find("Button");
   for (let index = 0; index < buttons.length; index += 1) {
     const node = buttons.at(index);

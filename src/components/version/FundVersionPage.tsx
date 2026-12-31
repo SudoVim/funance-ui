@@ -260,9 +260,7 @@ export const FundVersionPage: React.FC = () => {
     (item) => item.id === fundVersionId,
   );
   const versionActive = Boolean(version?.active);
-  const planningEditable = version
-    ? versionPlanningEditable(version)
-    : false;
+  const planningEditable = version ? versionPlanningEditable(version) : false;
   const candleTickers = allocationTickerKey(fund?.allocations);
   const remainingAllocationIds = new Set(
     (fund?.allocations ?? []).map((allocation) => allocation.id),
@@ -655,20 +653,20 @@ export const FundVersionPage: React.FC = () => {
       )}
       {planningEditable &&
         (previewPending || previewError || previewPaused) && (
-        <Typography
-          variant="body2"
-          color={previewError ? "error" : "text.secondary"}
-          data-preview-status={
-            previewError ? "error" : previewPaused ? "paused" : "pending"
-          }
-        >
-          {previewError
-            ? `${previewError} Editing and saving still work.`
-            : previewPaused
-              ? "Enter a whole number of shares to preview the new budget."
-              : "Previewing the new budget…"}
-        </Typography>
-      )}
+          <Typography
+            variant="body2"
+            color={previewError ? "error" : "text.secondary"}
+            data-preview-status={
+              previewError ? "error" : previewPaused ? "paused" : "pending"
+            }
+          >
+            {previewError
+              ? `${previewError} Editing and saving still work.`
+              : previewPaused
+                ? "Enter a whole number of shares to preview the new budget."
+                : "Previewing the new budget…"}
+          </Typography>
+        )}
       <Typography variant="h6">Positions</Typography>
       {allocations.length === 0 ? (
         <Typography variant="body2">No positions on this fund.</Typography>

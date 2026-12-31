@@ -227,10 +227,7 @@ export const ShoppingListPage: React.FC = () => {
     dispatch(actions.week.versions.retrieve.request({ id: listVersionId }));
   }, [dispatch, listVersionId]);
 
-  const activeVersion = useHeldRetrieve(
-    versionEndpoint,
-    listVersionId ?? "",
-  );
+  const activeVersion = useHeldRetrieve(versionEndpoint, listVersionId ?? "");
   const checksEditable =
     listVersionId != null &&
     activeVersion != null &&
@@ -301,8 +298,8 @@ export const ShoppingListPage: React.FC = () => {
         <>
           {activeVersion && !versionPlanningEditable(activeVersion) && (
             <Typography variant="body2" color="text.secondary">
-              This version is locked. Checks are read-only until you create a new
-              version from the week wizard.
+              This version is locked. Checks are read-only until you create a
+              new version from the week wizard.
             </Typography>
           )}
           <Box

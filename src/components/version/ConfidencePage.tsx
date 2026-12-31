@@ -212,9 +212,7 @@ export const ConfidencePage: React.FC = () => {
   ]);
 
   const versionActive = Boolean(version?.active);
-  const planningEditable = version
-    ? versionPlanningEditable(version)
-    : false;
+  const planningEditable = version ? versionPlanningEditable(version) : false;
   const allocationId = allocation?.id ?? "";
   const weeklyConfidence = allocation?.weekly_confidence;
   const monthlyConfidence = allocation?.monthly_confidence;
