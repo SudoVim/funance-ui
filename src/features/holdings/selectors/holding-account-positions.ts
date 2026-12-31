@@ -1,6 +1,10 @@
 import { createSelector } from "@reduxjs/toolkit";
 import { State } from "features/types";
-import { PageEndpoint, PaginatedEndpoint } from "features/api/endpoint";
+import {
+  FilledPaginatedEndpoint,
+  PageEndpoint,
+  PaginatedEndpoint,
+} from "features/api/endpoint";
 import { endpoints, ResolveHoldingAccountPositionRequest } from "../endpoints";
 import {
   HoldingAccountPositionAction,
@@ -10,7 +14,7 @@ import {
 } from "../types";
 
 function positionIdFromLedgerPages(
-  pages: PaginatedEndpoint<unknown>["pages"] | undefined,
+  pages: FilledPaginatedEndpoint<unknown>["pages"] | undefined,
 ): string | undefined {
   const firstKey = Object.keys(pages ?? {})[0];
   if (!firstKey) {
@@ -30,10 +34,14 @@ function collectPaginatedRows<P>(
     request: { positionId: string; page: number },
   ) => PageEndpoint<P>,
 ): P[] {
-  if (!endpoint.isFilled || endpoint.next) {
+  if (!endpoint.isFilled) {
     return [];
   }
-  const positionId = positionIdFromLedgerPages(endpoint.pages);
+  const filled: FilledPaginatedEndpoint<P> = endpoint;
+  if (filled.next) {
+    return [];
+  }
+  const positionId = positionIdFromLedgerPages(filled.pages);
   if (!positionId) {
     return [];
   }
@@ -59,13 +67,14 @@ export function ledgerEndpointPending(
   if (!endpoint.isFilled) {
     return endpoint.isLoading;
   }
-  if (endpoint.errorData) {
+  const filled: FilledPaginatedEndpoint<unknown> = endpoint;
+  if (filled.errorData) {
     return false;
   }
-  if (endpoint.next) {
+  if (filled.next) {
     return true;
   }
-  for (const page of Object.values(endpoint.pages ?? {})) {
+  for (const page of Object.values(filled.pages ?? {})) {
     if (page.isLoading) {
       return true;
     }
