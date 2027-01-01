@@ -27,6 +27,10 @@ import {
   holdIndividualPill,
   moneyDelta,
 } from "./versionView";
+import {
+  suggestedPortfolioShareDetail,
+  toneForShareChange,
+} from "./suggestedSharesView";
 
 export type Props = {
   fund: VersionFundRow;
@@ -329,6 +333,21 @@ export const FundVersionRow: React.FC<Props> = ({
             fund.remaining_shares,
           )}
           marker={`${fund.id}-total-fund-shares`}
+        />
+        <Figure
+          {...terms.suggestedPortfolioShares}
+          value={
+            fund.suggested_portfolio_shares == null
+              ? "—"
+              : String(fund.suggested_portfolio_shares)
+          }
+          detail={suggestedPortfolioShareDetail({
+            suggested_portfolio_change: fund.suggested_portfolio_change,
+            suggested_portfolio_change_value:
+              fund.suggested_portfolio_change_value,
+          })}
+          tone={toneForShareChange(fund.suggested_portfolio_change)}
+          marker={`${fund.id}-suggested-portfolio-shares`}
         />
       </FigureRow>
       {editable && (

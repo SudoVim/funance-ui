@@ -58,6 +58,10 @@ import {
   versionLabel,
   versionPlanningEditable,
 } from "./versionView";
+import {
+  suggestedPortfolioShareDetail,
+  toneForShareChange,
+} from "./suggestedSharesView";
 
 const PAGE = { page: 1 };
 
@@ -605,6 +609,21 @@ export const FundVersionPage: React.FC = () => {
             fund.remaining_shares == null ? "—" : String(fund.remaining_shares)
           }
           marker="fund-remaining"
+        />
+        <Figure
+          {...terms.suggestedPortfolioShares}
+          value={
+            fund.suggested_portfolio_shares == null
+              ? "—"
+              : String(fund.suggested_portfolio_shares)
+          }
+          detail={suggestedPortfolioShareDetail({
+            suggested_portfolio_change: fund.suggested_portfolio_change,
+            suggested_portfolio_change_value:
+              fund.suggested_portfolio_change_value,
+          })}
+          tone={toneForShareChange(fund.suggested_portfolio_change)}
+          marker="fund-suggested-portfolio-shares"
         />
         {interestFilled && (
           <Figure

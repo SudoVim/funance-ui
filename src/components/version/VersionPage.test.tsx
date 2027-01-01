@@ -5,6 +5,7 @@ import { useNavigate, useParams } from "react-router";
 import { shallow } from "test/shallow";
 import { VersionPage } from "./VersionPage";
 import { VersionRedirect } from "./VersionRedirect";
+import { FundVersionRow } from "./FundVersionRow";
 
 vi.mock("react", async (importOriginal) => {
   const original = await importOriginal<typeof import("react")>();
@@ -297,6 +298,46 @@ describe("portfolio version page", () => {
     );
     expect(component.find("VersionSummary").length).toEqual(0);
     expect(buttonByLabel(component, "Lock version")).not.toEqual(null);
+  });
+
+  it("shows suggested portfolio shares on fund rows when the list returns them", () => {
+    const listedFund = {
+      id: "fv-1",
+      fund: "f1",
+      fund_name: "Income",
+      portfolio_version: "v-now",
+      active: true,
+      portfolio_shares: 1000,
+      version_action: "HOLD",
+      modify_shares: 0,
+      position_value: "80",
+      start_value: "70",
+      end_value: null,
+      budget: "90",
+      budget_delta: "10",
+      suggested_portfolio_shares: 1100,
+      suggested_portfolio_change: 100,
+      suggested_portfolio_change_value: "-4",
+      confidence_percentage: "0.62",
+      allocations: [],
+    };
+    mockPage({ version: activeVersion, funds: [listedFund] });
+    const component = shallow(<VersionPage />);
+    const rowProps = component.find("FundVersionRow").at(0).props();
+    const fundRow = shallow(<FundVersionRow {...rowProps} />);
+    const labels: string[] = [];
+    for (let index = 0; index < fundRow.find("Figure").length; index += 1) {
+      labels.push(String(fundRow.find("Figure").at(index).props().label));
+    }
+    expect(labels).toContain("Suggested portfolio shares");
+    let suggestedValue: unknown;
+    for (let index = 0; index < fundRow.find("Figure").length; index += 1) {
+      const props = fundRow.find("Figure").at(index).props();
+      if (props.label === "Suggested portfolio shares") {
+        suggestedValue = props.value;
+      }
+    }
+    expect(suggestedValue).toEqual("1100");
   });
 
   it("keeps a locked active version read-only and hides lock", () => {

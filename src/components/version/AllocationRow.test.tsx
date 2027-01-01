@@ -314,11 +314,15 @@ describe("allocation row", () => {
     expect(component.find("Figure").at(4).props().value).toEqual("+1.77");
     expect(component.find("Figure").at(5).props().label).toEqual("Fund shares");
     expect(component.find("Figure").at(5).props().value).toEqual("1000");
-    expect(component.find("Figure").at(6).props().label).toEqual("Confidence");
-    expect(component.find("Figure").at(6).props().value).toEqual("42.00%");
-    expect(component.find("Figure").at(7).props().label).toEqual("Week");
-    expect(component.find("Figure").at(7).props().value).toEqual("10");
-    expect(component.find("Figure").at(7).props().detail).toEqual(
+    expect(component.find("Figure").at(6).props().label).toEqual(
+      "Suggested fund shares",
+    );
+    expect(component.find("Figure").at(6).props().value).toEqual("1000");
+    expect(component.find("Figure").at(7).props().label).toEqual("Confidence");
+    expect(component.find("Figure").at(7).props().value).toEqual("42.00%");
+    expect(component.find("Figure").at(8).props().label).toEqual("Week");
+    expect(component.find("Figure").at(8).props().value).toEqual("10");
+    expect(component.find("Figure").at(8).props().detail).toEqual(
       "↑ 40% · 80.50 · ↓ 20% · 70.25 · 40% inside",
     );
     component.find("Button").at(0).props().onClick();
@@ -397,9 +401,12 @@ describe("allocation row", () => {
     expect(component.find("Figure").at(1).props().value).toEqual("$75.00");
     expect(component.find("Figure").at(3).props().label).toEqual("Fund shares");
     expect(component.find("Figure").at(3).props().value).toEqual("1000");
-    expect(component.find("Figure").at(4).props().label).toEqual("Confidence");
-    expect(component.find("Figure").at(4).props().value).toEqual("42.00%");
-    expect(component.find("Figure").at(5).props().label).toEqual("Week");
+    expect(component.find("Figure").at(4).props().label).toEqual(
+      "Suggested fund shares",
+    );
+    expect(component.find("Figure").at(5).props().label).toEqual("Confidence");
+    expect(component.find("Figure").at(5).props().value).toEqual("42.00%");
+    expect(component.find("Figure").at(6).props().label).toEqual("Week");
     const closedLabels = [];
     const closedFigures = component.find("Figure");
     for (let index = 0; index < closedFigures.length; index += 1) {
@@ -438,7 +445,7 @@ describe("allocation row", () => {
       />,
     );
     expect(component.find("Figure").at(4).props().value).toEqual("-2.50");
-    expect(component.find("Figure").at(6).props().value).toEqual("—");
+    expect(component.find("Figure").at(7).props().value).toEqual("—");
   });
 
   it("shows projected budget figures beside the current values", () => {

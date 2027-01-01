@@ -93,7 +93,10 @@ describe("fund version row", () => {
       "Budget gap",
       "Confidence",
       "Total fund shares",
+      "Suggested portfolio shares",
     ]);
+    expect(component.find("Figure").at(6).props().value).toEqual("1100");
+    expect(component.find("Figure").at(6).props().detail).toEqual("+100");
     expect(
       component.find("Figure").at(4).props().valueCompanion.props.change,
     ).toEqual(null);
