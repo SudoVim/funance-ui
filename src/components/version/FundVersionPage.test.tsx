@@ -682,6 +682,28 @@ describe("fund version page", () => {
     });
   });
 
+  it("hides glide toward template when the portfolio version is locked", () => {
+    mockPage({
+      version: {
+        ...activeVersion,
+        committed_at: "2026-12-31T12:00:00Z",
+      },
+      fund: {
+        ...fundVersion,
+        has_template: true,
+        template_shift_percentage: 20,
+        allocations: [{ ...allocation, target_shares: 900 }],
+      },
+    });
+    const component = shallow(<FundVersionPage />);
+    const buttons = component.find("Button");
+    for (let index = 0; index < buttons.length; index += 1) {
+      expect(buttons.at(index).props().children).not.toBe(
+        "Glide toward template",
+      );
+    }
+  });
+
   it("offers glide toward template when the fund has a template", () => {
     mockPage({
       version: activeVersion,

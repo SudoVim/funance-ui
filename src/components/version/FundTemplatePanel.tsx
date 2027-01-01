@@ -1,6 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  MenuItem,
+  Skeleton,
+  TextField,
+  Typography,
+} from "@mui/material";
 import { actions, selectors } from "features";
 import { getError } from "features/api/request";
 import { FundTemplate, VersionFund } from "features/week/types";
@@ -106,13 +113,25 @@ export const FundTemplatePanel: React.FC<Props> = ({
   const glideDirty =
     Number.isFinite(parsedGlide) &&
     parsedGlide !== (templateShiftPercentage ?? 20);
+  const templateListPending = hasTemplate && !templatesPage.isFilled;
 
   return (
     <Box sx={{ mb: 2 }}>
       <Typography variant="h6" sx={{ mb: 1 }}>
         Fund template
       </Typography>
-      {!showAttached && (
+      {templateListPending && (
+        <Box data-template-list-loading="true">
+          <Skeleton variant="text" width="40%" sx={{ mb: 1 }} />
+          <Skeleton variant="text" width="70%" />
+          <Skeleton
+            variant="rounded"
+            height={36}
+            sx={{ mt: 1.5, maxWidth: 200 }}
+          />
+        </Box>
+      )}
+      {!templateListPending && !showAttached && (
         <Box
           component="form"
           onSubmit={(event) => {
@@ -196,7 +215,7 @@ export const FundTemplatePanel: React.FC<Props> = ({
           )}
         </Box>
       )}
-      {showAttached && attached && (
+      {!templateListPending && showAttached && attached && (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
           <Typography variant="body1" sx={{ fontWeight: 600 }}>
             {attached.name}
@@ -280,11 +299,15 @@ export const FundTemplatePanel: React.FC<Props> = ({
           )}
         </Box>
       )}
-      {showAttached && !attached && templatesPage.isFilled && (
-        <Typography variant="body2" color="text.secondary">
-          Template is linked; reload if details do not appear.
-        </Typography>
-      )}
+      {!templateListPending &&
+        showAttached &&
+        !attached &&
+        templatesPage.isFilled &&
+        templatesPage.success && (
+          <Typography variant="body2" color="text.secondary">
+            Template is linked; reload if details do not appear.
+          </Typography>
+        )}
     </Box>
   );
 };
