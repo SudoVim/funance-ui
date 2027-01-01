@@ -307,7 +307,14 @@ describe("fund version page", () => {
         success: true,
         data: {
           available_interest: "0.05",
-          funds: [{ id: "f1", name: "Gold", available_interest: "0.08" }],
+          funds: [
+            {
+              id: "f1",
+              name: "Gold",
+              available_interest: "0.08",
+              tickers: [{ symbol: "GLDM", available_interest: "0.11" }],
+            },
+          ],
         },
       },
     });
@@ -328,6 +335,9 @@ describe("fund version page", () => {
     expect(interest?.label).toEqual("Annualized return");
     expect(interest?.value).toEqual("8.00%");
     expect(interest?.detail).toEqual("Fund open lots at today's price");
+    expect(
+      component.find("AllocationRow").at(0).props().availableInterestRate,
+    ).toEqual("0.11");
   });
 
   it("shows the active fund plan with live values and apply", () => {

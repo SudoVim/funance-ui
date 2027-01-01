@@ -99,7 +99,7 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 | **Sale / dividend revenue (portfolio, version window)** | **Yes** — portfolio-level **Sale revenue** and **Dividend revenue** figures on `VersionPage` (same row as cost basis / value change) | Same figures                                                 | `VersionPage.tsx`, `terms.saleRevenue` / `terms.dividendRevenue`; covered in `VersionPage.test.tsx` for active versions |
 | **Per-fund / per-position brokerage sales**             | **No** structured list                                                                                                               | Parsed **Actions** lines inside `version_summary` prose only | `VersionSummary.tsx`, `formatVersionSummary` in `versionView.ts`                                                        |
 | **Generations** (dividends, etc.)                       | **No** structured list                                                                                                               | Parsed **Generations** list in summary only                  | Same                                                                                                                    |
-| **Available** (interest)                                | Dashboard fund/ticker only                                                                                                           | Same                                                         | `available_interest` via `GET …/available_interest/`, `HoldingSummary` / `AnnualizedReturn`                             |
+| **Available** (interest)                                | Fund version header + each allocation row (`Annualized return`)                                                                    | Same live yield; version values frozen                       | `available_interest` via `GET …/available_interest/` (`funds[].tickers[]` on rows); dashboards use `HoldingSummary`     |
 
 **Gap:** The portfolio version page already shows **version-window sale and dividend revenue totals** for active and closed versions. What is missing is **per-fund / per-position** brokerage activity for that window, **structured** Actions and Generations (not prose in `version_summary`), and **available interest** next to position planning. Closed versions still depend on parsing summary text for line-item sales and generations.
 
@@ -121,7 +121,7 @@ In this repo, allocation rows use the `Allocation` type in `src/features/week/ty
 - **Scope:** Fetch interest once at **fund version** scope (e.g. on `FundVersionPage` via portfolio + fund ids) and show a single figure or per-ticker map passed into rows. Avoid **N+1** calls from every `AllocationRow` to `ticker_available_interest`.
 - **Backend:** **None** if existing portfolio- or fund-level interest endpoints suffice; optional batched payload later.
 - **Tests:** Mock endpoint in shallow tests; saga coverage optional.
-- **Shipped:** One `GET …/portfolios/{id}/available_interest/` on `FundVersionPage`; fund-level `Annualized return` figure only (no per-ticker map—funance has no batched ticker breakdown). Live yield on closed versions with a frozen-version caption in `docs/fund-version-view.md`.
+- **Shipped:** One `GET …/portfolios/{id}/available_interest/` on `FundVersionPage`; fund-level `Annualized return` on the header and per-ticker `Annualized return` on each `AllocationRow` via `funds[].tickers[]`. Live yield on closed versions with a frozen-version caption in `docs/fund-version-view.md`.
 
 ### Assumptions
 

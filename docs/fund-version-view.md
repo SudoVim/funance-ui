@@ -198,7 +198,7 @@ Purpose: show expected yield on brokerage open lots for this fund while planning
 
 Assumptions:
 
-- The page calls `GET /api/v1/portfolios/{id}/available_interest/` once and reads `funds[]` for `fund.fund`. Funance does not expose per-ticker rates in that payload; per-ticker endpoints would be N+1, so position rows do not show a separate yield.
+- The page calls `GET /api/v1/portfolios/{id}/available_interest/` once. The fund header reads `funds[]` for `fund.fund`. Each allocation row reads that fund's `tickers[]` entry for `allocation.ticker` (batched in the same response; no per-row HTTP calls).
 - The figure uses `terms.annualizedReturn` and `percent()` on the fund's `available_interest` fraction. A null rate shows an em dash and detail `No open lots`.
 - On an **active** portfolio version the detail is `Fund open lots at today's price`. On a **closed** version the value is still live (income reporting for holdings today), while Start and Market value stay frozen; the detail says version values are frozen.
 - Helpers live in `src/components/version/fundVersionAvailableInterest.ts`.

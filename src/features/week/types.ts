@@ -43,10 +43,16 @@ export type WeeklyResult = {
   net_cost_basis: string | null;
 };
 
+export type FundTickerInterest = {
+  symbol: string;
+  available_interest: string | null;
+};
+
 export type FundInterest = {
   id: string;
   name: string;
   available_interest: string | null;
+  tickers?: FundTickerInterest[];
 };
 
 export type AvailableInterest = {
