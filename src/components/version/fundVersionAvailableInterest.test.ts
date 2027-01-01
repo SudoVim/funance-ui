@@ -58,6 +58,29 @@ describe("tickerAvailableInterestRate", () => {
     ).toEqual("0.12");
   });
 
+  it("returns null when the ticker row has no open lots", () => {
+    expect(
+      tickerAvailableInterestRate(
+        {
+          available_interest: "0.05",
+          funds: [
+            {
+              id: "f1",
+              name: "Gold",
+              available_interest: "0.08",
+              tickers: [
+                { symbol: "AAPL", available_interest: "0.12" },
+                { symbol: "MSFT", available_interest: null },
+              ],
+            },
+          ],
+        },
+        "f1",
+        "MSFT",
+      ),
+    ).toEqual(null);
+  });
+
   it("returns undefined when tickers are omitted", () => {
     expect(
       tickerAvailableInterestRate(

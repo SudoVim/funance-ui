@@ -154,6 +154,36 @@ describe("allocation row", () => {
     expect(interest?.detail).toEqual("Open lots at today's price");
   });
 
+  it("shows no open lots when the ticker rate is null", () => {
+    const component = shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable={false}
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        availableInterestFilled
+        availableInterestSuccess
+        availableInterestRate={null}
+        versionActive
+        onSaved={() => undefined}
+        onRemoved={() => undefined}
+      />,
+    );
+    const figures = component.find("Figure");
+    let interest: Record<string, unknown> | null = null;
+    for (let index = 0; index < figures.length; index += 1) {
+      const props = figures.at(index).props();
+      if (props.marker === `${allocation.id}-interest`) {
+        interest = props;
+      }
+    }
+    expect(interest?.value).toEqual("—");
+    expect(interest?.detail).toEqual("No open lots");
+  });
+
   it("shows rolled-up position confidence delta versus the parent version", () => {
     const component = shallow(
       <AllocationRow
