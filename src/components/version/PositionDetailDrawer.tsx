@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Box, Button, CircularProgress, Drawer, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  CircularProgress,
+  Drawer,
+  Typography,
+} from "@mui/material";
 import { actions, selectors } from "features";
 import { ResolveHoldingAccountPositionRequest } from "features/holdings/endpoints";
 import { terms } from "components/terms";

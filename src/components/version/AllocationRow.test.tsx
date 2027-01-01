@@ -808,7 +808,11 @@ describe("allocation row ledger entry", () => {
       />,
     );
     expect(component.find("Button").length).toEqual(1);
-    component.find("Button").at(0).props().onClick?.({} as React.MouseEvent);
+    component
+      .find("Button")
+      .at(0)
+      .props()
+      .onClick?.({} as React.MouseEvent);
     expect(onOpenLedger).toHaveBeenCalledTimes(1);
   });
 });
