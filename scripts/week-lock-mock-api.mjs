@@ -91,9 +91,11 @@ const server = http.createServer(async (req, res) => {
         {
           id: "p1",
           name: "Week Lock Demo",
+          active_version: activeVersion.id,
           available_cash: "12",
           position_value: "98",
           total_value: "110",
+          cost_basis: "90",
           holding_accounts: ["ha1"],
           funds: [],
         },
@@ -197,6 +199,54 @@ const server = http.createServer(async (req, res) => {
 
   if (path.startsWith("/api/v1/portfolio_weeks") && req.method === "GET") {
     json(res, 200, { count: 0, next: null, previous: null, results: [] });
+    return;
+  }
+
+  if (path.includes("/drift") && req.method === "GET") {
+    const basis = url.searchParams.get("basis") ?? "holdings_vs_planning";
+    const asOf = url.searchParams.get("as_of") ?? "2026-01-01";
+    const band = url.searchParams.get("absolute_band_pct");
+    const empty = process.env.DRIFT_EMPTY === "1";
+    json(res, 200, {
+      portfolio_id: "p1",
+      portfolio_version_id: activeVersion.id,
+      basis,
+      absolute_band_pct: band ? String(Number(band) / 100) : null,
+      as_of: asOf,
+      tickers: empty
+        ? []
+        : [
+            {
+              ticker: "GLDM",
+              template_weight: "0.40000000",
+              planning_weight: "0.50000000",
+              holding_weight: "0.45000000",
+              planning_vs_template: "0.10000000",
+              holdings_vs_planning: "-0.05000000",
+              holdings_vs_template: "0.05000000",
+              planning_vs_template_breach: band ? true : null,
+              holdings_vs_planning_breach: null,
+              holdings_vs_template_breach: null,
+            },
+            {
+              ticker: "MSFT",
+              template_weight: null,
+              planning_weight: "0.50000000",
+              holding_weight: "0.55000000",
+              planning_vs_template: null,
+              holdings_vs_planning: "0.05000000",
+              holdings_vs_template: null,
+            },
+          ],
+    });
+    return;
+  }
+
+  if (path.includes("available_interest") && req.method === "GET") {
+    json(res, 200, {
+      available_interest: "0.02",
+      funds: [],
+    });
     return;
   }
 

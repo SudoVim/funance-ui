@@ -182,6 +182,34 @@ export const terms = {
     label: "Glide toward template",
     hint: "Move planning shares one fractional step toward each template target. Does not snap to targets in one step.",
   },
+  weightDrift: {
+    label: "Weight drift",
+    hint: "Portfolio-wide mix of template targets, planning budgets, and live holdings for tickers on the active version. Holdings use today's prices. The as-of date is echoed for trade-window context but does not reprice holdings.",
+  },
+  templateWeight: {
+    label: "Template",
+    hint: "Target mix from linked fund templates (target shares over fund shares). Blank when any allocating fund lacks a template.",
+  },
+  planningWeight: {
+    label: "Planning",
+    hint: "Mix from active allocation budgets on the active portfolio version.",
+  },
+  holdingWeight: {
+    label: "Holdings",
+    hint: "Live market value mix at portfolio scope, the same rollup as the shopping list.",
+  },
+  planningVsTemplate: {
+    label: "Plan − template",
+    hint: "Planning weight minus template weight. Blank when template weight is unavailable.",
+  },
+  holdingsVsPlanning: {
+    label: "Hold − plan",
+    hint: "Holding weight minus planning weight.",
+  },
+  holdingsVsTemplate: {
+    label: "Hold − template",
+    hint: "Holding weight minus template weight. Blank when template weight is unavailable.",
+  },
   positionConfidence: {
     label: "Confidence",
     hint: "Rolled-up weekly, monthly, and quarterly confidence for this ticker. This page shows it and does not edit it.",

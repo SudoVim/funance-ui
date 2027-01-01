@@ -31,6 +31,7 @@ import {
   retrieveFundVersion,
   retrieveVersion,
   listWeeks,
+  loadDrift,
   loadShoppingList,
   parsePositions,
   syncPerformance,
@@ -831,6 +832,25 @@ describe("week sagas", () => {
         request,
         response,
       })
+      .next()
+      .isDone();
+  });
+
+  it("loads one portfolio drift report", () => {
+    const request = {
+      id: "p1",
+      basis: "holdings_vs_planning" as const,
+      as_of: "2026-12-20",
+      absolute_band_pct: "5",
+    };
+    testSaga(loadDrift, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/portfolios/p1/drift/?basis=holdings_vs_planning&as_of=2026-12-20&absolute_band_pct=5",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.drift.handleResponse, { request, response })
       .next()
       .isDone();
   });

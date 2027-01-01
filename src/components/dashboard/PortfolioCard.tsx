@@ -31,6 +31,7 @@ import {
   ScopeCharts,
   ScopeLayout,
 } from "./scope";
+import { PortfolioDriftPanel } from "components/drift/PortfolioDriftPanel";
 
 const PAGE = { page: 1 };
 
@@ -237,6 +238,10 @@ export const PortfolioCard: React.FC<Props> = ({ portfolio }) => {
         </FigureRow>
       )}
       <PerformanceChart weeks={weeks} loading={!weeksPage.isFilled} />
+      <PortfolioDriftPanel
+        portfolioId={portfolio.id}
+        activeVersionId={portfolio.active_version}
+      />
     </ScopeLayout>
   );
 };

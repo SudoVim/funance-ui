@@ -22,6 +22,7 @@ export const state = combineReducers({
   recentActivity: endpoints.recentActivity.reducer,
   shoppingList: endpoints.shoppingList.reducer,
   shoppingListCheck: endpoints.shoppingListCheck.reducer,
+  drift: endpoints.drift.reducer,
   fundTemplates: endpoints.fundTemplates.list.reducer,
   actions: combineReducers({
     parsePositions: endpoints.actions.parsePositions.reducer,

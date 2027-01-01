@@ -1,5 +1,5 @@
 import { FilteredPageRequest, endpoints } from "./endpoints";
-import { WeekState } from "./types";
+import { DriftBasis, WeekState } from "./types";
 
 type WeekRoot = {
   week: WeekState;
@@ -93,6 +93,15 @@ export const selectors = {
         id,
         threshold,
         as_of,
+      }),
+  drift:
+    (id: string, basis: DriftBasis, as_of: string, absolute_band_pct: string) =>
+    (state: WeekRoot) =>
+      endpoints.drift.getEndpoint(state.week.drift, {
+        id,
+        basis,
+        as_of,
+        absolute_band_pct,
       }),
   shoppingListChecks: (state: WeekRoot) => state.week.shoppingListCheck,
   shoppingListCheck:

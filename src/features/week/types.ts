@@ -392,6 +392,31 @@ export type ShoppingListCheck = {
   checked_at?: string;
 };
 
+export type DriftBasis =
+  "holdings_vs_planning" | "planning_vs_template" | "holdings_vs_template";
+
+export type DriftTickerRow = {
+  ticker: string;
+  template_weight: string | null;
+  planning_weight: string;
+  holding_weight: string;
+  planning_vs_template: string | null;
+  holdings_vs_planning: string;
+  holdings_vs_template: string | null;
+  planning_vs_template_breach?: boolean | null;
+  holdings_vs_planning_breach?: boolean | null;
+  holdings_vs_template_breach?: boolean | null;
+};
+
+export type PortfolioDrift = {
+  portfolio_id: string;
+  portfolio_version_id: string | null;
+  basis: DriftBasis;
+  absolute_band_pct: string | null;
+  as_of: string;
+  tickers: DriftTickerRow[];
+};
+
 export type UploadedDocument = {
   id: string;
   holding_account: string;
@@ -423,6 +448,7 @@ export type WeekState = {
   recentActivity: IndirectEndpoint<RecentActivity>;
   shoppingList: IndirectEndpoint<ShoppingList>;
   shoppingListCheck: IndirectEndpoint<ShoppingListCheck>;
+  drift: IndirectEndpoint<PortfolioDrift>;
   fundTemplates: PaginatedEndpoint<FundTemplate>;
   actions: {
     parsePositions: IndirectEndpoint<QueuedJob>;
