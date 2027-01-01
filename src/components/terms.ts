@@ -170,6 +170,14 @@ export const terms = {
     label: "Portfolio shares",
     hint: "Allocation units this fund holds in the portfolio. These are not brokerage share counts.",
   },
+  suggestedPortfolioShares: {
+    label: "Suggested portfolio shares",
+    hint: "Portfolio allocation units confidence would assign this fund if you applied suggestions. The detail is the share change and approximate budget change from the current portfolio shares.",
+  },
+  suggestedFundShares: {
+    label: "Suggested fund shares",
+    hint: "Fund allocation units confidence would assign this position if you applied suggestions. The detail is the approximate budget change from the current fund shares.",
+  },
   versionAction: {
     label: "Version action",
     hint: "The planned portfolio-share action for this fund: FLOAT, HOLD, ADD, HOLD_AND_ADD, REMOVE, or HOLD_AND_REMOVE.",

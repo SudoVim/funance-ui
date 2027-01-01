@@ -41,6 +41,10 @@ import {
   tradeWindowBadgeModel,
 } from "./tradeWindowWarning";
 import { ActionTone, moneyDelta } from "./versionView";
+import {
+  suggestedFundShareDetail,
+  toneForShareChange,
+} from "./suggestedSharesView";
 import { AllocationRecentActivity } from "./AllocationRecentActivity";
 import {
   TickerVersionActivity,
@@ -486,6 +490,21 @@ export const AllocationRow: React.FC<Props> = ({
           {...terms.fundShares}
           value={String(allocation.shares)}
           marker={`${allocation.id}-shares`}
+        />
+        <Figure
+          {...terms.suggestedFundShares}
+          value={
+            allocation.suggested_shares == null
+              ? "—"
+              : String(allocation.suggested_shares)
+          }
+          detail={suggestedFundShareDetail(allocation.suggested_change)}
+          tone={toneForShareChange(
+            allocation.suggested_shares == null
+              ? null
+              : allocation.suggested_shares - allocation.shares,
+          )}
+          marker={`${allocation.id}-suggested-shares`}
         />
         <Figure
           {...terms.positionConfidence}

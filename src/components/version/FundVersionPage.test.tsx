@@ -92,6 +92,7 @@ const fundVersion = {
   previous_confidence_percentage: "0.07",
   shares: 1050,
   remaining_shares: 50,
+  suggested_portfolio_shares: 453,
   suggested_portfolio_change: -52,
   suggested_portfolio_change_value: "-4",
   allocations: [allocation],
@@ -362,6 +363,13 @@ describe("fund version page", () => {
       "Remaining shares",
     );
     expect(component.find("Figure").at(6).props().value).toEqual("50");
+    expect(component.find("Figure").at(7).props().label).toEqual(
+      "Suggested portfolio shares",
+    );
+    expect(component.find("Figure").at(7).props().value).toEqual("453");
+    expect(component.find("Figure").at(7).props().detail).toEqual(
+      "-52 · -$4.00",
+    );
     expect(component.find("Button").at(0).props().children).toEqual(
       "Apply fund shares",
     );
