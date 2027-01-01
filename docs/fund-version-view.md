@@ -246,6 +246,7 @@ Assumptions:
 - While `has_template` is true and page 1 is still loading, the panel shows a loading state instead of the attach form or stale fallback copy.
 - **`template_shift_percentage`** on the fund version is editable while planning is open; glide uses `POST advance_template_dca`, which respects the planning lock.
 - **Sync targets** stays on the panel while planning is locked. **Glide toward template** and the glide-step editor follow `versionPlanningEditable()` like apply and reset.
+- **Partial failure on external attach:** if `POST /api/v1/fund_holdings_snapshots/` (and CSV `import_holdings` when used) succeeds but `POST /api/v1/fund_templates/` fails, the UI shows the template error and does not roll back the snapshot. The orphan snapshot remains on the account (v1; no client-side delete).
 
 ### Remove position
 

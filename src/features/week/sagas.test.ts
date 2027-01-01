@@ -9,6 +9,7 @@ import {
   createFundTemplate,
   createFundHoldingsSnapshot,
   retrieveFundHoldingsSnapshot,
+  snapshotHoldingsForm,
   syncTemplateTargets,
   applyShareAction,
   applyVersionActions,
@@ -846,6 +847,81 @@ describe("week sagas", () => {
           source_type: "external_snapshot",
           holdings_snapshot: "snap-1",
           template_shift_percentage: 10,
+        },
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
+  it("creates a holdings snapshot via CSV import and attaches external template", () => {
+    const csvFile = new File(["symbol,weight\nAAPL,1"], "weights.csv", {
+      type: "text/csv",
+    });
+    const request = {
+      derived_fund: "f-derived",
+      name: "CSV bench",
+      as_of_date: "2026-01-01",
+      csvFile,
+      attachTemplate: {
+        templateName: "From CSV",
+        template_shift_percentage: 15,
+      },
+    };
+    const snapshotMetaOk = {
+      ...response,
+      success: true,
+      data: { id: "snap-csv" },
+    };
+    const snapshotImportOk = {
+      ...response,
+      success: true,
+      data: { id: "snap-csv", name: "CSV bench", holdings_rows: [] },
+    };
+    const importFormData = snapshotHoldingsForm(csvFile);
+    testSaga(createFundHoldingsSnapshot, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_holdings_snapshots/",
+        method: "POST",
+        body: {
+          name: "CSV bench",
+          as_of_date: "2026-01-01",
+        },
+      })
+      .next(snapshotMetaOk)
+      .call(snapshotHoldingsForm, csvFile)
+      .next(importFormData)
+      .call(authRequest, {
+        path: "/fund_holdings_snapshots/snap-csv/import_holdings/",
+        method: "POST",
+        formData: importFormData,
+      })
+      .next(snapshotImportOk)
+      .call(endpoints.actions.createFundHoldingsSnapshot.handleResponse, {
+        request,
+        response: snapshotImportOk,
+      })
+      .next()
+      .call(authRequest, {
+        path: "/fund_templates/",
+        method: "POST",
+        body: {
+          name: "From CSV",
+          derived_fund: "f-derived",
+          source_type: "external_snapshot",
+          holdings_snapshot: "snap-csv",
+          template_shift_percentage: 15,
+        },
+      })
+      .next(response)
+      .call(endpoints.actions.createFundTemplate.handleResponse, {
+        request: {
+          name: "From CSV",
+          derived_fund: "f-derived",
+          source_type: "external_snapshot",
+          holdings_snapshot: "snap-csv",
+          template_shift_percentage: 15,
         },
         response,
       })

@@ -582,7 +582,7 @@ export function* retrieveFundHoldingsSnapshot({
   });
 }
 
-function snapshotHoldingsForm(file: File) {
+export function snapshotHoldingsForm(file: File) {
   const form = new FormData();
   form.append("file", file);
   return form;
@@ -602,18 +602,18 @@ export function* createFundHoldingsSnapshot({
       },
     });
     if (snapshotResponse.success && snapshotResponse.data?.id) {
+      const formData: FormData = yield call(
+        snapshotHoldingsForm,
+        request.csvFile,
+      );
       const importResponse: APIResponse = yield call(authRequest, {
         path: `/fund_holdings_snapshots/${encodeURIComponent(
           snapshotResponse.data.id,
         )}/import_holdings/`,
         method: "POST",
-        formData: snapshotHoldingsForm(request.csvFile),
+        formData,
       });
-      if (!importResponse.success) {
-        snapshotResponse = importResponse;
-      } else {
-        snapshotResponse = importResponse;
-      }
+      snapshotResponse = importResponse;
     }
   } else {
     snapshotResponse = yield call(authRequest, {

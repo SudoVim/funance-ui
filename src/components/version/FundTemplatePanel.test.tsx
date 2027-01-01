@@ -1,8 +1,9 @@
 import React from "react";
-import { TextField } from "@mui/material";
+import { Box, TextField } from "@mui/material";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { shallow } from "test/shallow";
 import { emptyEndpoint } from "features/api/endpoint";
+import { actions } from "features";
 import { FundTemplatePanel } from "./FundTemplatePanel";
 
 const dispatch = vi.fn();
@@ -74,5 +75,38 @@ describe("FundTemplatePanel attach sources", () => {
     const labels = items.map((child) => child.props.children);
     expect(labels).toContain("External holdings snapshot");
     expect(labels).toContain("Another fund in portfolio");
+  });
+
+  it("submits internal attach with source_fund", () => {
+    const component = shallow(<FundTemplatePanel {...baseProps} />);
+    const fields = component.find(TextField);
+    for (let index = 0; index < fields.length; index += 1) {
+      const field = fields.at(index);
+      const label = field.props().label;
+      if (label === "Template name") {
+        field.props().onChange({ target: { value: "Income sleeve" } });
+      }
+      if (label === "Source fund") {
+        field.props().onChange({ target: { value: "f2" } });
+      }
+    }
+    const boxes = component.find(Box);
+    let internalForm: ReturnType<typeof boxes.at> | undefined;
+    for (let index = 0; index < boxes.length; index += 1) {
+      if (boxes.at(index).props().component === "form") {
+        internalForm = boxes.at(index);
+        break;
+      }
+    }
+    expect(internalForm).toBeDefined();
+    const preventDefault = vi.fn();
+    internalForm!.props().onSubmit({ preventDefault });
+    expect(actions.week.createFundTemplate.request).toHaveBeenCalledWith({
+      name: "Income sleeve",
+      derived_fund: "f1",
+      source_type: "internal_fund",
+      source_fund: "f2",
+      template_shift_percentage: 20,
+    });
   });
 });
