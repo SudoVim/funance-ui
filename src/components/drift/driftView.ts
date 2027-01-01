@@ -53,23 +53,6 @@ export function deltaFieldForBasis(
   return "holdings_vs_planning";
 }
 
-export function breachFieldForBasis(
-  basis: DriftBasis,
-): keyof Pick<
-  DriftTickerRow,
-  | "holdings_vs_planning_breach"
-  | "planning_vs_template_breach"
-  | "holdings_vs_template_breach"
-> {
-  if (basis === "planning_vs_template") {
-    return "planning_vs_template_breach";
-  }
-  if (basis === "holdings_vs_template") {
-    return "holdings_vs_template_breach";
-  }
-  return "holdings_vs_planning_breach";
-}
-
 export function sortDriftRows(
   rows: DriftTickerRow[],
   basis: DriftBasis,

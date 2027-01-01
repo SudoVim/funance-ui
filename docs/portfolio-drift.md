@@ -2,11 +2,11 @@
 
 The portfolio dashboard and the **active** portfolio version page show a **Weight drift** table. It reads `GET /api/v1/portfolios/{id}/drift/` and compares three portfolio-wide mixes per ticker on the active portfolio version:
 
-| Layer | Meaning |
-| --- | --- |
+| Layer        | Meaning                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | **Template** | Target mix from linked fund templates (`target_shares / fund shares`). Blank when any fund allocating that ticker has no template. |
-| **Planning** | Mix from active allocation budgets (summed across funds). |
-| **Holdings** | Live market-value mix (same rollup as the shopping list; uses `current_price`, not a historical as-of price). |
+| **Planning** | Mix from active allocation budgets (summed across funds).                                                                          |
+| **Holdings** | Live market-value mix (same rollup as the shopping list; uses `current_price`, not a historical as-of price).                      |
 
 Pairwise gaps are **Plan − template**, **Hold − plan**, and **Hold − template**. Rows include only tickers on an active fund allocation; extra brokerage holdings without an allocation are omitted.
 
@@ -28,12 +28,12 @@ Pairwise gaps are **Plan − template**, **Hold − plan**, and **Hold − templ
 
 ## Code map
 
-| Path | Role |
-| --- | --- |
-| `src/features/week/` | `drift` endpoint slice and `loadDrift` saga |
-| `src/components/drift/PortfolioDriftPanel.tsx` | Table, controls, links |
-| `src/components/drift/driftView.ts` | Sorting, signed percent, band parsing |
-| `src/components/dashboard/PortfolioCard.tsx` | Dashboard embed |
-| `src/components/version/VersionPage.tsx` | Active version embed only |
+| Path                                           | Role                                        |
+| ---------------------------------------------- | ------------------------------------------- |
+| `src/features/week/`                           | `drift` endpoint slice and `loadDrift` saga |
+| `src/components/drift/PortfolioDriftPanel.tsx` | Table, controls, links                      |
+| `src/components/drift/driftView.ts`            | Sorting, signed percent, band parsing       |
+| `src/components/dashboard/PortfolioCard.tsx`   | Dashboard embed                             |
+| `src/components/version/VersionPage.tsx`       | Active version embed only                   |
 
 Tests: `src/components/drift/*.test.ts(x)`, `src/features/week/sagas.test.ts`.
