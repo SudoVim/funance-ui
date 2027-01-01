@@ -1,0 +1,223 @@
+#!/usr/bin/env node
+/**
+ * Mock API for week wizard version-lock browser checks.
+ * LOCKED=1 starts with committed_at set on the active version.
+ */
+import http from "node:http";
+
+const PORT = Number(process.env.PORT ?? 8005);
+const startLocked = process.env.LOCKED === "1";
+
+let activeVersion = {
+  id: "v-active",
+  portfolio: "p1",
+  parent: null,
+  active: true,
+  committed_at: startLocked ? "2026-12-30T18:00:00Z" : null,
+  started_at: "2026-01-01T06:00:00Z",
+  ended_at: null,
+  start_cash: "10",
+  start_value: "100",
+  end_cash: null,
+  end_value: null,
+  current_cash: "12",
+  current_value: "110",
+  change: null,
+  change_percent: null,
+  sale_revenue: "0",
+  dividend_revenue: "0",
+  fund_versions: [],
+};
+
+function json(res, status, body) {
+  res.writeHead(status, {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
+  });
+  res.end(JSON.stringify(body));
+}
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => {
+      const raw = Buffer.concat(chunks).toString("utf8");
+      resolve(raw ? JSON.parse(raw) : {});
+    });
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
+      "Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
+    });
+    res.end();
+    return;
+  }
+
+  const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);
+  const path = url.pathname;
+
+  if (path === "/api/v1/accounts/login" && req.method === "POST") {
+    json(res, 200, { token: "mock-week-lock", expiry: "2099-01-01T00:00:00Z" });
+    return;
+  }
+
+  if (path === "/api/v1/accounts/account" && req.method === "GET") {
+    json(res, 200, {
+      username: "demo",
+      email: "demo@example.com",
+      first_name: "Demo",
+      last_name: "User",
+    });
+    return;
+  }
+
+  if (
+    (path === "/api/v1/portfolios/" || path === "/api/v1/portfolios") &&
+    req.method === "GET"
+  ) {
+    json(res, 200, {
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        {
+          id: "p1",
+          name: "Week Lock Demo",
+          available_cash: "12",
+          position_value: "98",
+          total_value: "110",
+          holding_accounts: ["ha1"],
+          funds: [],
+        },
+      ],
+    });
+    return;
+  }
+
+  if (path.startsWith("/api/v1/holding_accounts") && req.method === "GET") {
+    json(res, 200, {
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        {
+          id: "ha1",
+          name: "Brokerage",
+          portfolio: "p1",
+          currency: "US",
+        },
+      ],
+    });
+    return;
+  }
+
+  if (path.startsWith("/api/v1/holding_account_cash") && req.method === "GET") {
+    json(res, 200, { count: 0, next: null, previous: null, results: [] });
+    return;
+  }
+
+  if (
+    (path === "/api/v1/portfolio_versions/" ||
+      path === "/api/v1/portfolio_versions") &&
+    req.method === "GET"
+  ) {
+    json(res, 200, {
+      count: 1,
+      next: null,
+      previous: null,
+      results: [activeVersion],
+    });
+    return;
+  }
+
+  const versionRetrieve = path.match(
+    /^\/api\/v1\/portfolio_versions\/([^/]+)\/?$/,
+  );
+  if (versionRetrieve && req.method === "GET") {
+    const id = versionRetrieve[1];
+    if (id === activeVersion.id) {
+      json(res, 200, activeVersion);
+      return;
+    }
+    json(res, 404, { detail: "Not found." });
+    return;
+  }
+
+  const commitMatch = path.match(
+    /^\/api\/v1\/portfolio_versions\/([^/]+)\/commit\/?$/,
+  );
+  if (commitMatch && req.method === "POST") {
+    const id = commitMatch[1];
+    if (id !== activeVersion.id) {
+      json(res, 400, { detail: "Not the active version." });
+      return;
+    }
+    if (!activeVersion.committed_at) {
+      activeVersion = {
+        ...activeVersion,
+        committed_at: "2026-12-31T20:00:00Z",
+      };
+    }
+    json(res, 200, activeVersion);
+    return;
+  }
+
+  const createMatch = path.match(
+    /^\/api\/v1\/portfolios\/([^/]+)\/create_new_versions\/?$/,
+  );
+  if (createMatch && req.method === "POST") {
+    const previous = {
+      ...activeVersion,
+      active: false,
+      ended_at: "2027-01-01T06:00:00Z",
+      end_cash: activeVersion.current_cash,
+      end_value: activeVersion.current_value,
+    };
+    activeVersion = {
+      ...activeVersion,
+      id: "v-next",
+      parent: previous.id,
+      active: true,
+      committed_at: null,
+      started_at: "2027-01-01T06:00:00Z",
+      start_cash: previous.end_cash,
+      start_value: previous.end_value,
+    };
+    json(res, 200, activeVersion);
+    return;
+  }
+
+  if (path.startsWith("/api/v1/portfolio_weeks") && req.method === "GET") {
+    json(res, 200, { count: 0, next: null, previous: null, results: [] });
+    return;
+  }
+
+  if (path.includes("shopping_list") && req.method === "GET") {
+    json(res, 200, {
+      portfolio_version: activeVersion.id,
+      threshold: "200",
+      items: [],
+      skipped_no_price: [],
+      sell_cash: "0",
+      buy_cash: "0",
+      net_cash: "0",
+    });
+    return;
+  }
+
+  json(res, 404, { detail: `mock: ${path}` });
+});
+
+server.listen(PORT, "127.0.0.1", () => {
+  console.log(
+    `Week-lock mock API on http://127.0.0.1:${PORT} (startLocked=${startLocked})`,
+  );
+});

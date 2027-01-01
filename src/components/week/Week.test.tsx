@@ -55,11 +55,18 @@ function mockSelectors(created = { isFilled: false }) {
     filled([{ id: "a1", name: "Brokerage", portfolio: "p1" }]),
     filled([]),
     filled([
-      { id: "v1", portfolio: "p1", active: true, started_at: "2026-01-01" },
+      {
+        id: "v1",
+        portfolio: "p1",
+        active: true,
+        started_at: "2026-01-01",
+        committed_at: null,
+      },
     ]),
     filled([]),
     { isFilled: false },
     created,
+    { isFilled: false },
     { isFilled: false },
   ];
   let call = 0;
@@ -81,14 +88,12 @@ function runEffects() {
   });
 }
 
-function createButton(component) {
-  const buttons = component.find("Button");
-  for (let index = 0; index < buttons.length; index += 1) {
-    if (buttons.at(index).props().children === "Create new version") {
-      return buttons.at(index);
-    }
+function versionPanel(component) {
+  const panels = component.find("VersionStepPanel");
+  if (panels.length === 0) {
+    throw new Error("VersionStepPanel was not rendered");
   }
-  throw new Error("Create new version button was not rendered");
+  return panels.at(0);
 }
 
 describe("This week wizard", () => {
@@ -144,24 +149,10 @@ describe("This week wizard", () => {
     expect(panelActive(component, 2)).toEqual(true);
     expect(panelActive(component, 0)).toEqual(false);
     expect(component.find("AccountCard").length).toEqual(1);
-    const versionField = component.find("TextField").at(1).props();
-    expect(versionField.label).toEqual("Version");
-    expect(versionField.sx).toEqual({
-      minWidth: 0,
-      width: { xs: "100%", sm: 280 },
-      maxWidth: "100%",
-    });
-    const links = [];
-    const boxes = component.find("Box");
-    for (let index = 0; index < boxes.length; index += 1) {
-      const props = boxes.at(index).props();
-      if (props.to) {
-        links.push(props);
-      }
-    }
-    expect(
-      links.some((link) => link.to === "/app/portfolios/p1/versions/v1"),
-    ).toEqual(true);
+    const panel = versionPanel(component).props();
+    expect(panel.portfolioId).toEqual("p1");
+    expect(panel.activeVersion.id).toEqual("v1");
+    expect(panel.selectedVersionId).toEqual("v1");
   });
 
   it("returns to the accounts url when the portfolio changes", () => {
@@ -187,7 +178,7 @@ describe("This week wizard", () => {
     useParams.mockReturnValue({ step: "version" });
     const component = shallow(<Week />);
 
-    createButton(component).props().onClick();
+    versionPanel(component).props().onRollover();
     expect(dispatch).toHaveBeenCalledWith({
       type: "week.actions.createNewVersions/request",
       payload: { id: "p1" },
