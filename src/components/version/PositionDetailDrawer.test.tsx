@@ -24,8 +24,18 @@ function runEffects() {
   });
 }
 
+function runEffectCleanups() {
+  for (const [effect] of useEffect.mock.calls) {
+    const cleanup = effect();
+    if (typeof cleanup === "function") {
+      cleanup();
+    }
+  }
+}
+
 describe("PositionDetailDrawer", () => {
   const dispatch = vi.fn();
+  const onClose = vi.fn();
 
   beforeEach(() => {
     dispatch.mockReset();
@@ -36,13 +46,13 @@ describe("PositionDetailDrawer", () => {
     useSelector.mockReturnValue({ isEmpty: true });
   });
 
-  it("opens a drawer and requests portfolio position resolve", () => {
+  it("requests portfolio position resolve while open", () => {
     shallow(
       <PositionDetailDrawer
         open
         portfolioId="port-1"
         tickerSymbol="AAPL"
-        onClose={vi.fn()}
+        onClose={onClose}
       />,
     );
     runEffects();
@@ -50,6 +60,52 @@ describe("PositionDetailDrawer", () => {
       expect.objectContaining({
         type: "holdings.holdingAccountPositions.resolve/request",
         payload: { tickerSymbol: "AAPL", portfolioId: "port-1" },
+      }),
+    );
+  });
+
+  it("loads the ledger after resolve fills", () => {
+    useSelector.mockReturnValue({
+      isFilled: true,
+      success: true,
+      data: { id: "pos-9" },
+    });
+    shallow(
+      <PositionDetailDrawer
+        open
+        portfolioId="port-1"
+        tickerSymbol="AAPL"
+        onClose={onClose}
+      />,
+    );
+    runEffects();
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "holdings.holdingAccountPositions/loadLedger",
+        payload: "pos-9",
+      }),
+    );
+  });
+
+  it("clears resolve and ledger on effect cleanup", () => {
+    shallow(
+      <PositionDetailDrawer
+        open
+        portfolioId="port-1"
+        tickerSymbol="AAPL"
+        onClose={onClose}
+      />,
+    );
+    runEffectCleanups();
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "holdings.holdingAccountPositions.resolve/clear",
+        payload: { tickerSymbol: "AAPL", portfolioId: "port-1" },
+      }),
+    );
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "holdings.holdingAccountPositions/clearLedger",
       }),
     );
   });

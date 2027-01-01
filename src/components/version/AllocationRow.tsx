@@ -367,6 +367,7 @@ export const AllocationRow: React.FC<Props> = ({
           <Button
             size="small"
             variant="text"
+            aria-label={terms.positionLedgerDrawer.label}
             onClick={onOpenLedger}
             sx={{ minWidth: 0, px: 0.5, textTransform: "none" }}
           >

@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { describe, beforeEach, it, expect, vi } from "vitest";
 import { useDispatch, useSelector } from "react-redux";
 import { shallow } from "test/shallow";
+import { terms } from "components/terms";
 import { AllocationRow } from "./AllocationRow";
 
 vi.mock("react", async (importOriginal) => {
@@ -807,12 +808,18 @@ describe("allocation row ledger entry", () => {
         onRemoved={() => undefined}
       />,
     );
-    expect(component.find("Button").length).toEqual(1);
-    component
-      .find("Button")
-      .at(0)
-      .props()
-      .onClick?.({} as React.MouseEvent);
+    const buttons = component.find("Button");
+    let ledgerButton: ReturnType<typeof buttons.at> | null = null;
+    for (let i = 0; i < buttons.length; i++) {
+      if (
+        buttons.at(i).props()["aria-label"] === terms.positionLedgerDrawer.label
+      ) {
+        ledgerButton = buttons.at(i);
+        break;
+      }
+    }
+    expect(ledgerButton).toBeTruthy();
+    ledgerButton!.props().onClick?.({} as React.MouseEvent);
     expect(onOpenLedger).toHaveBeenCalledTimes(1);
   });
 });
