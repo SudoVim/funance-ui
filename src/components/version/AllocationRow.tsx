@@ -7,6 +7,7 @@ import { getError } from "features/api/request";
 import { TickerCandles } from "features/week/types";
 import { PreviewAllocationBudget } from "features/week/previewVersionActions";
 import { terms } from "components/terms";
+import { TermLabel } from "components/TermLabel";
 import { Figure } from "components/dashboard/Figure";
 import { FigureRow } from "components/dashboard/FigureRow";
 import { tickerDashboardPath } from "components/dashboard/paths";
@@ -75,6 +76,7 @@ export type Props = {
   availableInterestRate?: string | null | undefined;
   versionActive?: boolean;
   onDraftChange?: (id: string, draft: AllocationDraftReport) => void;
+  onOpenLedger?: () => void;
   onSaved: (saved: AllocationRowData) => void;
   onRemoved: (removed: AllocationRowData) => void;
 };
@@ -164,6 +166,7 @@ export const AllocationRow: React.FC<Props> = ({
   availableInterestRate,
   versionActive = true,
   onDraftChange,
+  onOpenLedger,
   onSaved,
   onRemoved,
 }) => {
@@ -360,6 +363,19 @@ export const AllocationRow: React.FC<Props> = ({
         >
           Confidence
         </Typography>
+        {onOpenLedger ? (
+          <Button
+            size="small"
+            variant="text"
+            aria-label={terms.positionLedgerDrawer.label}
+            onClick={onOpenLedger}
+            sx={{ minWidth: 0, px: 0.5, textTransform: "none" }}
+          >
+            <TermLabel hint={terms.positionLedgerDrawer.hint}>
+              {terms.positionLedgerDrawer.label}
+            </TermLabel>
+          </Button>
+        ) : null}
         {tradeWindowBadge && (
           <Box sx={{ display: { xs: "none", sm: "inline-flex" } }}>
             <TradeWindowBadge badge={tradeWindowBadge} />

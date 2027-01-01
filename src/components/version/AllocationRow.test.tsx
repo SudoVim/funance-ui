@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { describe, beforeEach, it, expect, vi } from "vitest";
 import { useDispatch, useSelector } from "react-redux";
 import { shallow } from "test/shallow";
+import { terms } from "components/terms";
 import { AllocationRow } from "./AllocationRow";
 
 vi.mock("react", async (importOriginal) => {
@@ -781,5 +782,44 @@ describe("allocation row recent activity", () => {
       />,
     );
     expect(component.find("AllocationRecentActivity")).toHaveLength(1);
+  });
+});
+
+describe("allocation row ledger entry", () => {
+  beforeEach(() => {
+    useEffect.mockReset();
+    useDispatch.mockReturnValue(vi.fn());
+    useSelector.mockReturnValue({ isFilled: false });
+  });
+
+  it("shows a ledger control that calls onOpenLedger", () => {
+    const onOpenLedger = vi.fn();
+    const component = shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable={false}
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        onOpenLedger={onOpenLedger}
+        onSaved={() => undefined}
+        onRemoved={() => undefined}
+      />,
+    );
+    const buttons = component.find("Button");
+    let ledgerButton: ReturnType<typeof buttons.at> | null = null;
+    for (let i = 0; i < buttons.length; i++) {
+      if (
+        buttons.at(i).props()["aria-label"] === terms.positionLedgerDrawer.label
+      ) {
+        ledgerButton = buttons.at(i);
+        break;
+      }
+    }
+    expect(ledgerButton).toBeTruthy();
+    ledgerButton!.props().onClick?.({} as React.MouseEvent);
+    expect(onOpenLedger).toHaveBeenCalledTimes(1);
   });
 });

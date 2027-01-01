@@ -24,7 +24,8 @@ export type ListHoldingAccountPositionsRequest = PaginatedEndpointRequest & {
 };
 
 export type ResolveHoldingAccountPositionRequest = EndpointRequest & {
-  holdingAccountId: string;
+  /** Omit for portfolio-wide resolve via ``portfolioId`` + ``tickerSymbol``. */
+  holdingAccountId?: string;
   tickerSymbol: string;
   portfolioId?: string | null;
 };
@@ -34,7 +35,10 @@ export function resolveHoldingAccountPositionKey({
   tickerSymbol,
   portfolioId,
 }: ResolveHoldingAccountPositionRequest) {
-  return `${holdingAccountId}:${tickerSymbol}:${portfolioId ?? ""}`;
+  if (holdingAccountId) {
+    return `${holdingAccountId}:${tickerSymbol}:${portfolioId ?? ""}`;
+  }
+  return `portfolio:${portfolioId ?? ""}:${tickerSymbol}`;
 }
 
 export function holdingAccountPositionListKey({

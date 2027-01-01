@@ -333,6 +333,10 @@ export const terms = {
     label: "Synced ledger",
     hint: "Parsed brokerage rows for this holding-account position (split-adjusted units). Manual purchase rows above are a separate legacy list. Trade sells and FIFO sale lots are complementary views—do not add them together.",
   },
+  positionLedgerDrawer: {
+    label: "Ledger",
+    hint: "Open synced trades, FIFO sales, cash events, and open buy lots for this ticker in the portfolio's brokerage account—without leaving fund-version planning.",
+  },
   availableLots: {
     label: "Available lots",
     hint: "Open buy lots with remaining quantity still available for FIFO sales.",
