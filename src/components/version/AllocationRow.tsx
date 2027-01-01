@@ -494,8 +494,7 @@ export const AllocationRow: React.FC<Props> = ({
             {...terms.annualizedReturn}
             marker={`${allocation.id}-interest`}
             value={
-              !availableInterestSuccess ||
-              availableInterestRate === undefined
+              !availableInterestSuccess || availableInterestRate === undefined
                 ? "—"
                 : availableInterestRate == null
                   ? "—"
