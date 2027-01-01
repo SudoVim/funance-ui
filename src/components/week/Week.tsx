@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link as RouterLink, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
 import { actions, selectors } from "features";
 import { TermLabel } from "components/TermLabel";
@@ -19,8 +19,10 @@ import {
   weekStepPath,
 } from "./steps";
 import { StepLinks, WizardNav } from "./WizardNav";
+import { getError } from "features/api/request";
 import { portfolioVersionPath } from "components/version/paths";
-import { tapTargetSx } from "components/utils/tapTarget";
+import { VersionStepPanel } from "./VersionStepPanel";
+import { versionPlanningEditable } from "components/version/versionView";
 
 const PAGE = { page: 1 };
 
@@ -70,6 +72,7 @@ export const Week: React.FC = () => {
   const [versionId, setVersionId] = useState("");
   const skipScroll = useRef(true);
   const createdHere = useRef(false);
+  const committedHere = useRef(false);
   const portfoliosPage = useSelector(selectors.week.portfolios(PAGE));
   const accountsPage = useSelector(selectors.holdings.accounts.list.page(PAGE));
   const cashPage = useSelector(selectors.week.cash(PAGE));
@@ -87,6 +90,13 @@ export const Week: React.FC = () => {
   );
   const portfolioTickers = useSelector(
     selectors.week.updatePortfolioTickers(portfolioId || "none"),
+  );
+
+  const versions = pageResults(versionsPage);
+  const activeVersion = versions.find((version) => version.active) ?? undefined;
+  const activeVersionId = activeVersion?.id ?? "";
+  const commitEndpoint = useSelector(
+    selectors.week.commitPortfolioVersion(activeVersionId || "none"),
   );
 
   useEffect(() => {
@@ -121,7 +131,6 @@ export const Week: React.FC = () => {
     );
   }, [dispatch, portfolio]);
 
-  const versions = pageResults(versionsPage);
   const selectedVersionId =
     versionId ||
     versions.find((version) => version.active)?.id ||
@@ -165,6 +174,37 @@ export const Week: React.FC = () => {
   }, [created, portfolio, dispatch, navigate]);
 
   useEffect(() => {
+    committedHere.current = false;
+    if (activeVersionId) {
+      dispatch(
+        actions.week.commitPortfolioVersion.clear({ id: activeVersionId }),
+      );
+    }
+  }, [dispatch, activeVersionId]);
+
+  useEffect(() => {
+    if (!commitEndpoint.isFilled || !commitEndpoint.success) {
+      if (commitEndpoint.isFilled && !commitEndpoint.success) {
+        committedHere.current = false;
+      }
+      return;
+    }
+    if (!committedHere.current || !portfolio) {
+      return;
+    }
+    committedHere.current = false;
+    dispatch(
+      actions.week.versions.list.fetchPage({
+        ...PAGE,
+        portfolio: portfolio.id,
+      }),
+    );
+    dispatch(
+      actions.week.commitPortfolioVersion.clear({ id: activeVersionId }),
+    );
+  }, [commitEndpoint, dispatch, portfolio, activeVersionId]);
+
+  useEffect(() => {
     if (step !== activeId) {
       navigate(weekStepPath(activeId), { replace: true });
     }
@@ -206,11 +246,24 @@ export const Week: React.FC = () => {
     maxWidth: { xs: "100%", sm: 360 },
   } as const;
 
-  const versionSelectSx = {
-    minWidth: 0,
-    width: { xs: "100%", sm: 280 },
-    maxWidth: "100%",
-  } as const;
+  const lockError =
+    commitEndpoint.isFilled && !commitEndpoint.success
+      ? (getError(commitEndpoint.errorData) ?? "Could not lock this version.")
+      : null;
+  const locking = commitEndpoint.isLoading === true;
+
+  const rollover = () => {
+    if (!portfolio) {
+      return;
+    }
+    createdHere.current = true;
+    setVersionId("");
+    dispatch(
+      actions.week.createNewVersions.request({
+        id: portfolio.id,
+      }),
+    );
+  };
 
   return (
     <Box
@@ -350,51 +403,34 @@ export const Week: React.FC = () => {
             <PerformanceChart weeks={weeks} loading={!weeksPage.isFilled} />
           </StepPanel>
           <StepPanel active={activeId === VERSION}>
-            <Typography variant="h6">New version and confidence</Typography>
-            <Box sx={rowSx}>
-              <Button
-                variant="contained"
-                disabled={!portfolio}
-                onClick={() => {
-                  if (!portfolio) {
+            {portfolio && (
+              <VersionStepPanel
+                portfolioId={portfolio.id}
+                activeVersion={activeVersion}
+                versions={versions}
+                selectedVersionId={selectedVersionId}
+                onSelectedVersionIdChange={setVersionId}
+                rolloverDisabled={!portfolio}
+                onRollover={rollover}
+                onLockVersion={() => {
+                  if (
+                    !activeVersionId ||
+                    !activeVersion ||
+                    !versionPlanningEditable(activeVersion)
+                  ) {
                     return;
                   }
-                  createdHere.current = true;
-                  setVersionId("");
+                  committedHere.current = true;
                   dispatch(
-                    actions.week.createNewVersions.request({
-                      id: portfolio.id,
+                    actions.week.commitPortfolioVersion.request({
+                      id: activeVersionId,
                     }),
                   );
                 }}
-              >
-                Create new version
-              </Button>
-              <TextField
-                select
-                label="Version"
-                size="small"
-                value={selectedVersionId}
-                onChange={(event) => setVersionId(event.target.value)}
-                sx={versionSelectSx}
-              >
-                {versions.map((version) => (
-                  <MenuItem key={version.id} value={version.id}>
-                    {version.active ? "Active" : "Previous"}{" "}
-                    {version.started_at ?? version.id}
-                  </MenuItem>
-                ))}
-              </TextField>
-              {portfolio && selectedVersionId && (
-                <Box
-                  component={RouterLink}
-                  to={portfolioVersionPath(portfolio.id, selectedVersionId)}
-                  sx={tapTargetSx}
-                >
-                  Open version
-                </Box>
-              )}
-            </Box>
+                locking={locking}
+                lockError={lockError}
+              />
+            )}
           </StepPanel>
           <StepLinks steps={WEEK_STEPS} activeId={activeId} />
         </>
