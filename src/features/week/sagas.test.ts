@@ -773,11 +773,11 @@ describe("week sagas", () => {
   });
 
   it("loads one portfolio shopping list", () => {
-    const request = { id: "p1", threshold: "200" };
+    const request = { id: "p1", threshold: "200", as_of: "2026-12-20" };
     testSaga(loadShoppingList, { payload: request })
       .next()
       .call(authRequest, {
-        path: "/portfolios/p1/shopping_list/?threshold=200",
+        path: "/portfolios/p1/shopping_list/?threshold=200&as_of=2026-12-20",
         method: "GET",
       })
       .next(response)

@@ -16,6 +16,9 @@ const item = {
   close_out: true,
   checked: false,
   funds: [{ fund_id: "f1", fund_name: "Core", budget: "700.00" }],
+  trade_window_as_of: "2026-12-22",
+  last_buy_on: "2026-12-05",
+  last_sell_on: null,
 };
 
 function typographyTexts(component: ReturnType<typeof shallow>) {
@@ -30,7 +33,7 @@ function typographyTexts(component: ReturnType<typeof shallow>) {
 describe("shopping list row", () => {
   it("shows the close-out badge and a 44px checkbox target", () => {
     const component = shallow(
-      <ShoppingListRow item={item} onToggle={vi.fn()} />,
+      <ShoppingListRow item={item} tradeWindowDays={30} onToggle={vi.fn()} />,
     );
     expect(typographyTexts(component)).toContain("Close out");
     expect(typographyTexts(component)).toContain("Sell 12 shares");
@@ -39,9 +42,23 @@ describe("shopping list row", () => {
     expect(component.find("Box").at(1).props().sx.minHeight).toEqual(44);
   });
 
+  it("shows the recent-trade badge when the API reports activity", () => {
+    const component = shallow(
+      <ShoppingListRow item={item} tradeWindowDays={30} onToggle={vi.fn()} />,
+    );
+    expect(component.find("TradeWindowBadge").length).toEqual(1);
+    expect(component.find("TradeWindowBadge").at(0).props().badge.label).toEqual(
+      "Recent trade",
+    );
+  });
+
   it("strikes through a checked row", () => {
     const component = shallow(
-      <ShoppingListRow item={{ ...item, checked: true }} onToggle={vi.fn()} />,
+      <ShoppingListRow
+        item={{ ...item, checked: true, last_buy_on: null }}
+        tradeWindowDays={30}
+        onToggle={vi.fn()}
+      />,
     );
     expect(component.find("Box").at(0).props()["data-checked"]).toEqual("true");
     expect(component.find("Checkbox").props().checked).toEqual(true);

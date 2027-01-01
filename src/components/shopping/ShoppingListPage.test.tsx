@@ -74,6 +74,9 @@ const sell = {
   close_out: true,
   checked: false,
   funds: [{ fund_id: "f1", fund_name: "Core", budget: "700.00" }],
+  trade_window_as_of: "2026-12-22",
+  last_buy_on: "2026-12-01",
+  last_sell_on: null,
 };
 
 const buy = {
@@ -92,6 +95,9 @@ const buy = {
     { fund_id: "f1", fund_name: "Core", budget: "1500.00" },
     { fund_id: "f2", fund_name: "Growth", budget: "1000.00" },
   ],
+  trade_window_as_of: "2026-12-20",
+  last_buy_on: null,
+  last_sell_on: null,
 };
 
 const activeVersion = {
@@ -117,6 +123,7 @@ const shoppingList = {
   portfolio_id: "p1",
   portfolio_version_id: "v-now",
   threshold: "200.00",
+  trade_window_days: 30,
   items: [buy, sell],
   skipped_no_price: [{ ticker: "XYZ", reason: "missing_price" }],
   totals: {
@@ -387,7 +394,7 @@ describe("shopping list page", () => {
     runEffects();
     expect(dispatch).toHaveBeenCalledWith({
       type: "week.shoppingList/request",
-      payload: { id: "p1", threshold: "500" },
+      payload: expect.objectContaining({ id: "p1", threshold: "500" }),
     });
   });
 
@@ -415,7 +422,7 @@ describe("shopping list page", () => {
     runEffects();
     expect(dispatch).toHaveBeenCalledWith({
       type: "week.shoppingList/request",
-      payload: { id: "p1", threshold: "200" },
+      payload: expect.objectContaining({ id: "p1", threshold: "200" }),
     });
   });
 

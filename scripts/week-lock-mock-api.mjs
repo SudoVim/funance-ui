@@ -201,14 +201,54 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (path.includes("shopping_list") && req.method === "GET") {
+    const asOf = url.searchParams.get("as_of") ?? "2026-01-01";
     json(res, 200, {
-      portfolio_version: activeVersion.id,
-      threshold: "200",
-      items: [],
+      portfolio_id: "p1",
+      portfolio_version_id: activeVersion.id,
+      threshold: url.searchParams.get("threshold") ?? "200",
+      trade_window_days: 30,
+      items: [
+        {
+          ticker: "GLDM",
+          side: "SELL",
+          shares: 10,
+          estimated_amount: "2500.00",
+          current_price: "250.00",
+          held_quantity: "12.00000000",
+          target_budget: "500.00",
+          current_value: "3000.00",
+          budget_delta: "-2500.00",
+          close_out: false,
+          checked: false,
+          funds: [{ fund_id: "f1", fund_name: "Core", budget: "500.00" }],
+          trade_window_as_of: "2026-01-05",
+          last_buy_on: "2025-12-20",
+          last_sell_on: "2025-12-28",
+        },
+        {
+          ticker: "MSFT",
+          side: "BUY",
+          shares: 5,
+          estimated_amount: "1800.00",
+          current_price: "360.00",
+          held_quantity: "2.00000000",
+          target_budget: "2500.00",
+          current_value: "720.00",
+          budget_delta: "1800.00",
+          close_out: false,
+          checked: false,
+          funds: [{ fund_id: "f1", fund_name: "Core", budget: "2500.00" }],
+          trade_window_as_of: asOf,
+          last_buy_on: "2025-12-25",
+          last_sell_on: null,
+        },
+      ],
       skipped_no_price: [],
-      sell_cash: "0",
-      buy_cash: "0",
-      net_cash: "0",
+      totals: {
+        sell_amount: "2500.00",
+        buy_amount: "1800.00",
+        net_cash_delta: "700.00",
+      },
     });
     return;
   }

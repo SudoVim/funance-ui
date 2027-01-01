@@ -2,6 +2,12 @@ import React from "react";
 import { Box, Checkbox, Typography } from "@mui/material";
 import { ShoppingListItem } from "features/week/types";
 import { money } from "components/week/format";
+import { terms } from "components/terms";
+import { TradeWindowBadge } from "components/version/TradeWindowBadge";
+import {
+  allocationShowsTradeWindowBadge,
+  tradeWindowBadgeModel,
+} from "components/version/tradeWindowWarning";
 import {
   formatHeldQuantity,
   fundNames,
@@ -10,6 +16,7 @@ import {
 
 export type Props = {
   item: ShoppingListItem;
+  tradeWindowDays: number;
   disabled?: boolean;
   onToggle: (checked: boolean) => void;
 };
@@ -20,10 +27,18 @@ function sideTone(side: ShoppingListItem["side"]) {
 
 export const ShoppingListRow: React.FC<Props> = ({
   item,
+  tradeWindowDays,
   disabled = false,
   onToggle,
 }) => {
   const funds = fundNames(item);
+  const tradeWindow = {
+    trade_window_as_of: item.trade_window_as_of,
+    trade_window_days: tradeWindowDays,
+  };
+  const tradeWindowBadge = allocationShowsTradeWindowBadge(item, tradeWindow)
+    ? tradeWindowBadgeModel(item, tradeWindow, terms.tradeWindowBadge)
+    : null;
   return (
     <Box
       data-shopping-item={`${item.ticker}:${item.side}`}
@@ -120,6 +135,9 @@ export const ShoppingListRow: React.FC<Props> = ({
             >
               Close out
             </Typography>
+          )}
+          {tradeWindowBadge && (
+            <TradeWindowBadge badge={tradeWindowBadge} />
           )}
         </Box>
         <Typography

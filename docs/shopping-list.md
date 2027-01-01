@@ -39,10 +39,10 @@ Assumptions:
 
 | Request | What it is for |
 | --- | --- |
-| `GET /api/v1/portfolios/{id}/shopping_list/?threshold=` | Active version id, threshold, netted items, skipped tickers, and sell, buy, and net cash totals. |
+| `GET /api/v1/portfolios/{id}/shopping_list/?threshold=&as_of=` | Active version id, threshold (`trade_window_days` is 30), netted items, skipped tickers, and sell, buy, and net cash totals. The UI passes `as_of` as the user's local calendar day. Each item includes `trade_window_as_of`, `last_buy_on`, and `last_sell_on` for the same backward trade-window rules as fund-version planning (`holdings/trade_window.py`). Sell rows anchor the window on the Monday sale session derived from that `as_of`; buy rows use `as_of` directly. |
 | `PUT /api/v1/portfolios/{id}/shopping_list/checks/` | Save one check for the active version, ticker, and side. |
 
-Each item carries the ticker, side, whole shares, estimated amount, current price, held quantity, target budget, current value, budget delta, close-out flag, checked flag, and the funds that contribute.
+Each item carries the ticker, side, whole shares, estimated amount, current price, held quantity, target budget, current value, budget delta, close-out flag, checked flag, the funds that contribute, and optional recent-trade dates. When a ticker had a realized buy or sell in that row's window, the row shows the same compact **Recent trade** badge as fund-version planning pages (dotted label, informational only).
 
 ## Page layout
 

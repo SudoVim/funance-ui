@@ -551,6 +551,7 @@ export function* loadShoppingList({
 }: EndpointAction<ShoppingListRequest>) {
   const searchParams = new URLSearchParams({
     threshold: request.threshold,
+    as_of: request.as_of,
   });
   const response: APIResponse = yield call(authRequest, {
     path: `/portfolios/${encodeURIComponent(request.id)}/shopping_list/?${searchParams.toString()}`,

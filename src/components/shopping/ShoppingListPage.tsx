@@ -30,6 +30,7 @@ import { EndpointAlert } from "components/utils/alerts";
 import { money, pageResults } from "components/week/format";
 import { portfolioVersionPath } from "components/version/paths";
 import { useHeldRetrieve } from "components/version/heldRetrieve";
+import { localCalendarDay } from "components/version/confidenceView";
 import { versionPlanningEditable } from "components/version/versionView";
 import { ShoppingListRow } from "./ShoppingListRow";
 import { ShoppingListSkeleton } from "./ShoppingListSkeleton";
@@ -84,6 +85,7 @@ function useHeldShoppingList(
 function shoppingSection(
   title: string,
   items: ShoppingListItem[],
+  tradeWindowDays: number,
   disabled: boolean,
   inFlight: CheckInFlight,
   onToggle: (item: ShoppingListItem, checked: boolean) => void,
@@ -116,6 +118,7 @@ function shoppingSection(
           <ShoppingListRow
             key={key}
             item={item}
+            tradeWindowDays={tradeWindowDays}
             disabled={disabled || key in inFlight}
             onToggle={(checked) => onToggle(item, checked)}
           />
@@ -131,8 +134,13 @@ export const ShoppingListPage: React.FC = () => {
   const portfoliosPage = useSelector(selectors.week.portfolios(PAGE));
   const [thresholdInput, setThresholdInput] = useState(DEFAULT_THRESHOLD);
   const [appliedThreshold, setAppliedThreshold] = useState(DEFAULT_THRESHOLD);
+  const [shoppingListAsOf] = useState(() => localCalendarDay());
   const shoppingEndpoint = useSelector(
-    selectors.week.shoppingList(portfolioId, appliedThreshold),
+    selectors.week.shoppingList(
+      portfolioId,
+      appliedThreshold,
+      shoppingListAsOf,
+    ),
   );
   const checkEndpoints = useSelector(selectors.week.shoppingListChecks);
   const [activeListVersionId, setActiveListVersionId] = useState("__none__");
@@ -188,9 +196,10 @@ export const ShoppingListPage: React.FC = () => {
       actions.week.shoppingList.request({
         id: portfolioId,
         threshold: appliedThreshold,
+        as_of: shoppingListAsOf,
       }),
     );
-  }, [appliedThreshold, dispatch, portfolioId]);
+  }, [appliedThreshold, dispatch, portfolioId, shoppingListAsOf]);
 
   useEffect(() => {
     inFlightRef.current = {};
@@ -363,6 +372,7 @@ export const ShoppingListPage: React.FC = () => {
               {shoppingSection(
                 "Sells — do these first",
                 sells,
+                shoppingList.trade_window_days,
                 !checksEditable,
                 inFlight,
                 toggleItem,
@@ -370,6 +380,7 @@ export const ShoppingListPage: React.FC = () => {
               {shoppingSection(
                 "Buys",
                 buys,
+                shoppingList.trade_window_days,
                 !checksEditable,
                 inFlight,
                 toggleItem,
