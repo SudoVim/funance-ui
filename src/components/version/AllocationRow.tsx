@@ -34,6 +34,7 @@ import {
 import { ConfidenceRolledUpDelta } from "./ConfidenceRolledUpDelta";
 import { rolledUpConfidenceDeltaPoints } from "./confidenceDelta";
 import { TradeWindowBadge } from "./TradeWindowBadge";
+import { fundVersionInterestDetail } from "./fundVersionAvailableInterest";
 import {
   TradeWindowContext,
   tradeWindowBadgeModel,
@@ -69,6 +70,10 @@ export type Props = {
     window_end: string;
     trade_window_days: number;
   } | null;
+  availableInterestFilled?: boolean;
+  availableInterestSuccess?: boolean;
+  availableInterestRate?: string | null | undefined;
+  versionActive?: boolean;
   onDraftChange?: (id: string, draft: AllocationDraftReport) => void;
   onSaved: (saved: AllocationRowData) => void;
   onRemoved: (removed: AllocationRowData) => void;
@@ -154,6 +159,10 @@ export const AllocationRow: React.FC<Props> = ({
   tradeWindow = null,
   recentActivity = null,
   recentActivityWindow = null,
+  availableInterestFilled = false,
+  availableInterestSuccess = false,
+  availableInterestRate,
+  versionActive = true,
   onDraftChange,
   onSaved,
   onRemoved,
@@ -480,6 +489,31 @@ export const AllocationRow: React.FC<Props> = ({
           }
           marker={`${allocation.id}-confidence`}
         />
+        {availableInterestFilled && (
+          <Figure
+            {...terms.annualizedReturn}
+            marker={`${allocation.id}-interest`}
+            value={
+              !availableInterestSuccess ||
+              availableInterestRate === undefined
+                ? "—"
+                : availableInterestRate == null
+                  ? "—"
+                  : percent(availableInterestRate)
+            }
+            detail={
+              !availableInterestSuccess
+                ? `${terms.annualizedReturn.label} is unavailable.`
+                : availableInterestRate === undefined
+                  ? undefined
+                  : fundVersionInterestDetail(
+                      availableInterestRate,
+                      versionActive,
+                      "position",
+                    )
+            }
+          />
+        )}
       </FigureRow>
       <FigureRow>
         {CANDLE_PERIODS.map((period) => (

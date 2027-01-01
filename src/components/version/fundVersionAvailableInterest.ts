@@ -17,20 +17,42 @@ export function fundAvailableInterestRate(
   );
 }
 
+export function tickerAvailableInterestRate(
+  interest: AvailableInterest | null | undefined,
+  fundId: string,
+  symbol: string,
+): string | null | undefined {
+  if (!interest) {
+    return undefined;
+  }
+  const fund = interest.funds.find((entry) => entry.id === fundId);
+  if (!fund) {
+    return null;
+  }
+  const tickers = fund.tickers;
+  if (!tickers) {
+    return undefined;
+  }
+  return (
+    tickers.find((row) => row.symbol === symbol)?.available_interest ?? null
+  );
+}
+
 /**
- * Figure detail under annualized return on the fund version page. Per-ticker
- * yields are not available in one batched call (only per-ticker endpoints), so
- * this caption explains what the fund-level figure covers.
+ * Caption under annualized return on the fund version page (fund or position).
  */
 export function fundVersionInterestDetail(
   rate: string | null,
   versionActive: boolean,
+  scope: "fund" | "position" = "fund",
 ): string {
   if (rate == null) {
     return "No open lots";
   }
   if (versionActive) {
-    return "Fund open lots at today's price";
+    return scope === "fund"
+      ? "Fund open lots at today's price"
+      : "Open lots at today's price";
   }
   return "Live open lots (version values are frozen)";
 }

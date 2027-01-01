@@ -25,6 +25,7 @@ import { activityForTicker } from "./versionActivityView";
 import {
   fundAvailableInterestRate,
   fundVersionInterestDetail,
+  tickerAvailableInterestRate,
 } from "./fundVersionAvailableInterest";
 import {
   CANDLE_PERIODS,
@@ -744,6 +745,14 @@ export const FundVersionPage: React.FC = () => {
               trade_window_as_of: fund.trade_window_as_of,
               trade_window_days: fund.trade_window_days,
             }}
+            availableInterestFilled={interestFilled}
+            availableInterestSuccess={interestSuccess}
+            availableInterestRate={tickerAvailableInterestRate(
+              interestSuccess ? interestEndpoint.data : null,
+              fund.fund,
+              allocation.ticker,
+            )}
+            versionActive={version.active}
             recentActivity={activityForTicker(
               recentActivityData,
               allocation.ticker,
