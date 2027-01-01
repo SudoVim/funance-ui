@@ -178,10 +178,11 @@ export type UpdateAllocationRequest = EndpointRequest & {
 export type ShoppingListRequest = EndpointRequest & {
   id: string;
   threshold: string;
+  as_of: string;
 };
 
-export function shoppingListKey({ id, threshold }: ShoppingListRequest) {
-  return `${id}:${threshold}`;
+export function shoppingListKey({ id, threshold, as_of }: ShoppingListRequest) {
+  return `${id}:${threshold}:${as_of}`;
 }
 
 export type ShoppingListCheckRequest = EndpointRequest & {

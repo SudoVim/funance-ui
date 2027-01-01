@@ -334,6 +334,9 @@ export type ShoppingListItem = {
   close_out: boolean;
   checked: boolean;
   funds: ShoppingListFund[];
+  trade_window_as_of: string;
+  last_buy_on?: string | null;
+  last_sell_on?: string | null;
 };
 
 export type ShoppingListSkipped = {
@@ -351,6 +354,7 @@ export type ShoppingList = {
   portfolio_id: string;
   portfolio_version_id: string | null;
   threshold: string;
+  trade_window_days: number;
   items: ShoppingListItem[];
   skipped_no_price: ShoppingListSkipped[];
   totals: ShoppingListTotals;

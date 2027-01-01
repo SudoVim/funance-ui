@@ -87,11 +87,13 @@ export const selectors = {
         fund,
         ticker,
       }),
-  shoppingList: (id: string, threshold: string) => (state: WeekRoot) =>
-    endpoints.shoppingList.getEndpoint(state.week.shoppingList, {
-      id,
-      threshold,
-    }),
+  shoppingList:
+    (id: string, threshold: string, as_of: string) => (state: WeekRoot) =>
+      endpoints.shoppingList.getEndpoint(state.week.shoppingList, {
+        id,
+        threshold,
+        as_of,
+      }),
   shoppingListChecks: (state: WeekRoot) => state.week.shoppingListCheck,
   shoppingListCheck:
     (id: string, ticker: string, side: "BUY" | "SELL", sequence: number) =>

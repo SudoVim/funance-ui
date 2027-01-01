@@ -24,6 +24,9 @@ const sell: ShoppingListItem = {
   close_out: false,
   checked: false,
   funds: [{ fund_id: "f1", fund_name: "Core", budget: "700.00" }],
+  trade_window_as_of: "2026-12-22",
+  last_buy_on: null,
+  last_sell_on: null,
 };
 
 const buy: ShoppingListItem = {
