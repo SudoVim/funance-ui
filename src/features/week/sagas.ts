@@ -26,6 +26,7 @@ import {
   UpdateDocumentRequest,
   ShoppingListCheckRequest,
   ShoppingListRequest,
+  CreateFundTemplateRequest,
   UpdateFundVersionRequest,
   UploadDocumentRequest,
 } from "./endpoints";
@@ -499,18 +500,99 @@ export function* deleteAllocation({
 export function* updateFundVersion({
   payload: request,
 }: EndpointAction<UpdateFundVersionRequest>) {
+  const body: Record<string, unknown> = {};
+  if (request.version_action != null) {
+    body.version_action = request.version_action;
+  }
+  if (request.modify_shares != null) {
+    body.modify_shares = request.modify_shares;
+  }
+  if (request.portfolio_shares != null) {
+    body.portfolio_shares = request.portfolio_shares;
+  }
+  if (request.template_shift_percentage != null) {
+    body.template_shift_percentage = request.template_shift_percentage;
+  }
   const response: APIResponse = yield call(authRequest, {
     path: `/fund_versions/${encodeURIComponent(request.id)}/`,
     method: "PATCH",
-    body: {
-      version_action: request.version_action,
-      modify_shares: request.modify_shares,
-      ...(request.portfolio_shares == null
-        ? {}
-        : { portfolio_shares: request.portfolio_shares }),
-    },
+    body,
   });
   yield call(endpoints.actions.updateFundVersion.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* listFundTemplates({
+  payload: request,
+}: EndpointAction<FilteredPageRequest>) {
+  const searchParams = new URLSearchParams();
+  if (request.page != null) {
+    searchParams.set("page", String(request.page));
+  }
+  const response: APIResponse = yield call(authRequest, {
+    path: `/fund_templates/?${searchParams.toString()}`,
+    method: "GET",
+  });
+  yield call(endpoints.fundTemplates.list.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* createFundTemplate({
+  payload: request,
+}: EndpointAction<CreateFundTemplateRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: "/fund_templates/",
+    method: "POST",
+    body: {
+      name: request.name,
+      derived_fund: request.derived_fund,
+      source_type: request.source_type,
+      ...(request.source_fund == null
+        ? {}
+        : { source_fund: request.source_fund }),
+      ...(request.holdings_snapshot == null
+        ? {}
+        : { holdings_snapshot: request.holdings_snapshot }),
+      ...(request.template_shift_percentage == null
+        ? {}
+        : { template_shift_percentage: request.template_shift_percentage }),
+    },
+  });
+  yield call(endpoints.actions.createFundTemplate.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* syncTemplateTargets({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/fund_versions/${encodeURIComponent(
+      request.id,
+    )}/sync_template_targets/`,
+    method: "POST",
+  });
+  yield call(endpoints.actions.syncTemplateTargets.handleResponse, {
+    request,
+    response,
+  });
+}
+
+export function* advanceTemplateDca({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/fund_versions/${encodeURIComponent(
+      request.id,
+    )}/advance_template_dca/`,
+    method: "POST",
+  });
+  yield call(endpoints.actions.advanceTemplateDca.handleResponse, {
     request,
     response,
   });
@@ -647,5 +729,18 @@ export function* sagas() {
   yield takeEvery(
     "week.actions.allocateFromPositions/request",
     allocateFromPositions,
+  );
+  yield takeEvery("week.fundTemplates.list/fetchPage", listFundTemplates);
+  yield takeEvery(
+    "week.actions.createFundTemplate/request",
+    createFundTemplate,
+  );
+  yield takeEvery(
+    "week.actions.syncTemplateTargets/request",
+    syncTemplateTargets,
+  );
+  yield takeEvery(
+    "week.actions.advanceTemplateDca/request",
+    advanceTemplateDca,
   );
 }

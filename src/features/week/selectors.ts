@@ -178,4 +178,21 @@ export const selectors = {
       state.week.actions.allocateFromPositions,
       { id },
     ),
+  fundTemplates: (request: FilteredPageRequest) => (state: WeekRoot) =>
+    endpoints.fundTemplates.list.getPage(state.week.fundTemplates, request),
+  createFundTemplate: (derivedFundId: string) => (state: WeekRoot) =>
+    endpoints.actions.createFundTemplate.getEndpoint(
+      state.week.actions.createFundTemplate,
+      { derived_fund: derivedFundId },
+    ),
+  syncTemplateTargets: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.syncTemplateTargets.getEndpoint(
+      state.week.actions.syncTemplateTargets,
+      { id },
+    ),
+  advanceTemplateDca: (id: string) => (state: WeekRoot) =>
+    endpoints.actions.advanceTemplateDca.getEndpoint(
+      state.week.actions.advanceTemplateDca,
+      { id },
+    ),
 };

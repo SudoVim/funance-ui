@@ -58,6 +58,7 @@ import {
   versionLabel,
   versionPlanningEditable,
 } from "./versionView";
+import { FundTemplatePanel } from "./FundTemplatePanel";
 import {
   suggestedPortfolioShareDetail,
   toneForShareChange,
@@ -126,6 +127,15 @@ export const FundVersionPage: React.FC = () => {
   );
   const allocatePositions = useSelector(
     selectors.week.allocateFromPositions(fundVersionId),
+  );
+  const syncTemplateTargets = useSelector(
+    selectors.week.syncTemplateTargets(fundVersionId),
+  );
+  const advanceTemplateDca = useSelector(
+    selectors.week.advanceTemplateDca(fundVersionId),
+  );
+  const updateFundVersionAction = useSelector(
+    selectors.week.updateFundVersion(fundVersionId),
   );
   const interestEndpoint = useSelector(selectors.week.interest(portfolioId));
   const appliedHere = useRef(false);
@@ -385,12 +395,16 @@ export const FundVersionPage: React.FC = () => {
     const finished =
       (shareAction.isFilled && shareAction.success) ||
       (versionActions.isFilled && versionActions.success) ||
-      (allocatePositions.isFilled && allocatePositions.success);
+      (allocatePositions.isFilled && allocatePositions.success) ||
+      (advanceTemplateDca.isFilled && advanceTemplateDca.success) ||
+      (updateFundVersionAction.isFilled && updateFundVersionAction.success);
     if (!finished) {
       if (
         (shareAction.isFilled && !shareAction.success) ||
         (versionActions.isFilled && !versionActions.success) ||
-        (allocatePositions.isFilled && !allocatePositions.success)
+        (allocatePositions.isFilled && !allocatePositions.success) ||
+        (advanceTemplateDca.isFilled && !advanceTemplateDca.success) ||
+        (updateFundVersionAction.isFilled && !updateFundVersionAction.success)
       ) {
         appliedHere.current = false;
       }
@@ -411,10 +425,18 @@ export const FundVersionPage: React.FC = () => {
     if (allocatePositions.isFilled && allocatePositions.success) {
       dispatch(actions.week.allocateFromPositions.clear({ id: fundVersionId }));
     }
+    if (advanceTemplateDca.isFilled && advanceTemplateDca.success) {
+      dispatch(actions.week.advanceTemplateDca.clear({ id: fundVersionId }));
+    }
+    if (updateFundVersionAction.isFilled && updateFundVersionAction.success) {
+      dispatch(actions.week.updateFundVersion.clear({ id: fundVersionId }));
+    }
   }, [
     shareAction,
     versionActions,
     allocatePositions,
+    advanceTemplateDca,
+    updateFundVersionAction,
     reload,
     dispatch,
     fundVersionId,
@@ -474,6 +496,12 @@ export const FundVersionPage: React.FC = () => {
     ? fundAvailableInterestRate(interestEndpoint.data, fund.fund)
     : null;
 
+  const glideError =
+    advanceTemplateDca.isFilled && !advanceTemplateDca.success
+      ? (getError(advanceTemplateDca.errorData) ??
+        "Could not glide toward template.")
+      : null;
+
   const applyError =
     shareAction.isFilled && !shareAction.success
       ? (getError(shareAction.errorData) ??
@@ -484,11 +512,21 @@ export const FundVersionPage: React.FC = () => {
         : allocatePositions.isFilled && !allocatePositions.success
           ? (getError(allocatePositions.errorData) ??
             "Could not reset positions to value.")
-          : null;
+          : glideError;
+
+  const templateBusy =
+    syncTemplateTargets.isLoading === true ||
+    advanceTemplateDca.isLoading === true ||
+    updateFundVersionAction.isLoading === true;
+
   const applying =
     shareAction.isLoading === true ||
     versionActions.isLoading === true ||
-    allocatePositions.isLoading === true;
+    allocatePositions.isLoading === true ||
+    advanceTemplateDca.isLoading === true;
+
+  const hasTemplate = fund.has_template === true;
+  const showTemplateShares = hasTemplate;
 
   return (
     <ScopeLayout>
@@ -644,6 +682,28 @@ export const FundVersionPage: React.FC = () => {
           />
         )}
       </FigureRow>
+      {(fund.active || hasTemplate) && (
+        <FundTemplatePanel
+          fundId={fund.fund}
+          fundVersionId={fundVersionId}
+          fundVersionActive={fund.active}
+          hasTemplate={hasTemplate}
+          templateShiftPercentage={fund.template_shift_percentage}
+          portfolioFunds={version.fund_versions ?? []}
+          planningEditable={planningEditable}
+          templateBusy={templateBusy}
+          onTemplateShiftSave={(template_shift_percentage) => {
+            appliedHere.current = true;
+            dispatch(
+              actions.week.updateFundVersion.request({
+                id: fundVersionId,
+                template_shift_percentage,
+              }),
+            );
+          }}
+          onReloadFundVersion={() => reload({ withActivity: true })}
+        />
+      )}
       {planningEditable && (
         <Box
           sx={{
@@ -680,6 +740,23 @@ export const FundVersionPage: React.FC = () => {
           >
             {terms.applyPositionActions.label}
           </Button>
+          {hasTemplate && (
+            <Button
+              variant="outlined"
+              disabled={applying}
+              onClick={() => {
+                appliedHere.current = true;
+                dispatch(
+                  actions.week.advanceTemplateDca.request({
+                    id: fundVersionId,
+                  }),
+                );
+              }}
+              sx={{ minHeight: { xs: 44, sm: 36 } }}
+            >
+              {terms.glideTowardTemplate.label}
+            </Button>
+          )}
           {confirmReset ? (
             <>
               <Button
@@ -781,6 +858,7 @@ export const FundVersionPage: React.FC = () => {
               allocation.ticker,
             )}
             versionActive={version.active}
+            showTemplateShares={showTemplateShares}
             recentActivity={activityForTicker(
               recentActivityData,
               allocation.ticker,

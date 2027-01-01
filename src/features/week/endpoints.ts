@@ -11,6 +11,7 @@ import {
   AvailableInterest,
   CashRow,
   FundActivity,
+  FundTemplate,
   FundVersion,
   RecentActivity,
   VersionActivity,
@@ -161,9 +162,19 @@ export type UpdateCashRequest = EndpointRequest & {
 
 export type UpdateFundVersionRequest = EndpointRequest & {
   id: string;
-  version_action: string;
-  modify_shares: number;
+  version_action?: string;
+  modify_shares?: number;
   portfolio_shares?: number;
+  template_shift_percentage?: number;
+};
+
+export type CreateFundTemplateRequest = EndpointRequest & {
+  name: string;
+  derived_fund: string;
+  source_type: FundTemplate["source_type"];
+  source_fund?: string;
+  holdings_snapshot?: string;
+  template_shift_percentage?: number;
 };
 
 export type UpdateAllocationRequest = EndpointRequest & {
@@ -312,6 +323,12 @@ export const endpoints = {
     name: "week.shoppingListCheck",
     getKeyFromRequest: shoppingListCheckKey,
   }),
+  fundTemplates: {
+    list: createPaginatedEndpointSlice<FilteredPageRequest, FundTemplate>({
+      name: "week.fundTemplates.list",
+      getKeyFromRequest: filteredListKey,
+    }),
+  },
   actions: {
     parsePositions: createIndirectEndpointSlice<IdRequest, QueuedJob>({
       name: "week.actions.parsePositions",
@@ -388,6 +405,21 @@ export const endpoints = {
     }),
     allocateFromPositions: createIndirectEndpointSlice<IdRequest, FundVersion>({
       name: "week.actions.allocateFromPositions",
+      getKeyFromRequest: idFromRequest,
+    }),
+    createFundTemplate: createIndirectEndpointSlice<
+      CreateFundTemplateRequest,
+      FundTemplate
+    >({
+      name: "week.actions.createFundTemplate",
+      getKeyFromRequest: ({ derived_fund }) => derived_fund,
+    }),
+    syncTemplateTargets: createIndirectEndpointSlice<IdRequest, FundVersion>({
+      name: "week.actions.syncTemplateTargets",
+      getKeyFromRequest: idFromRequest,
+    }),
+    advanceTemplateDca: createIndirectEndpointSlice<IdRequest, FundVersion>({
+      name: "week.actions.advanceTemplateDca",
       getKeyFromRequest: idFromRequest,
     }),
   },

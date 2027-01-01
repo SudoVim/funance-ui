@@ -37,6 +37,9 @@ export const actions = {
   recentActivity: endpoints.recentActivity.actions,
   shoppingList: endpoints.shoppingList.actions,
   shoppingListCheck: endpoints.shoppingListCheck.actions,
+  fundTemplates: {
+    list: endpoints.fundTemplates.list.actions,
+  },
   parsePositions: endpoints.actions.parsePositions.actions,
   updateAccountTickers: endpoints.actions.updateAccountTickers.actions,
   updatePortfolioTickers: endpoints.actions.updatePortfolioTickers.actions,
@@ -52,4 +55,7 @@ export const actions = {
   applyShareAction: endpoints.actions.applyShareAction.actions,
   applyVersionActions: endpoints.actions.applyVersionActions.actions,
   allocateFromPositions: endpoints.actions.allocateFromPositions.actions,
+  createFundTemplate: endpoints.actions.createFundTemplate.actions,
+  syncTemplateTargets: endpoints.actions.syncTemplateTargets.actions,
+  advanceTemplateDca: endpoints.actions.advanceTemplateDca.actions,
 };
