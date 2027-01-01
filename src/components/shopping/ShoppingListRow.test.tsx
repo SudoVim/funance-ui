@@ -52,6 +52,21 @@ describe("shopping list row", () => {
     ).toEqual("Recent trade");
   });
 
+  it("omits the recent-trade badge when both trade dates are null", () => {
+    const component = shallow(
+      <ShoppingListRow
+        item={{
+          ...item,
+          last_buy_on: null,
+          last_sell_on: null,
+        }}
+        tradeWindowDays={30}
+        onToggle={vi.fn()}
+      />,
+    );
+    expect(component.find("TradeWindowBadge").length).toEqual(0);
+  });
+
   it("strikes through a checked row", () => {
     const component = shallow(
       <ShoppingListRow

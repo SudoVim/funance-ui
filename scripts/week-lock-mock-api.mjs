@@ -239,7 +239,7 @@ const server = http.createServer(async (req, res) => {
           checked: false,
           funds: [{ fund_id: "f1", fund_name: "Core", budget: "2500.00" }],
           trade_window_as_of: asOf,
-          last_buy_on: "2025-12-25",
+          last_buy_on: null,
           last_sell_on: null,
         },
       ],
