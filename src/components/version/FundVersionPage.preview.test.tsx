@@ -411,7 +411,7 @@ describe("fund version action preview", () => {
     await settle();
 
     const shares = container?.querySelector(
-      'input[inputmode="numeric"]',
+      'input[data-modify-shares="GLDM"]',
     ) as HTMLInputElement;
     const setValue = Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,

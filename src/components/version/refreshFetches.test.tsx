@@ -186,6 +186,9 @@ describe("fund version refresh fetches", () => {
       { isFilled: false },
       { isFilled: false },
       { isFilled: false },
+      { isFilled: false },
+      { isFilled: false },
+      { isFilled: false },
     ];
     let call = 0;
     useSelector.mockImplementation(() => {
@@ -217,6 +220,9 @@ describe("fund version refresh fetches", () => {
       filled([portfolio]),
       retrieved(activeVersion),
       retrieved(fundVersion),
+      { isFilled: false },
+      { isFilled: false },
+      { isFilled: false },
       { isFilled: false },
       { isFilled: false },
       { isFilled: false },

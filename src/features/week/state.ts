@@ -22,6 +22,7 @@ export const state = combineReducers({
   recentActivity: endpoints.recentActivity.reducer,
   shoppingList: endpoints.shoppingList.reducer,
   shoppingListCheck: endpoints.shoppingListCheck.reducer,
+  fundTemplates: endpoints.fundTemplates.list.reducer,
   actions: combineReducers({
     parsePositions: endpoints.actions.parsePositions.reducer,
     updateAccountTickers: endpoints.actions.updateAccountTickers.reducer,
@@ -38,5 +39,8 @@ export const state = combineReducers({
     applyShareAction: endpoints.actions.applyShareAction.reducer,
     applyVersionActions: endpoints.actions.applyVersionActions.reducer,
     allocateFromPositions: endpoints.actions.allocateFromPositions.reducer,
+    createFundTemplate: endpoints.actions.createFundTemplate.reducer,
+    syncTemplateTargets: endpoints.actions.syncTemplateTargets.reducer,
+    advanceTemplateDca: endpoints.actions.advanceTemplateDca.reducer,
   }),
 });

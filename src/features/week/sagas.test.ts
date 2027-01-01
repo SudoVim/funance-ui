@@ -5,6 +5,9 @@ import { formatBrokerageHeldQuantity, sumBrokerageHeld } from "./brokerageHeld";
 import { documentForm, endpoints, replacementForm } from "./endpoints";
 import {
   allocateFromPositions,
+  advanceTemplateDca,
+  createFundTemplate,
+  syncTemplateTargets,
   applyShareAction,
   applyVersionActions,
   commitPortfolioVersion,
@@ -723,6 +726,66 @@ describe("week sagas", () => {
       .next(response)
       .call(endpoints.actions.updateFundVersion.handleResponse, {
         request: withShares,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
+  it("posts fund template target sync and DCA glide", () => {
+    const request = { id: "fv-1" };
+    testSaga(syncTemplateTargets, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_versions/fv-1/sync_template_targets/",
+        method: "POST",
+      })
+      .next(response)
+      .call(endpoints.actions.syncTemplateTargets.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+    testSaga(advanceTemplateDca, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_versions/fv-1/advance_template_dca/",
+        method: "POST",
+      })
+      .next(response)
+      .call(endpoints.actions.advanceTemplateDca.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
+  it("creates a fund template", () => {
+    const request = {
+      name: "Sleeve",
+      derived_fund: "f-derived",
+      source_type: "internal_fund" as const,
+      source_fund: "f-source",
+      template_shift_percentage: 15,
+    };
+    testSaga(createFundTemplate, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_templates/",
+        method: "POST",
+        body: {
+          name: "Sleeve",
+          derived_fund: "f-derived",
+          source_type: "internal_fund",
+          source_fund: "f-source",
+          template_shift_percentage: 15,
+        },
+      })
+      .next(response)
+      .call(endpoints.actions.createFundTemplate.handleResponse, {
+        request,
         response,
       })
       .next()

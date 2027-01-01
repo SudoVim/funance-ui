@@ -79,6 +79,8 @@ export type Props = {
   availableInterestSuccess?: boolean;
   availableInterestRate?: string | null | undefined;
   versionActive?: boolean;
+  /** When true, show planning, template target, and brokerage share counts. */
+  showTemplateShares?: boolean;
   onDraftChange?: (id: string, draft: AllocationDraftReport) => void;
   onOpenLedger?: () => void;
   onSaved: (saved: AllocationRowData) => void;
@@ -169,6 +171,7 @@ export const AllocationRow: React.FC<Props> = ({
   availableInterestSuccess = false,
   availableInterestRate,
   versionActive = true,
+  showTemplateShares = false,
   onDraftChange,
   onOpenLedger,
   onSaved,
@@ -486,11 +489,31 @@ export const AllocationRow: React.FC<Props> = ({
         )}
       </FigureRow>
       <FigureRow>
+        {showTemplateShares && (
+          <Figure
+            {...terms.brokerageShares}
+            value={String(allocation.position_shares)}
+            marker={`${allocation.id}-brokerage-shares`}
+          />
+        )}
         <Figure
-          {...terms.fundShares}
+          {...(showTemplateShares
+            ? terms.planningFundShares
+            : terms.fundShares)}
           value={String(allocation.shares)}
           marker={`${allocation.id}-shares`}
         />
+        {showTemplateShares && (
+          <Figure
+            {...terms.templateTargetShares}
+            value={
+              allocation.target_shares == null
+                ? "—"
+                : String(allocation.target_shares)
+            }
+            marker={`${allocation.id}-target-shares`}
+          />
+        )}
         <Figure
           {...terms.suggestedFundShares}
           value={
@@ -591,7 +614,12 @@ export const AllocationRow: React.FC<Props> = ({
                   ? "Enter a whole number"
                   : undefined
               }
-              slotProps={{ htmlInput: { inputMode: "numeric" } }}
+              slotProps={{
+                htmlInput: {
+                  inputMode: "numeric",
+                  "data-modify-shares": allocation.ticker,
+                },
+              }}
               sx={fieldSx}
             />
           )}

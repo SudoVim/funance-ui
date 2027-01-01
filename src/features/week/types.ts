@@ -204,6 +204,24 @@ export type PortfolioVersion = {
   fund_versions: VersionFund[];
 };
 
+export type FundTemplate = {
+  id: string;
+  name: string;
+  derived_fund: string;
+  source_type: "internal_fund" | "external_snapshot";
+  source_fund: string | null;
+  holdings_snapshot: string | null;
+  weight_basis: "allocation" | "brokerage";
+  renormalize_mode: "proportional_100" | "cash_sleeve";
+  target_invested_percent: number;
+  filter_rules: Record<string, unknown>;
+  template_shift_percentage: number;
+  last_targets_synced_at: string | null;
+  auto_sync_targets: boolean;
+  created_at?: string;
+  updated_at?: string;
+};
+
 export type Allocation = {
   id: string;
   version: string;
@@ -213,6 +231,8 @@ export type Allocation = {
   monthly_confidence: number;
   quarterly_confidence: number;
   shares: number;
+  /** Template goal units when a fund template is linked; read-only from API. */
+  target_shares?: number;
   version_action: string;
   modify_shares: number;
   position_shares: number;
@@ -300,6 +320,10 @@ export type FundVersion = {
   suggested_portfolio_change_percent?: string | null;
   suggested_portfolio_change_value: string | null;
   allocations: Allocation[];
+  /** DCA glide step size (% of gap per glide); copied from template on new versions. */
+  template_shift_percentage?: number;
+  /** Whether this fund has an attached FundTemplate. */
+  has_template?: boolean;
   /** Window end date used for trade-window fields; optional until the API ships it. */
   trade_window_as_of?: string | null;
   /** Lookback length in calendar days; defaults to 30 when absent. */
@@ -399,6 +423,7 @@ export type WeekState = {
   recentActivity: IndirectEndpoint<RecentActivity>;
   shoppingList: IndirectEndpoint<ShoppingList>;
   shoppingListCheck: IndirectEndpoint<ShoppingListCheck>;
+  fundTemplates: PaginatedEndpoint<FundTemplate>;
   actions: {
     parsePositions: IndirectEndpoint<QueuedJob>;
     updateAccountTickers: IndirectEndpoint<QueuedJob>;
@@ -415,5 +440,8 @@ export type WeekState = {
     applyShareAction: IndirectEndpoint<FundVersion>;
     applyVersionActions: IndirectEndpoint<FundVersion>;
     allocateFromPositions: IndirectEndpoint<FundVersion>;
+    createFundTemplate: IndirectEndpoint<FundTemplate>;
+    syncTemplateTargets: IndirectEndpoint<FundVersion>;
+    advanceTemplateDca: IndirectEndpoint<FundVersion>;
   };
 };

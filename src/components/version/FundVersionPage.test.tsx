@@ -174,6 +174,9 @@ function mockPage({
   shareAction = { isFilled: false },
   versionActions = { isFilled: false },
   allocatePositions = { isFilled: false },
+  syncTemplateTargets = { isFilled: false },
+  advanceTemplateDca = { isFilled: false },
+  updateFundVersion = { isFilled: false },
   interest = { isFilled: false },
 }: {
   version: typeof activeVersion;
@@ -181,6 +184,9 @@ function mockPage({
   shareAction?: Record<string, unknown>;
   versionActions?: Record<string, unknown>;
   allocatePositions?: Record<string, unknown>;
+  syncTemplateTargets?: Record<string, unknown>;
+  advanceTemplateDca?: Record<string, unknown>;
+  updateFundVersion?: Record<string, unknown>;
   interest?: Record<string, unknown>;
 }) {
   const values = [
@@ -190,6 +196,9 @@ function mockPage({
     shareAction,
     versionActions,
     allocatePositions,
+    syncTemplateTargets,
+    advanceTemplateDca,
+    updateFundVersion,
     interest,
     { isFilled: false },
   ];
@@ -669,6 +678,55 @@ describe("fund version page", () => {
     });
     expect(dispatch).toHaveBeenCalledWith({
       type: "week.actions.allocateFromPositions/clear",
+      payload: { id: "fv-1" },
+    });
+  });
+
+  it("hides glide toward template when the portfolio version is locked", () => {
+    mockPage({
+      version: {
+        ...activeVersion,
+        committed_at: "2026-12-31T12:00:00Z",
+      },
+      fund: {
+        ...fundVersion,
+        has_template: true,
+        template_shift_percentage: 20,
+        allocations: [{ ...allocation, target_shares: 900 }],
+      },
+    });
+    const component = shallow(<FundVersionPage />);
+    const buttons = component.find("Button");
+    for (let index = 0; index < buttons.length; index += 1) {
+      expect(buttons.at(index).props().children).not.toBe(
+        "Glide toward template",
+      );
+    }
+  });
+
+  it("offers glide toward template when the fund has a template", () => {
+    mockPage({
+      version: activeVersion,
+      fund: {
+        ...fundVersion,
+        has_template: true,
+        template_shift_percentage: 25,
+        allocations: [{ ...allocation, target_shares: 900 }],
+      },
+    });
+    const component = shallow(<FundVersionPage />);
+    const buttons = component.find("Button");
+    let glideButton = null;
+    for (let index = 0; index < buttons.length; index += 1) {
+      if (buttons.at(index).props().children === "Glide toward template") {
+        glideButton = buttons.at(index);
+        break;
+      }
+    }
+    expect(glideButton).not.toBeNull();
+    glideButton?.props().onClick();
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.advanceTemplateDca/request",
       payload: { id: "fv-1" },
     });
   });

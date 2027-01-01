@@ -52,7 +52,8 @@ A fund and a position do not share one action list. Mixing the names is the usua
 **Locked active fund version** freezes the plan without closing it:
 
 - Current market value stays live `position_value`, like an open active version.
-- Position actions, apply fund shares, apply position actions, reset positions to value, and remove position are hidden. Allocation rows are read-only.
+- Position actions, apply fund shares, apply position actions, reset positions to value, remove position, and **Glide toward template** are hidden. Allocation rows are read-only.
+- **Sync targets** on the fund-template panel stays available while locked. The API does not apply the planning-lock guard to `POST /api/v1/fund_versions/{id}/sync_template_targets/`, so template `target_shares` can refresh without changing planning `shares`.
 - Confidence integers stay visible; edits live on the confidence page, which is also read-only while locked.
 
 **Closed fund version** is history:
@@ -96,12 +97,17 @@ Shared chrome: crumbs back to Portfolios and to the portfolio version. The fund 
 | `GET /api/v1/portfolios/{id}/available_interest/`       | Value-weighted annualized return on open lots for the portfolio and each fund (`funds[].available_interest`). One request per fund version page; no per-ticker breakdown in this payload. |
 | `GET /api/v1/tickers/{symbol}/candles/?period=&limit=1` | Last finished range and break probabilities for one ticker and cadence. Active versions only.                                                            |
 | `POST /api/v1/fund_versions/{id}/preview_version_actions/` | Dry-run of apply position actions. Optional unsaved allocation overlays. Active versions only.                                                         |
+| `GET /api/v1/fund_templates/`                             | List templates owned by the user (paginated). This UI loads **page 1 only** to resolve attach details by `derived_fund`. There is no `derived_fund` query filter on v1. |
+| `POST /api/v1/fund_templates/`                            | Attach a template. This UI creates **`internal_fund`** templates only (`source_fund` required). **`external_snapshot`** attach is not offered here. |
+| `POST /api/v1/fund_versions/{id}/sync_template_targets/`    | Refresh read-only allocation `target_shares` from the model. Allowed while the portfolio version is locked.                                           |
+| `POST /api/v1/fund_versions/{id}/advance_template_dca/`     | Fractional glide of planning `shares` toward `target_shares`. Blocked when planning is locked, same as other apply actions.                           |
 
 - Position edits use `PATCH /api/v1/fund_version_allocations/{id}/` with `version_action` and `modify_shares`. That save leaves the confidence integers unchanged. The page writes the patch response onto that position at once.
 - Unsaved edits preview with `POST /api/v1/fund_versions/{id}/preview_version_actions/`. The body lists only the rows whose action or share count differs from the saved plan.
 - Remove position uses `DELETE /api/v1/fund_version_allocations/{id}/`. Success is 204. The page drops that row at once and raises Remaining shares by the deleted row's fund `shares`. A background retrieve then refreshes fund market value, confidence, and remaining shares without blanking the page.
 - Apply uses `POST /api/v1/fund_versions/{id}/apply_portfolio_share_action/` and `POST /api/v1/fund_versions/{id}/apply_version_actions/`.
 - Reset positions to value uses `POST /api/v1/fund_versions/{id}/allocate_from_positions/`.
+- Fund-template **Sync targets** and **Glide toward template** use the detail POST actions above. Glide sits with the apply buttons and only renders when `versionPlanningEditable()` is true.
 - The page does not list `GET /api/v1/fund_versions/?portfolio_version=`. That list is slow, and retrieve already returns the one fund.
 
 Closed allocation `position_value` stays live after the version closes. Closed market value comes from the nested portfolio-version allocation `end_value`.
@@ -225,6 +231,19 @@ Assumptions:
 - When either date is set, `AllocationRow` and the allocation **confidence** page (`ConfidencePage`) show one compact **Recent trade** badge with a `TermLabel` tooltip naming the date(s) and stating the hint is informational and does not block saves. On the fund version page, phones show the badge on the ticker title line; from `sm` up it sits on the same row before the position action control. On the confidence page the badge sits beside the ticker title.
 - Fields are optional in UI types so this app can deploy before funance ships the serializer fields; no badge appears when the API omits them.
 - Trade-window badges render on this page's `AllocationRow` list and on the per-ticker confidence page for that fund version. The portfolio version page lists fund versions with the same planned-sell session `as_of` rules (list payloads include nested allocations) and refetches once when `trade_window_as_of` disagrees; that list does not show badges. Fund-version retrieve and confidence reloads share the `week.fundVersions.retrieve` cache keyed by fund version id only (`as_of` is not part of that key); navigating between confidence tickers on a mixed fund can alternate cached windows. Callers use the same planned-sell session rules on retrieve where applicable.
+
+### Fund template panel and template share columns
+
+Purpose: attach a **fund template** to the derived fund, show template target allocation units beside planning and brokerage counts, refresh targets from the model, and glide planning shares toward those targets in fractional steps.
+
+Assumptions:
+
+- The panel renders on an **active** fund version, or on a closed version that still has `has_template` on retrieve. With no template linked, attach is **internal-fund only**: name, source fund (another fund on this portfolio), and glide step percent, then `POST /api/v1/fund_templates/` with `source_type: internal_fund`. **External snapshot** sources are API-supported but **not** in this UI until a later page.
+- `has_template` and allocation `target_shares` come from `GET /api/v1/fund_versions/{id}/`. When `has_template` is true, each position row shows three integer share figures with tooltips in `terms.ts`: **Brokerage shares** (`position_shares`), **Planning shares** (allocation `shares`), and **Template target** (`target_shares`, read-only until sync).
+- Attached template metadata (name, source, last sync) loads from `GET /api/v1/fund_templates/?page=1` by matching `derived_fund` to this fund id (`FundTemplatePanel` / `templateForDerivedFund`). v1 list has **no** `derived_fund` filter and **no** per-fund retrieve shortcut; if the account has more than one page of templates, a row on page 2+ would not show details until the API grows a filter or the client loads more pages.
+- While `has_template` is true and page 1 is still loading, the panel shows a loading state instead of the attach form or stale fallback copy.
+- **`template_shift_percentage`** on the fund version is editable while planning is open; glide uses `POST advance_template_dca`, which respects the planning lock.
+- **Sync targets** stays on the panel while planning is locked. **Glide toward template** and the glide-step editor follow `versionPlanningEditable()` like apply and reset.
 
 ### Remove position
 

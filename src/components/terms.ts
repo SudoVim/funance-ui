@@ -158,6 +158,30 @@ export const terms = {
     label: "Fund shares",
     hint: "Allocation units this position holds in the fund. These are not brokerage share counts.",
   },
+  planningFundShares: {
+    label: "Planning shares",
+    hint: "Fund allocation units in the working plan. Template sync does not change these until you glide toward template.",
+  },
+  templateTargetShares: {
+    label: "Template target",
+    hint: "Fund allocation units the attached template assigns to this ticker. Updated by Sync targets, not by position apply.",
+  },
+  brokerageShares: {
+    label: "Brokerage shares",
+    hint: "Live held share count in linked brokerage accounts for this ticker.",
+  },
+  templateShiftPercentage: {
+    label: "Template glide step",
+    hint: "Percent of the gap between planning shares and template target moved on each Glide toward template run. Glide preserves total fund shares (zero-sum).",
+  },
+  syncTemplateTargets: {
+    label: "Sync targets",
+    hint: "Refresh template target shares from the model. Planning shares stay unchanged. Works while the portfolio version is locked.",
+  },
+  glideTowardTemplate: {
+    label: "Glide toward template",
+    hint: "Move planning shares one fractional step toward each template target. Does not snap to targets in one step.",
+  },
   positionConfidence: {
     label: "Confidence",
     hint: "Rolled-up weekly, monthly, and quarterly confidence for this ticker. This page shows it and does not edit it.",
