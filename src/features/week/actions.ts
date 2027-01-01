@@ -41,6 +41,9 @@ export const actions = {
   fundTemplates: {
     list: endpoints.fundTemplates.list.actions,
   },
+  fundHoldingsSnapshots: {
+    retrieve: endpoints.fundHoldingsSnapshots.retrieve.actions,
+  },
   parsePositions: endpoints.actions.parsePositions.actions,
   updateAccountTickers: endpoints.actions.updateAccountTickers.actions,
   updatePortfolioTickers: endpoints.actions.updatePortfolioTickers.actions,
@@ -57,6 +60,8 @@ export const actions = {
   applyVersionActions: endpoints.actions.applyVersionActions.actions,
   allocateFromPositions: endpoints.actions.allocateFromPositions.actions,
   createFundTemplate: endpoints.actions.createFundTemplate.actions,
+  createFundHoldingsSnapshot:
+    endpoints.actions.createFundHoldingsSnapshot.actions,
   syncTemplateTargets: endpoints.actions.syncTemplateTargets.actions,
   advanceTemplateDca: endpoints.actions.advanceTemplateDca.actions,
 };
