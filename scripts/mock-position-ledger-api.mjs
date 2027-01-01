@@ -204,6 +204,12 @@ const server = http.createServer((req, res) => {
           id: "fund-1",
           name: "Mock Fund",
           available_interest: "0.05",
+          tickers: [
+            {
+              symbol: "AAPL",
+              available_interest: "0.12",
+            },
+          ],
         },
       ],
     });
