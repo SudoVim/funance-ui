@@ -454,6 +454,16 @@ describe("fund version page", () => {
     expect(component.find("Figure").at(5).props().label).toEqual(
       "Remaining shares",
     );
+    let suggested: Record<string, unknown> | null = null;
+    const figures = component.find("Figure");
+    for (let index = 0; index < figures.length; index += 1) {
+      const props = figures.at(index).props();
+      if (props.marker === "fund-suggested-portfolio-shares") {
+        suggested = props;
+      }
+    }
+    expect(suggested?.label).toEqual("Suggested portfolio shares");
+    expect(suggested?.value).toEqual("453");
   });
 
   it("shows skeleton cards while the fund version loads", () => {
