@@ -18,6 +18,7 @@ import {
 } from "components/dashboard/scope";
 import { money, pageResults, percent } from "components/week/format";
 import { AllocationRow } from "./AllocationRow";
+import { PositionDetailDrawer } from "./PositionDetailDrawer";
 import { VersionActivityPanel } from "./VersionActivityPanel";
 import { ConfidenceRolledUpDelta } from "./ConfidenceRolledUpDelta";
 import { rolledUpConfidenceDeltaPoints } from "./confidenceDelta";
@@ -139,6 +140,7 @@ export const FundVersionPage: React.FC = () => {
   const [drafts, setDrafts] = useState<Record<string, AllocationDraftReport>>(
     {},
   );
+  const [ledgerTicker, setLedgerTicker] = useState<string | null>(null);
 
   useEffect(() => {
     if (fundEndpoint.isFilled && fundEndpoint.success) {
@@ -486,6 +488,12 @@ export const FundVersionPage: React.FC = () => {
 
   return (
     <ScopeLayout>
+      <PositionDetailDrawer
+        open={ledgerTicker !== null}
+        portfolioId={portfolioId}
+        tickerSymbol={ledgerTicker}
+        onClose={() => setLedgerTicker(null)}
+      />
       <ScopeCrumbs
         links={[
           { to: "/app", label: "Portfolios" },
@@ -739,6 +747,7 @@ export const FundVersionPage: React.FC = () => {
             preview={previewAllocations[allocation.id] ?? null}
             previewEdited={Boolean(drafts[allocation.id]?.overlay)}
             onDraftChange={planningEditable ? onDraftChange : undefined}
+            onOpenLedger={() => setLedgerTicker(allocation.ticker)}
             onSaved={onAllocationSaved}
             onRemoved={onAllocationRemoved}
             tradeWindow={{

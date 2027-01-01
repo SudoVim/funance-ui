@@ -233,6 +233,34 @@ describe("test reloadPurchases", () => {
 });
 
 describe("resolveHoldingAccountPosition", () => {
+  it("resolves via portfolio and ticker when no holding account", () => {
+    const request = {
+      tickerSymbol: "AAPL",
+      portfolioId: "port-1",
+    };
+    const apiPosition = { id: "pos-1", ticker_symbol: "AAPL" };
+    testSaga(resolveHoldingAccountPosition, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/holding_account_positions/?page=1&ticker=AAPL&portfolio=port-1",
+        method: "GET",
+      })
+      .next({
+        success: true,
+        data: { count: 1, results: [apiPosition] },
+      })
+      .call(endpoints.holdingAccountPositions.resolve.handleResponse, {
+        request,
+        response: {
+          success: true,
+          status: 200,
+          data: apiPosition,
+        },
+      })
+      .next()
+      .isDone();
+  });
+
   it("resolves via holding_account and ticker list filters", () => {
     const request = {
       holdingAccountId: "acct-1",

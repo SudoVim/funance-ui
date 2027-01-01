@@ -26,4 +26,13 @@ describe("resolveHoldingAccountPositionKey", () => {
       }),
     ).toEqual("a1:AAPL:p1");
   });
+
+  it("keys portfolio-wide resolve without a holding account", () => {
+    expect(
+      resolveHoldingAccountPositionKey({
+        tickerSymbol: "AAPL",
+        portfolioId: "p1",
+      }),
+    ).toEqual("portfolio:p1:AAPL");
+  });
 });

@@ -783,3 +783,32 @@ describe("allocation row recent activity", () => {
     expect(component.find("AllocationRecentActivity")).toHaveLength(1);
   });
 });
+
+describe("allocation row ledger entry", () => {
+  beforeEach(() => {
+    useEffect.mockReset();
+    useDispatch.mockReturnValue(vi.fn());
+    useSelector.mockReturnValue({ isFilled: false });
+  });
+
+  it("shows a ledger control that calls onOpenLedger", () => {
+    const onOpenLedger = vi.fn();
+    const component = shallow(
+      <AllocationRow
+        allocation={allocation}
+        currentValue="80"
+        editable={false}
+        portfolioId="p1"
+        fundId="f1"
+        versionId="v-now"
+        fundVersionId="fv-1"
+        onOpenLedger={onOpenLedger}
+        onSaved={() => undefined}
+        onRemoved={() => undefined}
+      />,
+    );
+    expect(component.find("Button").length).toEqual(1);
+    component.find("Button").at(0).props().onClick?.({} as React.MouseEvent);
+    expect(onOpenLedger).toHaveBeenCalledTimes(1);
+  });
+});

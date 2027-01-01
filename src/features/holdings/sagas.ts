@@ -126,7 +126,9 @@ export function* resolveHoldingAccountPosition({
   payload: request,
 }: EndpointAction<ResolveHoldingAccountPositionRequest>) {
   const searchParams = paginatedSearchParams({ page: 1 });
-  searchParams.set("holding_account", request.holdingAccountId);
+  if (request.holdingAccountId) {
+    searchParams.set("holding_account", request.holdingAccountId);
+  }
   searchParams.set("ticker", request.tickerSymbol);
   if (request.portfolioId) {
     searchParams.set("portfolio", request.portfolioId);
@@ -146,10 +148,13 @@ export function* resolveHoldingAccountPosition({
     listResponse.data as PaginatedEndpointResponse<HoldingAccountPositionApi>;
   const position = page.results[0];
   if (!position) {
+    const detail = request.holdingAccountId
+      ? "No synced position for this symbol on this account."
+      : "No synced position for this symbol in this portfolio.";
     const response: APIResponse = {
       success: false,
       status: 404,
-      data: { detail: "No synced position for this symbol on this account." },
+      data: { detail },
     };
     yield call(endpoints.holdingAccountPositions.resolve.handleResponse, {
       request,
