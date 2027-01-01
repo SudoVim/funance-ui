@@ -47,9 +47,9 @@ describe("shopping list row", () => {
       <ShoppingListRow item={item} tradeWindowDays={30} onToggle={vi.fn()} />,
     );
     expect(component.find("TradeWindowBadge").length).toEqual(1);
-    expect(component.find("TradeWindowBadge").at(0).props().badge.label).toEqual(
-      "Recent trade",
-    );
+    expect(
+      component.find("TradeWindowBadge").at(0).props().badge.label,
+    ).toEqual("Recent trade");
   });
 
   it("strikes through a checked row", () => {

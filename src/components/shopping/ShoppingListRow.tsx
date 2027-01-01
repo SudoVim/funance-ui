@@ -136,9 +136,7 @@ export const ShoppingListRow: React.FC<Props> = ({
               Close out
             </Typography>
           )}
-          {tradeWindowBadge && (
-            <TradeWindowBadge badge={tradeWindowBadge} />
-          )}
+          {tradeWindowBadge && <TradeWindowBadge badge={tradeWindowBadge} />}
         </Box>
         <Typography
           variant="body2"
