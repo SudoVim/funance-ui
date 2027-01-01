@@ -20,6 +20,7 @@ import { useHeldPage, useHeldRetrieve } from "./heldRetrieve";
 import { VersionPageSkeleton } from "./PageSkeletons";
 import { VersionSummary } from "./VersionSummary";
 import { VersionActivityPanel } from "./VersionActivityPanel";
+import { PortfolioDriftPanel } from "components/drift/PortfolioDriftPanel";
 import { shoppingListPath } from "components/shopping/paths";
 import { tapTargetSx } from "components/utils/tapTarget";
 import { portfolioVersionPath } from "./paths";
@@ -380,6 +381,12 @@ export const VersionPage: React.FC = () => {
           fundName: fund.fund_name,
         }))}
       />
+      {version.active && (
+        <PortfolioDriftPanel
+          portfolioId={portfolioId}
+          activeVersionId={versionId}
+        />
+      )}
       <Typography variant="h6">Funds</Typography>
       {funds.length === 0 ? (
         <Typography variant="body2">No funds on this version.</Typography>

@@ -24,6 +24,7 @@ import {
   UpdateAllocationRequest,
   UpdateCashRequest,
   UpdateDocumentRequest,
+  DriftRequest,
   ShoppingListCheckRequest,
   ShoppingListRequest,
   CreateFundTemplateRequest,
@@ -628,6 +629,21 @@ export function* applyVersionActions({
   });
 }
 
+export function* loadDrift({ payload: request }: EndpointAction<DriftRequest>) {
+  const searchParams = new URLSearchParams({
+    basis: request.basis,
+    as_of: request.as_of,
+  });
+  if (request.absolute_band_pct !== "") {
+    searchParams.set("absolute_band_pct", request.absolute_band_pct);
+  }
+  const response: APIResponse = yield call(authRequest, {
+    path: `/portfolios/${encodeURIComponent(request.id)}/drift/?${searchParams.toString()}`,
+    method: "GET",
+  });
+  yield call(endpoints.drift.handleResponse, { request, response });
+}
+
 export function* loadShoppingList({
   payload: request,
 }: EndpointAction<ShoppingListRequest>) {
@@ -698,6 +714,7 @@ export function* sagas() {
   yield takeEvery("week.tickerActivity/request", loadTickerActivity);
   yield takeEvery("week.tickerBrokerageHeld/request", loadTickerBrokerageHeld);
   yield takeEvery("week.tickerInterest/request", loadTickerInterest);
+  yield takeEvery("week.drift/request", loadDrift);
   yield takeEvery("week.shoppingList/request", loadShoppingList);
   yield takeEvery("week.shoppingListCheck/request", updateShoppingListCheck);
   yield takeEvery("week.actions.parsePositions/request", parsePositions);

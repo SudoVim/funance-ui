@@ -37,6 +37,7 @@ export const actions = {
   recentActivity: endpoints.recentActivity.actions,
   shoppingList: endpoints.shoppingList.actions,
   shoppingListCheck: endpoints.shoppingListCheck.actions,
+  drift: endpoints.drift.actions,
   fundTemplates: {
     list: endpoints.fundTemplates.list.actions,
   },

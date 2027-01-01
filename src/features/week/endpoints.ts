@@ -19,8 +19,10 @@ import {
   TickerCandles,
   TickerInterest,
   Portfolio,
+  PortfolioDrift,
   PortfolioVersion,
   Position,
+  DriftBasis,
   QueuedJob,
   ShoppingList,
   ShoppingListCheck,
@@ -214,6 +216,22 @@ export function shoppingListCheckKey({
   return `${id}:${ticker}:${side}:${sequence}`;
 }
 
+export type DriftRequest = EndpointRequest & {
+  id: string;
+  basis: DriftBasis;
+  as_of: string;
+  absolute_band_pct: string;
+};
+
+export function driftKey({
+  id,
+  basis,
+  as_of,
+  absolute_band_pct,
+}: DriftRequest) {
+  return `${id}:${basis}:${as_of}:${absolute_band_pct}`;
+}
+
 export const endpoints = {
   portfolios: {
     list: createPaginatedEndpointSlice<PaginatedEndpointRequest, Portfolio>({
@@ -322,6 +340,10 @@ export const endpoints = {
   >({
     name: "week.shoppingListCheck",
     getKeyFromRequest: shoppingListCheckKey,
+  }),
+  drift: createIndirectEndpointSlice<DriftRequest, PortfolioDrift>({
+    name: "week.drift",
+    getKeyFromRequest: driftKey,
   }),
   fundTemplates: {
     list: createPaginatedEndpointSlice<FilteredPageRequest, FundTemplate>({

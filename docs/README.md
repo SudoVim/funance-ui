@@ -17,6 +17,7 @@ Living product notes sit next to this file. `AGENTS.md` at the repo root is the 
 | [fund-version-view.md](fund-version-view.md)           | Fund version (positions)                     |
 | [confidence-update.md](confidence-update.md)           | Per-ticker confidence                        |
 | [shopping-list.md](shopping-list.md)                   | Shopping list                                |
+| [portfolio-drift.md](portfolio-drift.md)             | Template / planning / holdings weight drift  |
 | [week-version-step.md](week-version-step.md)         | Week wizard Version step (lock and rollover)   |
 | [ticker-dashboard.md](ticker-dashboard.md)           | Fund ticker dashboard (scope)                |
 
