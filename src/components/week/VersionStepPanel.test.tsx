@@ -40,6 +40,15 @@ describe("VersionStepPanel", () => {
       />,
     );
     expect(component.text()).toContain("Planning open");
+    const boxes = component.find("Box");
+    let openHref = null;
+    for (let index = 0; index < boxes.length; index += 1) {
+      if (boxes.at(index).props().to === "/app/portfolios/p1/versions/v1") {
+        openHref = boxes.at(index).props().to;
+        break;
+      }
+    }
+    expect(openHref).toEqual("/app/portfolios/p1/versions/v1");
     expect(component.text()).toContain("closes the current version");
     const buttons = component.find("Button");
     let rollover = null;

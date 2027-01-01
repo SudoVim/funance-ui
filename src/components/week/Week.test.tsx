@@ -49,7 +49,10 @@ const createdVersion = {
   data: { id: "v2" },
 };
 
-function mockSelectors(created = { isFilled: false }) {
+function mockSelectors({
+  created = { isFilled: false },
+  commit = { isFilled: false },
+} = {}) {
   const pages = [
     filled([portfolio]),
     filled([{ id: "a1", name: "Brokerage", portfolio: "p1" }]),
@@ -67,7 +70,7 @@ function mockSelectors(created = { isFilled: false }) {
     { isFilled: false },
     created,
     { isFilled: false },
-    { isFilled: false },
+    commit,
   ];
   let call = 0;
   useSelector.mockImplementation(() => {
@@ -184,7 +187,7 @@ describe("This week wizard", () => {
       payload: { id: "p1" },
     });
 
-    mockSelectors(createdVersion);
+    mockSelectors({ created: createdVersion });
     useEffect.mockClear();
     component.update(<Week />);
     runEffects();
@@ -197,10 +200,43 @@ describe("This week wizard", () => {
   });
 
   it("does not redirect when remounting with a prior create success", () => {
-    mockSelectors(createdVersion);
+    mockSelectors({ created: createdVersion });
     shallow(<Week />);
     runEffects();
     expect(navigate).not.toHaveBeenCalledWith("/app/portfolios/p1/versions/v2");
+  });
+
+  it("refetches versions after a successful lock commit", () => {
+    const dispatch = vi.fn();
+    useDispatch.mockReturnValue(dispatch);
+    useParams.mockReturnValue({ step: "version" });
+    const component = shallow(<Week />);
+
+    versionPanel(component).props().onLockVersion();
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.commitPortfolioVersion/request",
+      payload: { id: "v1" },
+    });
+
+    mockSelectors({
+      commit: {
+        isFilled: true,
+        success: true,
+        data: { id: "v1", committed_at: "2026-12-30T12:00:00Z" },
+      },
+    });
+    useEffect.mockClear();
+    component.update(<Week />);
+    runEffects();
+
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.versions.list/fetchPage",
+      payload: { page: 1, portfolio: "p1" },
+    });
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "week.actions.commitPortfolioVersion/clear",
+      payload: { id: "v1" },
+    });
   });
 });
 

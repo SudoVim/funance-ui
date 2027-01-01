@@ -136,10 +136,10 @@ export const VersionStepPanel: React.FC<VersionStepPanelProps> = ({
             </MenuItem>
           ))}
         </TextField>
-        {activeVersionId && (
+        {selectedVersionId && (
           <Box
             component={RouterLink}
-            to={portfolioVersionPath(portfolioId, activeVersionId)}
+            to={portfolioVersionPath(portfolioId, selectedVersionId)}
             sx={tapTargetSx}
           >
             Open version
