@@ -27,6 +27,7 @@ import {
   ShoppingListCheckRequest,
   ShoppingListRequest,
   CreateFundTemplateRequest,
+  CreateFundHoldingsSnapshotRequest,
   UpdateFundVersionRequest,
   UploadDocumentRequest,
 } from "./endpoints";
@@ -568,6 +569,108 @@ export function* createFundTemplate({
   });
 }
 
+export function* retrieveFundHoldingsSnapshot({
+  payload: request,
+}: EndpointAction<IdRequest>) {
+  const response: APIResponse = yield call(authRequest, {
+    path: `/fund_holdings_snapshots/${encodeURIComponent(request.id)}/`,
+    method: "GET",
+  });
+  yield call(endpoints.fundHoldingsSnapshots.retrieve.handleResponse, {
+    request,
+    response,
+  });
+}
+
+function snapshotHoldingsForm(file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return form;
+}
+
+export function* createFundHoldingsSnapshot({
+  payload: request,
+}: EndpointAction<CreateFundHoldingsSnapshotRequest>) {
+  let snapshotResponse: APIResponse;
+  if (request.csvFile) {
+    snapshotResponse = yield call(authRequest, {
+      path: "/fund_holdings_snapshots/",
+      method: "POST",
+      body: {
+        name: request.name,
+        as_of_date: request.as_of_date,
+      },
+    });
+    if (snapshotResponse.success && snapshotResponse.data?.id) {
+      const importResponse: APIResponse = yield call(authRequest, {
+        path: `/fund_holdings_snapshots/${encodeURIComponent(
+          snapshotResponse.data.id,
+        )}/import_holdings/`,
+        method: "POST",
+        formData: snapshotHoldingsForm(request.csvFile),
+      });
+      if (!importResponse.success) {
+        snapshotResponse = importResponse;
+      } else {
+        snapshotResponse = importResponse;
+      }
+    }
+  } else {
+    snapshotResponse = yield call(authRequest, {
+      path: "/fund_holdings_snapshots/",
+      method: "POST",
+      body: {
+        name: request.name,
+        as_of_date: request.as_of_date,
+        ...(request.holdings == null ? {} : { holdings: request.holdings }),
+      },
+    });
+  }
+  yield call(endpoints.actions.createFundHoldingsSnapshot.handleResponse, {
+    request,
+    response: snapshotResponse,
+  });
+
+  const attach = request.attachTemplate;
+  if (
+    !attach ||
+    !snapshotResponse.success ||
+    snapshotResponse.data?.id == null
+  ) {
+    return;
+  }
+
+  const templateRequest: CreateFundTemplateRequest = {
+    name: attach.templateName,
+    derived_fund: request.derived_fund,
+    source_type: "external_snapshot",
+    holdings_snapshot: snapshotResponse.data.id,
+    ...(attach.template_shift_percentage == null
+      ? {}
+      : { template_shift_percentage: attach.template_shift_percentage }),
+  };
+  const templateResponse: APIResponse = yield call(authRequest, {
+    path: "/fund_templates/",
+    method: "POST",
+    body: {
+      name: templateRequest.name,
+      derived_fund: templateRequest.derived_fund,
+      source_type: templateRequest.source_type,
+      holdings_snapshot: templateRequest.holdings_snapshot,
+      ...(templateRequest.template_shift_percentage == null
+        ? {}
+        : {
+            template_shift_percentage:
+              templateRequest.template_shift_percentage,
+          }),
+    },
+  });
+  yield call(endpoints.actions.createFundTemplate.handleResponse, {
+    request: templateRequest,
+    response: templateResponse,
+  });
+}
+
 export function* syncTemplateTargets({
   payload: request,
 }: EndpointAction<IdRequest>) {
@@ -734,6 +837,14 @@ export function* sagas() {
   yield takeEvery(
     "week.actions.createFundTemplate/request",
     createFundTemplate,
+  );
+  yield takeEvery(
+    "week.actions.createFundHoldingsSnapshot/request",
+    createFundHoldingsSnapshot,
+  );
+  yield takeEvery(
+    "week.fundHoldingsSnapshots.retrieve/request",
+    retrieveFundHoldingsSnapshot,
   );
   yield takeEvery(
     "week.actions.syncTemplateTargets/request",

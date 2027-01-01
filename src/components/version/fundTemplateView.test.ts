@@ -39,4 +39,18 @@ describe("sourceFundLabel", () => {
       ),
     ).toBe("US Equity");
   });
+
+  it("uses the holdings snapshot name for external sources", () => {
+    expect(
+      sourceFundLabel(
+        template({
+          source_type: "external_snapshot",
+          source_fund: null,
+          holdings_snapshot: "snap-1",
+        }),
+        new Map(),
+        "QQQ weights",
+      ),
+    ).toBe("QQQ weights");
+  });
 });

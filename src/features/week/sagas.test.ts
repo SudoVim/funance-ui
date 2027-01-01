@@ -7,6 +7,8 @@ import {
   allocateFromPositions,
   advanceTemplateDca,
   createFundTemplate,
+  createFundHoldingsSnapshot,
+  retrieveFundHoldingsSnapshot,
   syncTemplateTargets,
   applyShareAction,
   applyVersionActions,
@@ -785,6 +787,82 @@ describe("week sagas", () => {
       })
       .next(response)
       .call(endpoints.actions.createFundTemplate.handleResponse, {
+        request,
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
+  it("creates a holdings snapshot with JSON and attaches external template", () => {
+    const request = {
+      derived_fund: "f-derived",
+      name: "QQQ",
+      as_of_date: "2026-01-15",
+      holdings: [{ symbol: "AAPL", weight: "1" }],
+      attachTemplate: {
+        templateName: "From QQQ",
+        template_shift_percentage: 10,
+      },
+    };
+    const snapshotOk = {
+      ...response,
+      success: true,
+      data: { id: "snap-1" },
+    };
+    testSaga(createFundHoldingsSnapshot, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_holdings_snapshots/",
+        method: "POST",
+        body: {
+          name: "QQQ",
+          as_of_date: "2026-01-15",
+          holdings: [{ symbol: "AAPL", weight: "1" }],
+        },
+      })
+      .next(snapshotOk)
+      .call(endpoints.actions.createFundHoldingsSnapshot.handleResponse, {
+        request,
+        response: snapshotOk,
+      })
+      .next()
+      .call(authRequest, {
+        path: "/fund_templates/",
+        method: "POST",
+        body: {
+          name: "From QQQ",
+          derived_fund: "f-derived",
+          source_type: "external_snapshot",
+          holdings_snapshot: "snap-1",
+          template_shift_percentage: 10,
+        },
+      })
+      .next(response)
+      .call(endpoints.actions.createFundTemplate.handleResponse, {
+        request: {
+          name: "From QQQ",
+          derived_fund: "f-derived",
+          source_type: "external_snapshot",
+          holdings_snapshot: "snap-1",
+          template_shift_percentage: 10,
+        },
+        response,
+      })
+      .next()
+      .isDone();
+  });
+
+  it("retrieves a holdings snapshot", () => {
+    const request = { id: "snap-1" };
+    testSaga(retrieveFundHoldingsSnapshot, { payload: request })
+      .next()
+      .call(authRequest, {
+        path: "/fund_holdings_snapshots/snap-1/",
+        method: "GET",
+      })
+      .next(response)
+      .call(endpoints.fundHoldingsSnapshots.retrieve.handleResponse, {
         request,
         response,
       })

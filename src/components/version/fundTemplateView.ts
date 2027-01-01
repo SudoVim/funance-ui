@@ -10,15 +10,18 @@ export function templateForDerivedFund(
 export function sourceFundLabel(
   template: FundTemplate,
   fundNames: Map<string, string>,
+  holdingsSnapshotName?: string | null,
 ): string {
   if (template.source_type === "internal_fund" && template.source_fund) {
     return fundNames.get(template.source_fund) ?? template.source_fund;
   }
-  if (
-    template.source_type === "external_snapshot" &&
-    template.holdings_snapshot
-  ) {
-    return `Snapshot ${template.holdings_snapshot}`;
+  if (template.source_type === "external_snapshot") {
+    if (holdingsSnapshotName) {
+      return holdingsSnapshotName;
+    }
+    if (template.holdings_snapshot) {
+      return template.holdings_snapshot;
+    }
   }
   return "—";
 }

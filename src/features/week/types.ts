@@ -204,6 +204,21 @@ export type PortfolioVersion = {
   fund_versions: VersionFund[];
 };
 
+export type FundHoldingsSnapshotHolding = {
+  id: string;
+  symbol: string;
+  weight: string;
+};
+
+export type FundHoldingsSnapshot = {
+  id: string;
+  name: string;
+  as_of_date: string;
+  holdings_rows?: FundHoldingsSnapshotHolding[];
+  created_at?: string;
+  updated_at?: string;
+};
+
 export type FundTemplate = {
   id: string;
   name: string;
@@ -424,6 +439,9 @@ export type WeekState = {
   shoppingList: IndirectEndpoint<ShoppingList>;
   shoppingListCheck: IndirectEndpoint<ShoppingListCheck>;
   fundTemplates: PaginatedEndpoint<FundTemplate>;
+  fundHoldingsSnapshots: {
+    retrieve: IndirectEndpoint<FundHoldingsSnapshot>;
+  };
   actions: {
     parsePositions: IndirectEndpoint<QueuedJob>;
     updateAccountTickers: IndirectEndpoint<QueuedJob>;
@@ -441,6 +459,7 @@ export type WeekState = {
     applyVersionActions: IndirectEndpoint<FundVersion>;
     allocateFromPositions: IndirectEndpoint<FundVersion>;
     createFundTemplate: IndirectEndpoint<FundTemplate>;
+    createFundHoldingsSnapshot: IndirectEndpoint<FundHoldingsSnapshot>;
     syncTemplateTargets: IndirectEndpoint<FundVersion>;
     advanceTemplateDca: IndirectEndpoint<FundVersion>;
   };

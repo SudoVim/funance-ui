@@ -11,6 +11,7 @@ import {
   AvailableInterest,
   CashRow,
   FundActivity,
+  FundHoldingsSnapshot,
   FundTemplate,
   FundVersion,
   RecentActivity,
@@ -177,6 +178,24 @@ export type CreateFundTemplateRequest = EndpointRequest & {
   template_shift_percentage?: number;
 };
 
+export type SnapshotHoldingWrite = {
+  symbol: string;
+  weight: string;
+};
+
+export type CreateFundHoldingsSnapshotRequest = EndpointRequest & {
+  /** Keys the indirect endpoint slice for in-flight attach on this fund. */
+  derived_fund: string;
+  name: string;
+  as_of_date: string;
+  holdings?: SnapshotHoldingWrite[];
+  csvFile?: File;
+  attachTemplate?: {
+    templateName: string;
+    template_shift_percentage?: number;
+  };
+};
+
 export type UpdateAllocationRequest = EndpointRequest & {
   id: string;
   weekly_confidence?: number;
@@ -329,6 +348,12 @@ export const endpoints = {
       getKeyFromRequest: filteredListKey,
     }),
   },
+  fundHoldingsSnapshots: {
+    retrieve: createIndirectEndpointSlice<IdRequest, FundHoldingsSnapshot>({
+      name: "week.fundHoldingsSnapshots.retrieve",
+      getKeyFromRequest: idFromRequest,
+    }),
+  },
   actions: {
     parsePositions: createIndirectEndpointSlice<IdRequest, QueuedJob>({
       name: "week.actions.parsePositions",
@@ -412,6 +437,13 @@ export const endpoints = {
       FundTemplate
     >({
       name: "week.actions.createFundTemplate",
+      getKeyFromRequest: ({ derived_fund }) => derived_fund,
+    }),
+    createFundHoldingsSnapshot: createIndirectEndpointSlice<
+      CreateFundHoldingsSnapshotRequest,
+      FundHoldingsSnapshot
+    >({
+      name: "week.actions.createFundHoldingsSnapshot",
       getKeyFromRequest: ({ derived_fund }) => derived_fund,
     }),
     syncTemplateTargets: createIndirectEndpointSlice<IdRequest, FundVersion>({

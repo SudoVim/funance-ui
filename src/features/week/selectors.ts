@@ -185,6 +185,16 @@ export const selectors = {
       state.week.actions.createFundTemplate,
       { derived_fund: derivedFundId },
     ),
+  createFundHoldingsSnapshot: (derivedFundId: string) => (state: WeekRoot) =>
+    endpoints.actions.createFundHoldingsSnapshot.getEndpoint(
+      state.week.actions.createFundHoldingsSnapshot,
+      { derived_fund: derivedFundId },
+    ),
+  fundHoldingsSnapshot: (id: string) => (state: WeekRoot) =>
+    endpoints.fundHoldingsSnapshots.retrieve.getEndpoint(
+      state.week.fundHoldingsSnapshots.retrieve,
+      { id },
+    ),
   syncTemplateTargets: (id: string) => (state: WeekRoot) =>
     endpoints.actions.syncTemplateTargets.getEndpoint(
       state.week.actions.syncTemplateTargets,
